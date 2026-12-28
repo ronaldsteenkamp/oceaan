@@ -1,8 +1,8 @@
 ---
-status: klaar
-laatst_gewerkt: 2026-11-13
+status: bezig
+laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Omlaag trekken herlaadt de app niet meer.
-Volgende stap: Nog bepalen
-Wacht op: Nog bepalen
+Laatste resultaat: Fase 1 van 'levende wateren' staat op branch levende-wateren: koraalrif en diepzee hebben een eigen landschap (nog niet online).
+Volgende stap: Fase 2: de andere acht wateren, te beginnen met een voorstel voor de bodem van de Sargassozee.
+Wacht op: Akkoord van Ronald op fase 1

@@ -38,6 +38,7 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `11-mangrove-and-cave.js` | mangrove, grot en de tweede ronde dieren, bezoekers en momenten |
 | `12-lagoon-and-sargasso.js` | lagune, Sargassozee, de derde ronde, noorderlicht en de sonar |
 | `13-fauna-system.js` | het systeem dat dieren laat zwemmen, kruipen en drijven (`FAUNA`, `FAUNA_VIS`) en de vierde ronde |
+| `14-decor.js` | het landschap per water (`FLORA`): verte, begroeiing, licht en de plek van de verstopte zeepaardjes. Nu het koraalrif en de diepzee; de andere wateren hebben nog de bladplant uit `03` |
 | `14-wave6.js` | de zesde ronde: dertig dieren, de klimmende ijsbeer, zes momenten en twee legendes |
 | `14-wave7-wadden.js` | de zevende ronde: de Waddenzee met wadpier, kokkel, garnalen en eidereend |
 | `14-wave8.js` | de achtste ronde: zandspieringen, kompaskwal, jonge onechte karetschildpad, blinde grotvis, driepootvis en poolkabeljauw |
@@ -64,7 +65,7 @@ python build.py
 
 Dit bouwt `dist/` (de pagina `oceaan.html`, die ook als claude.ai-artifact wordt gepubliceerd, de startpagina `index.html` met `img/`, en de app: `spelen.html`, `sw.js`, manifest en iconen), draait de zelftest in een onzichtbare Chrome en maakt schermafbeeldingen in `checks/`. Vindt de zelftest een fout, dan wordt er niets gebouwd. Chrome wordt vanzelf gevonden; anders zet je het pad in `CHROME`. `python check.py` controleert alleen.
 
-De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt.
+De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of de drie verstopte zeepaardjes in elk eigen landschap te vinden zijn en geen decor over de dieren op de bodem valt (`checkDecor`), of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt.
 
 **Gedeelde oceanen:** de zelftest vergelijkt 35 vaste oceanen (seeds 1 tot 30 en vijf Waddenzee-seeds) met `zaden.json` (water, seizoen, zeldzaamheid, bodem, dieren en hun plek, shiny's, timers). Verandert er iets, bijvoorbeeld door een nieuw dier of een andere kans, dan meldt de build welke oceanen en welk onderdeel: wie een oude link opent, ziet dan iets anders. Is dat de bedoeling, leg de nieuwe stand dan vast met `python build.py --zaden-vastleggen` en commit `zaden.json` mee.
 
@@ -82,6 +83,17 @@ De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk l
 4. **Stijl**: volg de stijlgids bovenaan `src/00-animals.js` (vlakken zonder omtrek, `eye()` voor de ogen, licht van boven, een shiny die echt van kleur verandert) en bekijk het dier op het stijlblad (`#stijlblad` achter het adres, of `checks/stijlblad.png` na een build) naast de andere dieren van zijn familie.
 
 Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide).
+
+## Een water een eigen landschap geven
+
+Zet in `src/14-decor.js` een regel in `FLORA` met de naam van het water; de bovenkant van dat bestand legt elk onderdeel uit. Een water zonder regel houdt de oude bladplant.
+
+- Alle dobbelstenen van het landschap komen uit de zijstroom `sub("decor", ...)`. Gedeelde oceanen houden dus hun dieren en vondsten.
+- Teken wat stilstaat in `far`, `back` of `front`: dat gebeurt één keer, in een laag. Alleen `live` en `lights` kosten elke frame tijd.
+- Het landschap staat achter de vondsten en blijft laag achter de grote (`spreadSpots`). `front` blijft onder de lijn waar de dieren lopen.
+- Geef minstens drie `perches` op voor de verstopte zeepaardjes. Is er te weinig vrije ruimte, dan laat `more` er iets bij groeien.
+- Lijkt decor op een vondst (koraal op de rifwand), zet het dan in `also`. In de lamp telt het dan als die vondst.
+- Een water met `noSun: true` (`01-basis.js`) krijgt geen zonnestralen en wordt 's nachts maar weinig donkerder.
 
 ## Credits
 
