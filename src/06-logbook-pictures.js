@@ -32,10 +32,11 @@
     g.addColorStop(0, w.top); g.addColorStop(0.6, w.mid); g.addColorStop(1, w.bottom);
     ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
     ctx.fillStyle = `rgba(${w.ray},${w.rayA * 1.6})`;
-    for (const rx of [30, 78]) { ctx.beginPath(); ctx.moveTo(rx - 6, 0); ctx.lineTo(rx + 6, 0); ctx.lineTo(rx + 22, 70); ctx.lineTo(rx - 4, 70); ctx.fill(); }
+    if (!w.noSun) for (const rx of [30, 78]) { ctx.beginPath(); ctx.moveTo(rx - 6, 0); ctx.lineTo(rx + 6, 0); ctx.lineTo(rx + 22, 70); ctx.lineTo(rx - 4, 70); ctx.fill(); }
     ctx.strokeStyle = w.kelp[0]; ctx.lineWidth = 2.5; ctx.lineCap = "round";
     const tall = w.denseKelp ? 62 : w.fewKelp ? 18 : 34;
-    for (const kx of w.denseKelp ? [12, 28, 52, 70, 96, 108] : [16, 98]) { ctx.beginPath(); ctx.moveTo(kx, 76); ctx.quadraticCurveTo(kx + 6, 76 - tall / 2, kx - 2, 76 - tall); ctx.stroke(); }
+    if (FLORA[name]) FLORA[name].thumb(w);
+    else for (const kx of w.denseKelp ? [12, 28, 52, 70, 96, 108] : [16, 98]) { ctx.beginPath(); ctx.moveTo(kx, 76); ctx.quadraticCurveTo(kx + 6, 76 - tall / 2, kx - 2, 76 - tall); ctx.stroke(); }
     if (w.glow) { ctx.fillStyle = "rgba(120,240,255,0.8)"; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc((i * 37) % TW, (i * 23) % 60 + 6, 1, 0, TAU); ctx.fill(); } }
     if (w.surface) { ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 8); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 8 + Math.sin(x * 0.12) * 1.5); ctx.stroke(); }
     if (w.ice) { ctx.fillStyle = "rgba(240,250,255,0.95)"; ctx.fillRect(18, 0, 40, 9); ctx.fillRect(74, 0, 28, 7); }

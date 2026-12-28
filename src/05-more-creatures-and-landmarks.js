@@ -9,8 +9,8 @@
         const g = sources[Math.floor(Math.random() * sources.length)];
         x = g.x + (g.kind === "wreck" ? g.dir * 0.13 * g.w : 0);
       } else {
-        const kp = scene.kelpBack[Math.floor(Math.random() * scene.kelpBack.length)];
-        x = kp ? kp.x : Math.random() * W;
+        const from = scene.decor ? scene.decor.bubbles : scene.kelpBack.map(kp => kp.x);
+        x = from.length ? from[Math.floor(Math.random() * from.length)] : Math.random() * W;
       }
       const n = 1 + Math.floor(Math.random() * 4);
       for (let i = 0; i < n; i++) bubbles.push({ x: x + (Math.random() - 0.5) * 10 * u, y: sandY(x) - 10 * u - i * 8 * u, r: (1 + Math.random() * 3) * u, ph: Math.random() * TAU });
@@ -321,7 +321,7 @@
     ctx.fillStyle = "#06090c";
     ctx.beginPath(); ctx.ellipse(cx, cy, s * 0.2, s * 0.28, 0.1, 0, TAU); ctx.fill();
     g.eyeX = cx; g.eyeY = cy - s * 0.04;
-    const tufts = water.name === "rif" ? ["#ff7f6b", "#c77dff", "#ffb347"] : water.kelp;
+    const tufts = water.name === "rif" ? ["#ff7f6b", "#c77dff", "#ffb347"] : water.name === "diepzee" ? PEN_COLORS : water.kelp;
     ctx.lineCap = "round";
     for (let i = 0; i < 5; i++) {
       const tx = x - s * 0.6 + i * s * 0.3, ty = y - s * 1.82;

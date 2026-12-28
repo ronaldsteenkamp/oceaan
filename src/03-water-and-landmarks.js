@@ -1,5 +1,6 @@
   // ---- water and floor ---------------------------------------------------
   function drawRays() {
+    if (water.noSun) return;
     ctx.globalCompositeOperation = "lighter";
     for (const r of scene.rays) {
       const cv = scene.cave;
