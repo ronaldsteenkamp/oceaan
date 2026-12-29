@@ -4,8 +4,307 @@
   // enlarging window. Only the surroundings (water, plants, light) are switched off, never the animal's own code.
   // "beweging.py" makes screenshots of it in checks/beweging/. The sheet writes nothing: no logbook, no storage.
   // Adding "-kort" leaves out the waters, "-tijd" only measures how long drawing takes.
-  const motionRun = /^#bewegingsblad-([a-z]+)(-kort|-tijd)?$/.exec(location.hash);
+  const motionRun = /^#bewegingsblad-([a-z]+)(-kort|-tijd|-verloop|-telefoon|-tempo|-detail|-wateren|-staand|-liggend)?$/.exec(location.hash);
   if (motionRun) { store.set = () => {}; rebuilding = true; }
+
+  // ---- the same sheet for the moments and the rare things (#bewegingsblad-<key>-<part>) --------------------------
+  // A moment often is its surroundings, so here everything stays on: an ordinary ocean from a seed, at first in the water where
+  // the moment is most at home. Only the other moments, visitors and shinies wait. The parts, each its own page:
+  //   verloop   the whole course on a computer: just before, begin, build-up, high point, end and just after,
+  //             and the biggest change between two frames (something that pops up, or a flash)
+  //   telefoon  the same on a phone, upright and on its side
+  //   tempo     at least twelve frames shortly after one another, close by
+  //   detail    enlarged: day and night, ordinary and shiny, against a plain light and dark background, with the diver, logbook
+  //   wateren   the high point in every water, on a computer and on a phone, upright and on its side
+  //   tijd      how long drawing one frame takes at the high point, with and without the moment
+  const surfaceWaters = WATERS.filter(w => w.surface).map(w => w.name), allWaters = WATERS.map(w => w.name), without = (...x) => allWaters.filter(w => !x.includes(w));
+  const rareWaters = key => Object.keys(RARES_BY_WATER).filter(w => RARES_BY_WATER[w].includes(key));
+  const visitWaters = key => WATERS.filter(w => w.visitors.includes(key)).map(w => w.name);
+  const lucky = (v, fn) => { const keep = Math.random; Math.random = () => v; try { fn(); } finally { Math.random = keep; } };
+  const midWater = () => [W / 2, H * 0.45, 230 * u];
+  const topWater = () => [W / 2, waveY(W / 2) + 90 * u, 150 * u];
+  const visiting = key => ({
+    start: S => { S.forceVisitor = key; S.visitorTimer = 0; }, on: S => !!S.visitor, obj: S => S.visitor,
+    at: S => S.visitor ? [S.visitor.x, S.visitor.y + S.visitor.yOff, S.visitor.size * 0.55] : null,
+  });
+  // waters: where it happens (the first is its home) · light: when it can be seen · len: about how long it lasts, in seconds
+  // start(S) sets it off · rig(S) every frame, to settle a roll of the dice · on(S): is it going on · at(S): where to look, and how wide
+  // obj(S): the thing with a direction (dir) · peak: how far into the moment its high point is · diver: who the diver swims to, and when
+  let showDt = 1 / 60;
+  const MOMENT_SHOW = {
+    storm: { waters: surfaceWaters, light: "both", len: 22, start: S => { S.storm.timer = 0; }, on: S => S.storm.active, rig: S => { S.spout.tried = true; }, at: topWater },
+    waterspout: { waters: surfaceWaters, light: "both", len: 22, start: S => { S.storm.timer = 0; }, on: S => S.storm.active || S.spout.active, step: 200,
+      rig: S => { S.spout.rig = S.storm.active && S.storm.age > 2.9 && !S.spout.tried; }, lucky: S => S.spout.rig ? 0.4 : null, at: S => [S.spout.x || W / 2, waveY(W / 2) + H * 0.16, H * 0.22], peak: 0.5 },
+    quake: { waters: allWaters, light: "both", len: 4, start: S => { S.quake.timer = 0; }, on: S => S.quake.age >= 0, at: () => [W / 2, sandY(W / 2) - 60 * u, 200 * u], after: 4 },
+    eruption: { waters: ["diepzee", "ijszee"], light: "both", len: 4, need: S => S.ground.some(g => g.kind === "volcano"), start: S => { const g = S.ground.find(x => x.kind === "volcano"); g.timer = 0; g.hush = true; },
+      rig: S => { const g = S.ground.find(x => x.kind === "volcano"); if (g.erupt > 0) g.timer = 1e9; }, on: S => S.ground.some(g => g.kind === "volcano" && (g.erupt > 0 || g.lava.length)), at: S => { const g = S.ground.find(x => x.kind === "volcano"); return [g.x, sandY(g.x) - g.s * 1.2, g.s * 2]; }, after: 5, peak: 0.25 },
+    whirlpool: { waters: ["noordzee", "kelpwoud", "ijszee"], light: "both", len: 28, start: S => { S.whirl.timer = 0; }, on: S => S.whirl.active, at: S => [S.whirl.x || W / 2, S.whirl.y || H / 2, 150 * u] },
+    glowtide: { waters: WATERS.filter(w => w.surface && !w.ice).map(w => w.name), light: "night", len: 35, start: S => { S.glowtide.timer = 0; }, on: S => S.glowtide.active || S.glowtide.sparks.length > 0, at: topWater, diver: { at: 9, to: () => [W * 0.45, H * 0.35], stay: 14 } },
+    meteor: { waters: surfaceWaters, light: "night", len: 3, start: S => { S.meteor.timer = 0; }, on: S => S.meteor.list.length > 0, at: S => { const m = S.meteor.list.find(x => x.age > 0) || S.meteor.list[0]; return m ? [m.x + m.dir * Math.max(0, m.age) / 1.4 * 260 * u, 110 * u, 200 * u] : topWater(); }, chance: 5, step: 120 },
+    eclipse: { waters: surfaceWaters, light: "night", len: 45, need: S => S.moon.phase >= 0.97, start: S => { S.eclipse.timer = 0; }, on: S => S.eclipse.active, at: S => [S.moon.x, waveY(S.moon.x) + 34 * u, 60 * u], step: 700, tempoAt: 0.02 },
+    aurora: { waters: ["ijszee", "noordzee", "kelpwoud"], light: "night", len: 48, start: S => { S.aurora.timer = 0; }, on: S => S.aurora.active, at: () => [W / 2, H * 0.3, H * 0.34], step: 500, tempoAt: 0.4 },
+    coralspawn: { waters: ["rif", "lagune"], light: "night", len: 66, need: S => S.moon.phase >= 0.97 && S.ground.some(g => g.kind === "coral"), start: () => {}, on: S => coralSpawn.length > 0, lead: 8, at: S => { const g = S.ground.find(x => x.kind === "coral"); return [g.x, sandY(g.x) - 90 * u, 130 * u]; } },
+    spawning: { waters: allWaters, light: "both", len: 11, need: S => S.species.some(sp => !sp.predator && !sp.lantern && sp.fish.length && sp.fish.length < sp.count * 1.4), start: S => { S.spawnTimer = 0; }, rig: S => { if (S.spawnTimer > 0 && S.spawnTimer < 1e6) S.spawnTimer = 1e9; }, on: () => eggs.length > 0, at: () => eggs.length ? [eggs[0].x, eggs[0].y, 60 * u] : null, after: 4 },
+    hatchlings: { waters: WATERS.filter(w => w.surface && w.visitors.includes("turtle")).map(w => w.name), light: "both", len: 30, start: S => { S.hatch.timer = 0; }, on: S => S.hatch.list.length > 0, obj: S => S.hatch.list[0], at: S => { const h = S.hatch.list[Math.floor(S.hatch.list.length / 2)]; return h ? [h.x, h.cy || h.y, 70 * u] : null; } },
+    jellybloom: { waters: allWaters, light: "both", len: 50, start: S => { S.bloom.timer = 0; }, on: S => S.jellies.some(j => j.bloom || j.shiny), at: S => { const b = S.jellies.filter(j => (j.bloom || j.shiny) && j.x > 0 && j.x < W)[0]; return b ? [b.x, b.y, 90 * u] : null; } },
+    sardinerun: { waters: ["kelpwoud", "sargasso"], light: "both", len: 40, start: S => { S.sardines.timer = 0; }, on: S => S.sardines.active, at: S => S.sardines.active ? [Math.max(W * 0.2, Math.min(W * 0.8, S.sardines.x)), S.sardines.cy, 170 * u] : null },
+    crabmarch: { waters: allWaters, light: "both", len: 30, need: S => !S.canyon, start: S => { S.march.timer = 0; }, on: S => S.march.queue.length + S.march.list.length > 0, obj: S => S.march.list[0], at: S => { const c = S.march.list[Math.floor(S.march.list.length / 2)]; return c ? [c.x, crabY(c.x), 80 * u] : null; } },
+    eelmigration: { waters: ["sargasso", "noordzee", "kelpwoud", "mangrove", "wadden"], light: "both", len: 30, start: S => { S.eels.timer = 0; }, on: S => S.eels.list.length > 0, obj: S => S.eels.list[0], at: S => { const e = S.eels.list[Math.floor(S.eels.list.length / 2)]; return e ? [e.x, e.y, 60 * u] : null; } },
+    baitball: { waters: without("diepzee"), light: "both", len: 34, start: S => { S.bait.timer = 0; }, on: S => S.bait.active, at: S => S.bait.active ? [S.bait.cx, S.bait.cy, S.bait.R * 1.7] : null },
+    bubblerings: { waters: visitWaters("dolphins"), light: "both", len: 25, ...visiting("dolphins"), on: S => (S.visitor && S.visitor.type === "dolphins") || S.bubbleRings.length > 0, lucky: S => S.visitor && S.visitor.ringsLeft === undefined && S.visitor.x > W * 0.2 && S.visitor.x < W * 0.8 ? 0.4 : null,
+      at: S => S.bubbleRings.length ? [S.bubbleRings[0].x, S.bubbleRings[0].y, 90 * u] : S.visitor ? [S.visitor.x, S.visitor.y, 90 * u] : null, peak: 0.5 },
+    whalesong: { waters: visitWaters("humpback"), light: "both", len: 45, ...visiting("humpback"), on: S => !!S.visitor || S.songRings.length > 0, lucky: S => S.visitor && S.visitor.song === undefined && S.visitor.x > W * 0.25 && S.visitor.x < W * 0.75 ? 0.4 : null, at: S => S.visitor ? [S.visitor.x + S.visitor.dir * S.visitor.size * 0.4, S.visitor.y + S.visitor.yOff, S.visitor.size * 0.3] : null, peak: 0.54, tempoAt: 0.5 },
+    sub: { waters: visitWaters("sub"), light: "both", len: 40, ...visiting("sub") },
+    ghostnet: { waters: without("diepzee", "grot"), light: "both", len: 45, start: S => { S.net.timer = 0; }, on: S => S.net.active, obj: S => S.net.animal, at: S => S.net.active ? [S.net.x, S.net.y, 100 * u] : null, diver: { at: 14, to: S => [S.net.x - S.net.dir * 60 * u, S.net.y + 10 * u], stay: 12 }, peak: 0.35 },
+    treasure: { waters: allWaters, light: "both", len: 16, need: S => !!S.treasure, start: S => { S.showT = 0; mapT = 8; }, rig: S => { if (S.showT !== undefined) { S.showT += showDt; if (S.showT > 10 && !S.treasure.dug) dig(); } }, on: S => S.showT !== undefined && S.showT < 17,
+      at: S => [S.treasure.x, sandY(S.treasure.x) - 40 * u, 100 * u], diver: { at: 8, to: S => [S.treasure.x - 70 * u, sandY(S.treasure.x) - 50 * u], stay: 9 }, peak: 0.75 },
+    task: { waters: allWaters, light: "both", len: 12, need: S => S.hidden.length === 3, start: S => { S.showT = 0; }, rig: S => { if (S.showT === undefined) return; S.showT += showDt; S.hidden.forEach((h, i) => { if (!h.found && S.showT > 2 + i * 2) foundHidden(h); }); }, on: S => S.showT !== undefined && S.showT < 12, at: S => [S.hidden[2].x || W / 2, (S.hidden[2].y || H / 2) - 5 * u, 50 * u], peak: 0.55, tempoAt: 0.48 },
+    mermaid: { waters: rareWaters("mermaid"), light: "both", len: 40, ...visiting("mermaid") },
+    serpent: { waters: rareWaters("serpent"), light: "both", len: 30, start: S => { S.serpent.timer = 0; }, on: S => S.serpent.active, obj: S => S.serpent, at: S => S.serpent.active && S.serpent.hx !== undefined ? [S.serpent.hx - S.serpent.dir * 110 * u, S.serpent.y0, 170 * u] : null },
+    kraken: { waters: rareWaters("kraken"), light: "both", len: 19, start: S => { S.kraken.timer = 0; }, on: S => S.kraken.active, obj: S => S.kraken, at: S => S.kraken.eye ? [S.kraken.side < 0 ? W * 0.25 : W * 0.75, H * 0.66, H * 0.36] : null },
+    megalodon: { waters: rareWaters("megalodon"), light: "both", len: 50, start: S => { S.megalodon.timer = 0; }, on: S => S.megalodon.active, obj: S => S.megalodon, at: S => S.megalodon.active ? [S.megalodon.x, S.megalodon.y, S.megalodon.size * 0.52] : null, step: 250 },
+    leviathan: { waters: rareWaters("leviathan"), light: "both", len: 150, start: S => { S.leviathan.timer = 0; }, on: S => S.leviathan.active, obj: S => S.leviathan, at: S => S.leviathan.active && S.leviathan.eye ? [S.leviathan.eye[0] - S.leviathan.dir * 200 * u, S.leviathan.eye[1], 300 * u] : null, step: 400, peak: 0.35 },
+    ghostdiver: { waters: rareWaters("ghostdiver"), light: "both", len: 40, start: S => { S.ghostDiver.x = S.ghostDiver.dir > 0 ? W * 0.35 : W * 0.65; }, on: () => true, obj: S => S.ghostDiver, at: S => [S.ghostDiver.x, S.ghostDiver.cy || S.ghostDiver.y, 70 * u] },
+    ghostsub: { waters: rareWaters("ghostsub"), light: "both", len: 40, start: S => { S.ghostSub.x = S.ghostSub.dir > 0 ? W * 0.35 : W * 0.65; }, on: () => true, obj: S => S.ghostSub, at: S => [S.ghostSub.x + S.ghostSub.dir * 40 * u, S.ghostSub.cy || S.ghostSub.y, 130 * u], step: 350 },
+    ghost: { waters: rareWaters("ghost"), light: "both", len: 40, start: S => { S.ghost.x = W / 2; }, on: () => true, obj: S => S.ghost, at: S => [S.ghost.x, S.ghost.y + tideDrop() - 60 * u, 270 * u], step: 350 },
+    lighthouse: { waters: rareWaters("lighthouse"), light: "both", len: 40, start: () => {}, on: () => true, at: S => [S.lighthouse.x, waveY(S.lighthouse.x) + 70 * u, 110 * u], step: 400 },
+    goldpearl: { waters: rareWaters("goldpearl"), light: "both", len: 30, start: S => { S.showT = 0; }, on: S => S.showT === undefined || S.showT < 34, rig: S => { if (S.showT === undefined) return; S.showT += showDt; const g = S.ground.find(x => x.pearl === "gold"); if (g && !S.showClam) S.showClam = g; if (g && S.showT < 20) g.ph = Math.PI * 0.3 + S.showT * 0.02; if (S.showT > 20 && g && g.open > 0.45 && !S.noTap) tapClam(g.x, sandY(g.x) - g.s * 0.35, g); },
+      at: S => { const g = S.showClam || S.ground.find(x => x.kind === "clam"); return [g.x, sandY(g.x) - g.s * 0.6, g.s * 2]; }, diver: { at: 18, to: S => { const g = S.ground.find(x => x.kind === "clam"); return [g.x - 80 * u, sandY(g.x) - 60 * u]; }, stay: 9 }, peak: 0.5, tempoAt: 0.66, step: 100 },
+    mobydick: { waters: rareWaters("mobydick"), light: "both", len: 60, start: S => { S.moby.timer = 0; }, on: S => S.moby.active, obj: S => S.moby, at: S => S.moby.active ? [S.moby.x, S.moby.y, S.moby.size * 0.55] : null, step: 350 },
+    whalefall: { waters: rareWaters("whalefall"), light: "both", len: 40, start: () => {}, on: () => true, at: S => { const g = S.ground.find(x => x.kind === "whalefall"); return [g.x, sandY(g.x) - g.w * 0.08, g.w * 0.6]; }, step: 300 },
+  };
+
+  function showMomentSheet(key, part, sheet) {
+    const { info, row, text, lens, report, nullCtx, setTop } = sheet, spec = MOMENT_SHOW[key], FPS = 60, MS = 1000 / FPS, home = spec.waters[0], rare = RARE_KEYS.includes(key);
+    info.waters = spec.waters; info.home = home;
+    activeEvent = () => null; // the same sheet on every day of the year
+    const kept = { drawRays, drawSnow, drawKelp, drawMangrove, drawHidden, drawAbyss, staticLayer, drawCaustics, drawTreasureMound, drawCaveRoof, drawStreaks, drawSurface }, flora = [];
+    for (const n in FLORA) for (const p of ["live", "top", "lights"]) flora.push([n, p, FLORA[n][p]]);
+    let plain = null;
+    // only the thing itself, against one colour
+    function bare(col) {
+      const no = () => {}, f = n => col ? no : kept[n];
+      plain = col;
+      drawRays = f("drawRays"); drawSnow = f("drawSnow"); drawKelp = f("drawKelp"); drawMangrove = f("drawMangrove"); drawAbyss = f("drawAbyss"); drawCaustics = f("drawCaustics"); drawCaveRoof = f("drawCaveRoof"); drawStreaks = f("drawStreaks");
+      drawHidden = key === "task" ? kept.drawHidden : f("drawHidden"); drawTreasureMound = key === "treasure" ? kept.drawTreasureMound : f("drawTreasureMound"); drawSurface = f("drawSurface");
+      staticLayer = col ? n => { if (n === "far") { ctx.fillStyle = plain; ctx.fillRect(0, 0, W, H); } } : kept.staticLayer;
+      for (const [n, p, fn] of flora) if (fn) FLORA[n][p] = col ? no : fn;
+    }
+    // ---- an ordinary ocean in this water, with only this moment ----
+    const seeds = {}, isWater = (sd, name) => WATERS[waterOfSeed(sd, mulberry32(sd)())].name === name;
+    function build(sd) { seed = sd; rng = mulberry32(sd); buildScene(); }
+    function seedFor(name) {
+      if (seeds[name] !== undefined) return seeds[name];
+      const from = name === "wadden" ? WADDEN_SEED : 0, list = RARES_BY_WATER[name] || [], keep = list.slice();
+      if (rare) list.splice(0, list.length, key);
+      let hit = null;
+      for (let i = 1; i < 9000 && hit === null; i++) if (isWater(from + i, name)) { build(from + i); if ((!rare || scene.rares.includes(key)) && (!spec.need || spec.need(scene))) hit = from + i; }
+      list.splice(0, list.length, ...keep);
+      return seeds[name] = hit;
+    }
+    const sim = { f: 0 }, clock = {}, timed = (n, fn) => { const a = performance.now(); try { return fn(); } finally { const q = clock[n] = clock[n] || [0, 0]; q[0] += performance.now() - a; q[1]++; } };
+    info.klok = clock;
+    function world(name, w, h, o = {}) {
+      W = w; H = h; u = uFor(W, H); dpr = o.dpr || 1; t = 1.3; danger = null; frameNo = 0; aquarium = null; leaveOut = null; oceanBoost = 1e-12;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      SHINY_N[key] = o.shiny ? 1e-15 : 1e15; // this one always, or never; everything else keeps its own colours
+      Math.random = mulberry32(o.chance || spec.chance || 99);
+      const sd = timed('zaad', () => seedFor(name));
+      if (sd === null) return false;
+      const list = RARES_BY_WATER[name] || [], keep = list.slice();
+      if (rare) list.splice(0, list.length, key);
+      build(sd); list.splice(0, list.length, ...keep);
+      info.seeds = Object.assign(info.seeds || {}, { [name]: sd });
+      const S = scene;
+      fade = 0; pointer.active = pointer.known = false; diverMode = false; diver.still = false; feeding = false; crumbs = []; restMode = false;
+      // the others wait
+      for (const m of [S.storm, S.bait, S.bloom, S.glowtide, S.hatch, S.serpent, S.megalodon, S.eels, S.quake, S.march, S.aurora, S.moby, S.net, S.whirl, S.sardines, S.meteor, S.eclipse, S.leviathan, S.kraken, S.giant, S.flyers]) if (m) m.timer = 1e9;
+      S.visitorTimer = S.boatTimer = S.gullTimer = S.turnTimer = S.currentTimer = S.spawnTimer = 1e9; S.forceVisitor = null;
+      for (const g of S.ground) if (g.kind === "volcano") g.timer = 1e9;
+      if (o.season) S.season = o.season;
+      // the middle of the moment lies at noon or at midnight
+      const lead = spec.lead || 2; sim.lead = lead; sim.f = 0; sim.o = o; sim.gone = false;
+      S.dayOffset = (o.night ? 0.5 : 0) - (t + lead + (key === "leviathan" ? 40 : spec.len / 2)) / 160;
+      if (o.bare) {
+        S.species = key === "spawning" ? S.species.slice(0, 1) : []; S.jellies = []; S.snow = []; S.kelpBack = []; S.kelpFront = []; S.floes = []; if (key !== "task") S.hidden = [];
+        for (const n of ["crabs", "starfish", "urchins", "slugs", "hermits", "squids", "combs", "penguins", "otters", "lobsters", "cassio", "isopods", "fauna", "sargassum", "seahorses"]) if (S[n]) S[n] = [];
+        for (const n of ["octopus", "ray", "mantis", "angler", "archer", "puffer", "seal", "station", "parrot", "boxfish", "pistol", "frogfish", "spider", "lionfish", "cuttle", "nautilus", "dragon", "cave"]) if (n in S) S[n] = null;
+        S.ground = S.ground.filter(g => ({ eruption: ["volcano"], coralspawn: ["coral"], whalefall: ["whalefall"], goldpearl: ["clam"] }[key] || []).includes(g.kind));
+        S.canyon = null; S.season = "zomer"; vignette = "rgba(0,0,0,0)"; S.dayOffset = -(t + 20) / 160;
+      }
+      bare(o.bare || null);
+      return true;
+    }
+    function tick(target) {
+      const S = scene, keep = ctx, o = sim.o, fps = FPS / (o.slow || 1); showDt = 1 / fps; const sec = sim.f / fps;
+      if (sim.f === Math.round(sim.lead * fps)) { busyUntil = 0; spec.start(S); }
+      if (o.bare) S.dayOffset = -t / 160;
+      if (spec.rig) spec.rig(S);
+      const D = spec.diver;
+      if (D && !o.noDiver) {
+        const a = sim.lead + D.at;
+        if (!sim.dived && sec >= a) { diverMode = true; diver.still = true; const [x, y] = D.to(S); diver.x = x - (x > W / 2 ? 1 : -1) * 120 * u; diver.y = y - 60 * u; diver.vx = diver.vy = 0; diver.heading = 0; diver.roll = 1; sim.dived = true; }
+        if (diverMode && sec < a + 2) { const [x, y] = D.to(S), q = 0.05; diver.x += (x - diver.x) * q; diver.y += (y - diver.y) * q; }
+        if (diverMode && sec > a + D.stay) diverMode = false;
+      }
+      const v = spec.lucky && spec.lucky(S);
+      if (target) ctx = target;
+      const go = () => { try { step(MS * (o.slow || 1)); } finally { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx = keep; } };
+      timed(target === nullCtx ? 'niets' : 'beeld', () => v ? lucky(v, go) : go());
+      sim.f++;
+      return sim.f > sim.lead * fps && spec.on(S);
+    }
+    const begin = (...a) => { sim.dived = false; return timed('wereld', () => world(...a)); };
+    const canvasOf = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); return c; };
+    // the whole screen, one frame
+    function full() { const c = canvasOf(W * dpr, H * dpr); sim.on = tick(c.getContext("2d")); return c; }
+    // a part of the screen, as sharp as dpr
+    function close(at, w = 500, h = 380) { const [x, y] = at, g = lens(w, h, x, y, dpr); tick(g); return g.canvasOf; }
+    const sharp = (r, h = 380) => Math.max(1, Math.min(5, h / 2 / r)), secs = f => ((f - sim.lead * FPS) / FPS).toFixed(1) + " s";
+    // ---- first pass: when does it begin and end? With "look" also: how much does the picture change, frame by frame ----
+    function course(name, w, h, o, look) {
+      if (!begin(name, w, h, look ? { ...o, dpr: 0.125 } : o)) return null;
+      const cap = Math.min(170, spec.len + (spec.lead || 2) + 30) * FPS, B = 8, jumps = [], light = [], cw = canvas.width, ch = canvas.height, c = canvasOf(cw, ch), g = c.getContext("2d", { willReadFrequently: true });
+      const after = (spec.after || 2) * FPS, always = rare && spec.on(scene) && spec.start.length === 0 || ["ghostdiver", "ghostsub", "ghost", "lighthouse", "whalefall"].includes(key);
+      let a = null, b = null, prev = null;
+      for (let f = 0; f < cap; f++) {
+        const on = tick(look ? g : nullCtx);
+        if (on && a === null) a = f;
+        if (on) b = f;
+        if (look) {
+          const d = g.getImageData(0, 0, cw, ch).data, nx = Math.floor(cw / B), ny = Math.floor(ch / B), sum = new Float32Array(nx * ny);
+          let all = 0;
+          for (let y = 0; y < ny * B; y++) for (let x = 0; x < nx * B; x++) { const i = (y * cw + x) * 4, l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; sum[Math.floor(y / B) * nx + Math.floor(x / B)] += l / 64; all += l; }
+          light.push(all / (nx * ny * 64));
+          if (prev && f > 20) { let top = 0, where = 0; for (let i = 0; i < sum.length; i++) { const q = Math.abs(sum[i] - prev[i]); if (q > top) { top = q; where = i; } } jumps.push([top, f, (where % nx + 0.5) * B / 0.125, (Math.floor(where / nx) + 0.5) * B / 0.125]); }
+          prev = sum;
+        }
+        if (a !== null && (always ? f > a + 40 * FPS : f > b + after)) break;
+      }
+      if (a === null) return null;
+      if (look) {
+        const all = jumps.map(j => j[0]).sort((x, y) => x - y); info.gewoon = +all[Math.floor(all.length / 2)].toFixed(2);
+        const best = []; for (const j of jumps.slice().sort((x, y) => y[0] - x[0])) { if (best.length < 4 && best.every(q => Math.abs(q[1] - j[1]) > 20)) best.push(j); }
+        info.sprongen = best.map(j => ({ sprong: +j[0].toFixed(1), beeld: j[1], sec: +((j[1] - sim.lead * FPS) / FPS).toFixed(2), x: Math.round(j[2]), y: Math.round(j[3]) }));
+        // flashes: how often the light of the whole picture goes up by a clear step within a second
+        let most = 0; const ups = []; for (let i = 6; i < light.length; i++) if (light[i] - light[i - 6] > 6 && (!ups.length || i - ups[ups.length - 1] > 8)) ups.push(i);
+        for (const q of ups) most = Math.max(most, ups.filter(z => z >= q && z < q + FPS).length);
+        info.flitsen = { totaal: ups.length, perSeconde: most }; info.licht = [Math.min(...light), Math.max(...light)].map(v => +v.toFixed(1));
+      }
+      return { a, b, end: b + after };
+    }
+    const lights = spec.light === "both" ? [false, true] : [true];
+    // twelve moments of the whole course
+    const stages = (c, n = 12) => { const len = c.b - c.a, list = [Math.max(1, c.a - 40), c.a + 12]; for (let i = 1; i <= n - 5; i++) list.push(Math.round(c.a + len * i / (n - 4))); return [...list, Math.max(c.a + 13, c.b - 12), c.b + 30, c.end].slice(0, n).sort((a, b) => a - b).filter((f, i, all) => f !== all[i - 1]); };
+    function strip(title, name, w, h, o, c, cw, ch, frames) {
+      if (!begin(name, w, h, o)) return;
+      const cells = [], want = new Set(frames), last = Math.max(...frames);
+      for (let f = 0; f <= last; f++) if (want.has(f)) { const label = secs(f); cells.push({ c: full(), label }); } else tick(nullCtx);
+      row(title, cells, cw, ch);
+    }
+    text(`${NAMES[key]} (${key}) · ${part} · wateren: ${spec.waters.join(", ")}`, 6, 22, 20); setTop(28);
+    const night = spec.light === "night";
+
+    if (part === "verloop") {
+      const c = course(home, 1440, 900, { night }, true);
+      if (!c) { info.errors.push("het moment begint niet"); report(); return; }
+      info.duur = +((c.b - c.a) / FPS).toFixed(1);
+      strip(`${home}, computer, ${night ? "nacht" : "dag"}: duurt ${info.duur} s`, home, 1440, 900, { night, dpr: 0.7 }, c, 500, 313, stages(c));
+      if (lights.length > 1) { const cn = course(home, 1440, 900, { night: true }); if (cn) strip(`${home}, computer, nacht`, home, 1440, 900, { night: true, dpr: 0.7 }, cn, 500, 313, stages(cn, 12).filter((_, i) => i % 2 === 1)); }
+      for (const j of (info.sprongen || []).slice(0, 2)) if (j.sprong > 5 && j.sprong > info.gewoon * 3) {
+        begin(home, 1440, 900, { night }); const cells = [];
+        for (let f = 0; f <= j.beeld + 2; f++) if (f >= j.beeld - 3) cells.push({ c: close([j.x, j.y], 372, 280), label: `beeld ${f}` }); else tick(nullCtx);
+        row(`grote verandering tussen twee beelden: ${j.sprong} (gewoon ${info.gewoon}) bij ${j.sec} s`, cells, 250, 188);
+      }
+    } else if (part === "telefoon") {
+      for (const [w, h, name, cw, ch] of [[390, 844, "telefoon", 250, 536], [844, 390, "liggend", 500, 231]]) {
+        const c = course(home, w, h, { night });
+        if (!c) { info.notes.push(`${name}: begint niet`); continue; }
+        strip(`${home}, ${name}, ${night ? "nacht" : "dag"}`, home, w, h, { night, dpr: 1.4 }, c, cw, ch, stages(c));
+      }
+    } else if (part === "tempo") {
+      const c = course(home, 1440, 900, { night });
+      if (!c) { info.errors.push("het moment begint niet"); report(); return; }
+      const step0 = spec.step || 150, every = Math.max(1, Math.round(step0 / MS)), mid = Math.round(c.a + (c.b - c.a) * (spec.tempoAt !== undefined ? spec.tempoAt : spec.peak || 0.45));
+      begin(home, 1440, 900, { night }); let spot0 = null, r = 100;
+      for (let f = 0; f < mid; f++) tick(nullCtx);
+      spot0 = spec.at(scene) || midWater(); r = spot0[2];
+      const z = sharp(r, 372);
+      begin(home, 1440, 900, { night, dpr: z }); let cells = [], where = null;
+      for (let f = 0; f <= mid + 14 * every; f++) if (f >= mid && (f - mid) % every === 0) { where = spec.at(scene) || where || spot0; cells.push({ c: close(where, 496, 372), label: secs(f) }); } else tick(nullCtx);
+      row(`elke ${Math.round(every * MS)} ms, ${z.toFixed(1)}× vergroot (het beeld volgt)`, cells, 500, 376);
+      // the beginning, close by
+      begin(home, 1440, 900, { night, dpr: 1 }); cells = []; where = null; const from = c.a - 6, gap = Math.max(3, Math.round(Math.min(150, (c.b - c.a) * 0.12) / 11));
+      for (let f = 0; f <= from + 11 * gap; f++) if (f >= from && (f - from) % gap === 0) cells.push({ c: full(), label: secs(f) }); else tick(nullCtx);
+      row(`het begin, elke ${Math.round(gap * MS)} ms`, cells, 375, 235);
+    } else if (part === "detail") {
+      const cells = [], c = course(home, 1440, 900, { night });
+      if (!c) { info.errors.push("het moment begint niet"); report(); return; }
+      const mid = Math.round(c.a + (c.b - c.a) * (spec.peak || 0.45)), shinyToo = SHINY_KEYS.includes(key);
+      const look = (o, label, w = 750, h = 520, wait = mid) => {
+        begin(home, 1440, 900, { ...o }); for (let f = 0; f < wait; f++) tick(nullCtx);
+        const p = spec.at(scene); if (!p) { info.notes.push(`niet te zien: ${label}`); return; }
+        const z = sharp(p[2], h); begin(home, 1440, 900, { ...o, dpr: z }); for (let f = 0; f < wait; f++) tick(nullCtx);
+        cells.push({ c: close(spec.at(scene) || p, w, h), label: `${label} (${z.toFixed(1)}×)` });
+      };
+      for (const n of lights) look({ night: n }, n ? "nacht" : "dag");
+      if (shinyToo) for (const n of lights) look({ night: n, shiny: true }, `shiny, ${n ? "nacht" : "dag"}`);
+      if (spec.diver) look({ night }, "met de duiker", 750, 520, Math.round((sim.lead + spec.diver.at + 2.4) * FPS));
+      const figure = !["storm", "glowtide", "meteor", "eclipse", "aurora", "quake", "lighthouse"].includes(key);
+      if (figure) { look({ bare: "#dfe9ec" }, "effen licht"); look({ bare: "#10283a" }, "effen donker"); if (shinyToo) look({ bare: "#10283a", shiny: true }, "shiny, effen donker"); }
+      row("van dichtbij", cells, 750, 520);
+      // the whole screen with a shiny one: the window above cuts off large shinies that go through a spare layer
+      if (shinyToo) { const all = []; for (const n of lights) { begin(home, 1440, 900, { night: n, shiny: true, dpr: 1 }); for (let f = 0; f < mid; f++) tick(nullCtx); all.push({ c: full(), label: `shiny, ${n ? "nacht" : "dag"}` }); } row("hele scherm, shiny", all, 750, 469); }
+      // turning round (only a shiny does, or what lives here)
+      if (spec.obj && shinyToo) {
+        begin(home, 1440, 900, { bare: "#7fa3b5", shiny: true }); let d0, flip = null;
+        for (let f = 0; f < 75 * FPS && flip === null; f++) { tick(nullCtx); const q = spec.obj(scene); if (q) { if (d0 && q.dir !== d0) flip = f; d0 = q.dir; } }
+        if (flip !== null) {
+          begin(home, 1440, 900, { bare: "#7fa3b5", shiny: true }); const turn = []; for (let f = 0; f <= flip + 40; f++) if ([-3, 2, 5, 9, 15, 30].includes(f - flip)) turn.push({ c: close(spec.at(scene) || midWater(), 500, 380), label: `${f - flip}` }); else tick(nullCtx);
+          row("omdraaien", turn, 250, 190);
+        }
+      }
+      if (key === "ghostnet") {
+        const nets = []; for (const an of NET_ANIMALS) { begin(home, 1440, 900, { bare: "#7fa3b5", dpr: 2.2, noDiver: true }); for (let f = 0; f < 900; f++) { if (f === 180) { const N = scene.net, F = FAUNA[an]; N.key = N.animal.key = an; N.animal.s = (F.size[0] + F.size[1]) / 2 * u; N.w = Math.max(120 * u, N.animal.s * 1.8); N.h = Math.max(76 * u, N.animal.s); } tick(nullCtx); } nets.push({ c: close(spec.at(scene), 500, 380), label: an }); }
+        row("elk dier dat vast kan zitten", nets, 250, 190);
+      }
+      const pics = [["logboek", renderThumb(key, true, 4)]]; if (shinyToo) pics.push(["shiny", renderThumb("shiny:" + key, true, 4)]); pics.push(["nog niet gevonden", renderThumb(key, false, 4)]);
+      info.plaatjes = pics.map(([label, url]) => ({ label, url })); // shown as pictures, they load on their own
+      const box = document.createElement("div"); box.style.cssText = "display:flex;gap:8px;padding:6px;width:1488px;font:15px sans-serif;background:#fff;color:#111";
+      box.innerHTML = info.plaatjes.map(p => `<figure style="margin:0"><img src="${p.url}" style="width:400px;height:280px;display:block"><figcaption>${p.label}</figcaption></figure>`).join(""); delete info.plaatjes;
+      sheet.after(box);
+    } else if (["wateren", "staand", "liggend"].includes(part)) {
+      const [w, h, form, cw, ch] = { wateren: [1440, 900, "computer", 500, 313], staand: [390, 844, "telefoon", 250, 536], liggend: [844, 390, "liggend", 500, 231] }[part], cells = [];
+      for (const name of spec.waters) {
+        try {
+          // in steps of a thirtieth of a second, up to the high point: enough for one picture of every water
+          if (!begin(name, w, h, { night, dpr: form === "computer" ? 0.7 : 1.4, slow: 2 })) { info.notes.push(`${name} (${form}): geen oceaan`); continue; }
+          const kept = [], hop = Math.max(3, Math.round(spec.len / 4)), len = spec.len;
+          let from = null, mid = 1e9;
+          for (let f = 0; f < 60 * 30 && f <= mid; f++) {
+            const c = from !== null && (f % hop === 0 || f === mid) ? full() : null, on = c ? sim.on : tick(nullCtx);
+            if (on && from === null) { from = f; mid = Math.round(f + len * 30 * (spec.peak || 0.45)); }
+            if (c && on) kept.push([f, c]);
+            if (from !== null && !on) break;
+          }
+          if (!kept.length) { info.notes.push(`${name} (${form}): begint niet`); continue; }
+          cells.push({ c: kept.sort((p, q) => Math.abs(p[0] - mid) - Math.abs(q[0] - mid))[0][1], label: name });
+        } catch (e) { info.errors.push(`${name} ${form}: ${e.message} ${(e.stack || "").split("\n")[1]}`); }
+      }
+      row(`hoogtepunt per water, ${form}, ${night ? "nacht" : "dag"}`, cells, cw, ch);
+    } else if (part === "tijd") {
+      info.ms = {};
+      for (const [w, h, d, form] of [[1440, 900, 1, "computer"], [390, 844, 2, "telefoon"]]) {
+        const c = course(home, w, h, { night }), mid = Math.round(c.a + (c.b - c.a) * (spec.peak || 0.45)), best = [1e9, 1e9];
+        for (let r = 0; r < 3; r++) for (const off of [0, 1]) {
+          begin(home, w, h, { night, dpr: d }); const g = canvasOf(W * d, H * d).getContext("2d"), startAt = spec.start;
+          if (off) spec.start = () => {}; try { for (let f = 0; f < mid; f++) tick(nullCtx); const a = performance.now(); for (let f = 0; f < 60; f++) { tick(g); if (f % 10 === 9) g.getImageData(0, 0, 1, 1); } best[off] = Math.min(best[off], (performance.now() - a) / 60); } finally { spec.start = startAt; }
+        }
+        info.ms[form] = best.map(v => +v.toFixed(2)); // with the moment, and the same ocean without it
+      }
+    }
+    report();
+  }
 
   function showMotionSheet(key, mode) {
     const PW = 1500, PH = 1500, FPS = 60, MS = 1000 / FPS;
@@ -14,9 +313,9 @@
     document.body.appendChild(el);
     const info = { key, errors: [], events: [], notes: [] };
     const report = () => { const p = document.createElement("pre"); p.id = "motiondata"; p.style.display = "none"; p.textContent = JSON.stringify(info); el.appendChild(p); };
-    if (!ANIMALS[key]) { info.errors.push("onbekend dier"); report(); return; }
+    if (!ANIMALS[key] && !MOMENT_SHOW[key]) { info.errors.push("onbekend dier"); report(); return; }
     seen = toast = flushDiscoveries = flushMinis = audioTick = updateClock = checkQuality = checkWatch = watchDanger = () => {};
-    describeScene = updateSpawning = () => {};
+    describeScene = () => {}; if (!MOMENT_SHOW[key]) updateSpawning = () => {};
 
     // ---- the sheet itself: pages of 1500 by 1500, filled row by row ----
     let page = null, py = 0;
@@ -40,6 +339,16 @@
         });
         py += h + 22;
       }
+    }
+
+    if (MOMENT_SHOW[key]) {
+      // draws nothing, but knows its place and its alpha; what is made with it (a gradient that is kept) also works on a real one
+      const real = document.createElement("canvas").getContext("2d"), nullCtx = {}; real.canvas.width = real.canvas.height = 1;
+      for (const k in real) nullCtx[k] = typeof real[k] !== "function" ? real[k] : /^(create|get|measure|is|save|restore|scale|rotate|translate|transform|setTransform|resetTransform)/.test(k) ? real[k].bind(real) : () => {};
+      Object.defineProperty(nullCtx, "globalAlpha", { get: () => real.globalAlpha, set: v => { real.globalAlpha = v; } });
+      try { showMomentSheet(key, (mode || "-verloop").slice(1), { info, row, text, lens, nullCtx, setTop: y => { py = y; }, after: b => { el.appendChild(b); info.extra = 1; }, report: () => { info.pages = el.querySelectorAll("canvas").length + (info.extra || 0); report(); } }); }
+      catch (e) { info.errors.push(`${e.message} ${(e.stack || "").split("\n").slice(1, 3).join(" ")}`); report(); }
+      return;
     }
 
     // ---- the world: an aquarium with one animal ----
