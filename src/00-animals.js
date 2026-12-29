@@ -195,7 +195,7 @@
       life: { rif: 0.8, kelpwoud: 0.7, grot: 0.6 },
       shiny: 75,
       pal: "#6f7d3a>#e0b020 #3d4520>#7a4a10 #2a1a12>#4a1a0a",
-      hint: ["woont in het gat van het piratenwrak", "lives in the hole in the pirate wreck"],
+      hint: ["woont in het gat van een scheepswrak", "lives in the hole in a shipwreck"],
       fact: ["Een murene doet steeds zijn bek open en dicht. Zo pompt hij water langs zijn kieuwen.",
         "A moray keeps opening and closing its mouth. That is how it pumps water over its gills."],
       note: ["Een murene heeft een tweede kaak diep in zijn keel, die naar voren schiet om een prooi naar binnen te trekken.",

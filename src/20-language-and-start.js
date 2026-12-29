@@ -7,6 +7,8 @@
       next: [L("Nieuwe oceaan (R)", "New ocean (R)"), L("Nieuw", "New")],
       diver: [L("Duiker (D)", "Diver (D)"), L("Duiker", "Diver")],
       sonar: [L("Sonar (Q): zoek naar iets zeldzaams", "Sonar (Q): search for something rare"), L("Sonar", "Sonar")],
+      callVisitor: [L("Roep een bezoeker (B)", "Call a visitor (B)"), L("Bezoeker", "Visitor")],
+      callMoment: [L("Roep een moment op (M)", "Call a moment (M)"), L("Moment", "Moment")],
       photo: [L("Foto maken (F)", "Take a photo (F)"), L("Foto", "Photo")],
       book: [L("Logboek (L)", "Logbook (L)"), L("Logboek", "Logbook")],
       menu: [L("Maken en delen", "Create and share"), L("Menu", "Menu")],
@@ -64,6 +66,7 @@
     checkDecor(errors);
     checkBehaviour(errors);
     checkForms(errors);
+    checkFinds(errors);
     checkIntro(errors);
     let prints = {};
     try { prints = seedPrints(); } catch (e) { errors.push("zaden: " + e.message); }

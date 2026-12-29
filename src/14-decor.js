@@ -52,7 +52,7 @@
   const moreX = s => range(Math.max(24 * u, s.floorL + 14 * u), Math.min(W - 24 * u, s.floorR - 14 * u));
   function hardToSee(s, [x, y]) {
     if (x < 14 * u || x > W - 14 * u || y < Math.max(24 * u, 52) || y > H - 60 * u) return true; // off the screen, or under the buttons
-    return s.ground.some(g => Math.abs(g.x - x) < g.w * 0.5 + 8 * u && y > sandY(g.x) - (DECOR_BIG.has(g.kind) ? Math.max(g.w * 0.62, (g.s || 0) * 2.3) : Math.max(g.w * 0.6, (g.s || 0) * 1.3)));
+    return s.ground.some(g => Math.abs(g.x - x) < (g.kind === "statue" ? Math.max(g.w * 0.5, g.s * RUIN_W) : g.w * 0.5) + 8 * u && y > sandY(g.x) - (g.kind === "statue" ? g.s * RUIN_H : DECOR_BIG.has(g.kind) ? Math.max(g.w * 0.62, (g.s || 0) * 2.3) : Math.max(g.w * 0.6, (g.s || 0) * 1.3)));
   }
   const decorHas = what => !!(scene.decor && FLORA[water.name] && FLORA[water.name][what]);
   const decorDo = (what, k) => { const F = scene.decor && FLORA[water.name]; if (F && F[what]) F[what](scene.decor, k); };

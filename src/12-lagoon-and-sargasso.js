@@ -103,8 +103,7 @@
     ctx.lineWidth = s * 0.12; ctx.strokeStyle = dark;
     ctx.beginPath(); ctx.arc(0, 0, s * 0.6, 0, TAU); ctx.stroke();
     ctx.fillStyle = sh("#a88a5a"); ctx.beginPath(); ctx.arc(0, 0, s * 0.14, 0, TAU); ctx.fill();
-    ctx.fillStyle = sh("#5a8a6a");
-    for (const a of [0.6, 2.4, 4.2]) { ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6, s * 0.08, 0, TAU); ctx.fill(); }
+    overgrowWheel(g, s);
     ctx.restore();
   }
 
@@ -933,7 +932,7 @@
 
   // ---- logbook pictures -------------------------------------------------------
   Object.assign(THUMBS, {
-    wheel: () => drawWheel({ x: 60, s: 32, tilt: 0.2, spin: 0.3 }),
+    wheel: () => drawWheel({ x: 60, s: 32, tilt: 0.2, spin: 0.3, look: "sargasso" }),
     idol: () => drawIdol({ x: 60, s: 26, ph: Math.PI / 6 }, 0),
     phonebox: () => drawPhonebox({ x: 46, s: 20, tilt: 0.9 }),
     sponges: () => drawSponges({ x: 60, parts: [{ dx: -26, h: 50, w: 16, color: "#d8743a", type: "barrel" }, { dx: 18, h: 44, w: 14, color: "#9a5ab8", type: "tube" }, { dx: 40, h: 26, w: 10, color: "#e0b83a", type: "barrel" }] }),

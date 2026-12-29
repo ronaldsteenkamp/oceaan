@@ -71,7 +71,7 @@
   }
 
   const THUMBS = {
-    wreck: () => drawWreck({ x: 62, y0: 78, w: 100, tilt: -0.04, dir: 1, mastBroken: false, moray: null }),
+    wreck: () => drawWreck({ x: 62, y0: 78, w: 100, tilt: -0.04, dir: 1, mastBroken: false, moray: null, look: "rif" }),
     plane: () => drawPlane({ x: 60, w: 110, tilt: -0.05, dir: 1 }),
     chest: () => drawChest({ x: 60, s: 30, mimic: false, opened: true, open: 1, revealed: true, sparkles: [[-0.6, -1.2, 0], [0.5, -1.4, 1], [0, -1.0, 2]] }),
     mimic: () => drawMimicOctopus(66, sandY(66) - 8, 26, 1, 1, 1),
@@ -80,10 +80,10 @@
       ctx.strokeStyle = "#e0453a"; ctx.lineWidth = 3; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(18, 72); ctx.lineTo(30, 82); ctx.moveTo(30, 72); ctx.lineTo(18, 82); ctx.stroke();
     },
-    anchor: () => drawAnchor({ x: 50, s: 52, tilt: 0.25, dir: 1 }),
+    anchor: () => drawAnchor({ x: 50, s: 52, tilt: 0.25, dir: 1, look: "noordzee" }),
     cannon: () => drawCannon({ x: 68, s: 56, tilt: -0.05, dir: 1 }),
     ruins: () => drawRuins({ x: 56, s: 32, broken: 0.5 }),
-    statue: () => drawStatue({ x: 52, s: 25, dir: 1 }),
+    statue: () => drawStatue({ x: 60, s: 20, dir: 1, look: "rif" }),
     city: () => drawCity({ x: 60, w: 112, s: 13, houses: [{ dx: 22, w: 24, h: 24, tilt: 0 }, { dx: 50, w: 20, h: 32, tilt: 0.04 }, { dx: 74, w: 14, h: 20, tilt: -0.05 }] }),
     arch: () => drawArch({ x: 58, s: 32, eyes: true }),
     helmet: () => drawHelmet({ x: 60, s: 24, crab: true, e: 1 }),
@@ -369,7 +369,7 @@
     c.width = Math.ceil(L * 1.5); c.height = Math.ceil(L * 1.0);
     const saved = ctx;
     ctx = c.getContext("2d");
-    drawWreck({ x: c.width / 2, y0: c.height * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null });
+    drawWreck({ x: c.width / 2, y0: c.height * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif" });
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = "rgba(150,255,215,0.85)";
     ctx.fillRect(0, 0, c.width, c.height);

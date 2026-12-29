@@ -243,57 +243,6 @@
     ctx.beginPath(); ctx.arc(mx - s * 0.35, my - s * 0.35, s * 0.35, 0, TAU); ctx.fill();
   }
 
-  function drawStatue(g) {
-    const s = g.s, x = g.x, y = sandY(x) + 6 * u;
-    const stone = sh("#a8a493"), shade = sh("#6f6c5f"), moss = sh("#4f7a45", 0.05), gold = sh("#c9a24a", 0.1);
-    // a temple gate on three steps
-    const gx = x + g.dir * s * 0.7;
-    ctx.fillStyle = shade;
-    for (let i = 0; i < 3; i++) ctx.fillRect(gx - s * (1.0 - i * 0.12), y - s * 0.12 * (i + 1), s * (2.0 - i * 0.24), s * 0.12);
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = stone;
-      ctx.fillRect(gx + side * s * 0.6 - s * 0.13, y - s * 1.95, s * 0.26, s * 1.6);
-      ctx.strokeStyle = shade; ctx.lineWidth = Math.max(1, s * 0.015);
-      ctx.beginPath(); ctx.moveTo(gx + side * s * 0.6, y - s * 1.9); ctx.lineTo(gx + side * s * 0.6, y - s * 0.4); ctx.stroke();
-    }
-    ctx.fillStyle = stone;
-    ctx.fillRect(gx - s * 0.85, y - s * 2.1, s * 1.7, s * 0.18);
-    ctx.beginPath();
-    ctx.moveTo(gx - s * 0.85, y - s * 2.1); ctx.lineTo(gx - s * 0.1, y - s * 2.55); ctx.lineTo(gx, y - s * 2.42);
-    ctx.lineTo(gx + s * 0.12, y - s * 2.5); ctx.lineTo(gx + s * 0.85, y - s * 2.1);
-    ctx.fill();
-    ctx.fillStyle = gold;
-    ctx.beginPath(); ctx.arc(gx, y - s * 2.24, s * 0.08, 0, TAU); ctx.fill();
-    const tiles = ["#2f6fb0", "#d9a441", "#b45a3c", "#e8e2d0"];
-    for (let i = 0; i < 12; i++) { ctx.fillStyle = sh(tiles[i % 4], 0.1); ctx.fillRect(gx - s * 0.72 + i * s * 0.12, y - s * 0.36, s * 0.1, s * 0.1); }
-    // a fallen stone head, half sunk in the sand
-    ctx.save();
-    ctx.translate(x - g.dir * s * 0.55, y + s * 0.1);
-    ctx.scale(faceOf(g), 1);
-    ctx.rotate(-0.2);
-    ctx.fillStyle = stone;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.6, 0);
-    ctx.bezierCurveTo(-s * 0.7, -s * 1.1, s * 0.1, -s * 1.5, s * 0.45, -s * 1.0);
-    ctx.lineTo(s * 0.5, -s * 0.78); ctx.lineTo(s * 0.68, -s * 0.55); ctx.lineTo(s * 0.5, -s * 0.48);
-    ctx.lineTo(s * 0.55, -s * 0.36); ctx.lineTo(s * 0.48, -s * 0.3); ctx.lineTo(s * 0.52, -s * 0.2);
-    ctx.quadraticCurveTo(s * 0.4, 0, s * 0.2, s * 0.05);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = shade;
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(-s * 0.45 + i * s * 0.13, -s * 1.12 - Math.sin(i / 6 * Math.PI) * s * 0.18, s * 0.11, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = shade; ctx.lineWidth = Math.max(1, s * 0.03); ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(s * 0.18, -s * 0.72); ctx.quadraticCurveTo(s * 0.3, -s * 0.66, s * 0.4, -s * 0.72);
-    ctx.moveTo(s * 0.25, -s * 0.85); ctx.quadraticCurveTo(s * 0.33, -s * 0.9, s * 0.43, -s * 0.86);
-    ctx.moveTo(-s * 0.1, -s * 0.6); ctx.quadraticCurveTo(-s * 0.2, -s * 0.4, -s * 0.05, -s * 0.3);
-    ctx.moveTo(-s * 0.3, -s * 0.9); ctx.lineTo(-s * 0.15, -s * 0.55); ctx.lineTo(-s * 0.22, -s * 0.3);
-    ctx.stroke();
-    ctx.fillStyle = moss;
-    for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(-s * 0.5 + ((i * 37) % 90) / 100 * s, -s * 0.2 - ((i * 23) % 60) / 100 * s, s * 0.05, 0, TAU); ctx.fill(); }
-    ctx.restore();
-  }
-
   function drawArch(g) {
     const s = g.s, x = g.x, y = sandY(x) + 8 * u;
     const rock = sh(water.name === "rif" ? "#7a7262" : "#5c625a", 0.05);

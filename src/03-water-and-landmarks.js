@@ -141,7 +141,7 @@
     const px = 0.13 * L - len * 0.2, py = -0.05 * L - len, c = Math.cos(w.tilt), s = Math.sin(w.tilt);
     return [w.x + faceOf(w) * (px * c - py * s), y0 + (px * s + py * c)];
   }
-  function drawWreck(g) {
+  function drawPirateShip(g) {
     const L = g.w;
     const y0 = g.y0 !== undefined ? g.y0 : sandY(g.x) + L * 0.05;
     const wood = sh("#5d4129"), dark = sh("#2c1e14"), light = sh("#7a5a3a"), sail = sh("#cfc2a2", 0.1);
@@ -281,7 +281,13 @@
       ctx.stroke();
     }
 
-    // moray eel in the hole
+    drawWreckMoray(g, y0);
+    ctx.restore();
+  }
+
+  // The moray eel in the hole in the side, the same spot in every ship. Drawn inside the wreck's own turned frame.
+  function drawWreckMoray(g, y0) {
+    const L = g.w;
     if (g.moray) {
       const m = g.moray;
       const hx = 0.13 * L, hy = -0.05 * L;
@@ -316,7 +322,6 @@
         ctx.restore();
       });
     }
-    ctx.restore();
   }
 
   // A treasure chest starts out closed. When the diver swims up to it, or taps it with the diver close by,
@@ -534,6 +539,7 @@
     }
     ctx.fillStyle = sh("#8a5a3a", 0.1);
     for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(((i * 17) % 7 - 3) * s * 0.012, -s * (0.2 + i * 0.09), s * 0.02, 0, TAU); ctx.fill(); }
+    overgrow(ANCHOR_SPOTS, s, s * 0.3, g.tilt, g.look);
     ctx.restore();
   }
 

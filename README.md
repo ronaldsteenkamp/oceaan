@@ -1,6 +1,6 @@
 # Oceaan
 
-Een levende onderwaterwereld die elke keer anders is, in tien wateren van koraalrif en lagune tot Sargassozee, mangrove, onderwatergrot en Waddenzee: scholen vissen, kwallen, krabben, een octopus, walvissen, orka's en haaien, gezonken piratenschepen, auto's en amforen, schatkisten, Atlantis en heel zeldzaam de Kraken, een spookschip, een zeemeermin, een zeeslang, een megalodon, de witte potvis of een spookduiker. Met dag en nacht, seizoenen, onweer, een duiker, een logboek met plaatjes, shiny dieren en een fotoalbum. In het Nederlands en het Engels.
+Een levende onderwaterwereld die elke keer anders is, in tien wateren van koraalrif en lagune tot Sargassozee, mangrove, onderwatergrot en Waddenzee: scholen vissen, kwallen, krabben, een octopus, walvissen, orka's en haaien, gezonken schepen, auto's en amforen, schatkisten, Atlantis en heel zeldzaam de Kraken, een spookschip, een zeemeermin, een zeeslang, een megalodon, de witte potvis of een spookduiker. Met dag en nacht, seizoenen, onweer, een duiker, een logboek met plaatjes, shiny dieren en een fotoalbum. In het Nederlands en het Engels.
 
 Speel online op **https://ronaldsteenkamp.github.io/oceaan/** (een startpagina; de oceaan zelf staat op `spelen.html`). Op je telefoon kun je hem als app op je beginscherm zetten; daarna werkt hij ook zonder internet.
 
@@ -32,6 +32,7 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `01-basis.js` | wateren, vondsten, momenten, logboekvolgorde, mijlpalen, meldingen |
 | `02-scene.js` | een oceaan opbouwen uit een seed (met zijstromen, zodat de seed niet van het scherm afhangt) |
 | `03` tot en met `08` | water en bodem, de eerste dieren en bezoekers, logboekplaatjes, oppervlak en licht, geluid |
+| `03-wrecks-and-growth.js` | het scheepswrak per water (`SHIPS`; in warm water het piratenschip uit `03-water-and-landmarks.js`), wat er op anker, scheepsroer, wrak en ruïne groeit (`GROWTH`), de ruïne van Atlantis en de test `checkFinds`, die ook nakijkt of elke knop in het Engels vertaald is. De romp van een wrak staat in de vaste laag, alleen zeilen en netten bewegen |
 | `04-creature-forms.js` | dezelfde dieren in de bouw van hun water: een schoolvis per water (`FISH_FORMS`), en krab, zeester en kwal voor warm, koud en diep water (`CLIMATE`), plus de vormentest `checkForms`. Het toeval en de logboeksleutels blijven gelijk, alleen de tekening verschilt |
 | `06-stickers.js` | de eigen plaatjes van de stickers die je met mijlpalen verdient |
 | `09-moments-and-diver.js` | vulkaan, stad, bait-ball, onweer, vliegende vissen, de duiker, schatkaart |

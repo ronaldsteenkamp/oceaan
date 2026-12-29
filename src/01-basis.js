@@ -169,7 +169,7 @@
   const NAMES = {
     "w:rif": "Koraalrif", "w:diepzee": "Diepzee", "w:noordzee": "Noordzee", "w:kelpwoud": "Kelpwoud",
     "w:ijszee": "IJszee", "w:mangrove": "Mangrove", "w:grot": "Onderwatergrot", "w:lagune": "Lagune",
-    "w:sargasso": "Sargassozee", "w:wadden": "Waddenzee", wreck: "Piratenwrak", plane: "Vliegtuigwrak", chest: "Schatkist",
+    "w:sargasso": "Sargassozee", "w:wadden": "Waddenzee", wreck: "Scheepswrak", plane: "Vliegtuigwrak", chest: "Schatkist",
     anchor: "Anker", cannon: "Kanon", ruins: "Zuilen", statue: "Atlantis",
     city: "Gezonken stad", arch: "Rotsboog", helmet: "Duikerhelm", mine: "Zeemijn",
     bottle: "Flessenpost", skull: "Doodshoofd", vent: "Heetwaterbron", volcano: "Onderzeese vulkaan",
@@ -193,7 +193,7 @@
   const NAMES_EN = {
     "w:rif": "Coral reef", "w:diepzee": "Deep sea", "w:noordzee": "North Sea", "w:kelpwoud": "Kelp forest",
     "w:ijszee": "Polar sea", "w:mangrove": "Mangrove", "w:grot": "Underwater cave", "w:lagune": "Lagoon",
-    "w:sargasso": "Sargasso Sea", "w:wadden": "Wadden Sea", wreck: "Pirate wreck", plane: "Plane wreck", chest: "Treasure chest",
+    "w:sargasso": "Sargasso Sea", "w:wadden": "Wadden Sea", wreck: "Shipwreck", plane: "Plane wreck", chest: "Treasure chest",
     anchor: "Anchor", cannon: "Cannon", ruins: "Columns", statue: "Atlantis",
     city: "Sunken town", arch: "Rock arch", helmet: "Diving helmet", mine: "Sea mine",
     bottle: "Message in a bottle", skull: "Skull", vent: "Hydrothermal vent", volcano: "Undersea volcano",

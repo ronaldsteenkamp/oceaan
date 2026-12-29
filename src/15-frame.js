@@ -13,7 +13,13 @@
       ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (name === "far") decorDo("far");
-      else if (name === "back") { decorDo("back"); if (decorHas("sand")) decorDo("sand"); else drawSand(); for (const g of S.ground) if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0); }
+      else if (name === "back") { decorDo("back"); if (decorHas("sand")) decorDo("sand"); else drawSand(); 
+        // Atlantis first: it is the widest, and the other finds must stay in front of it
+        for (const g of [...S.ground].sort((a, b) => (b.kind === "statue") - (a.kind === "statue"))) {
+          if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0);
+          else if (g.kind === "wreck" && !g.shiny && wreckHere(g)) { drawWreckHull(g); g.layered = true; } // its sails and nets still move, on top
+        }
+      }
       else { if (!decorHas("sand")) drawSandLip(); decorDo("front"); }
       ctx = saved;
       // only the part with something on it is copied each frame: from the top of its content down (the rest is empty)
