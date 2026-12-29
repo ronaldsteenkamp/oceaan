@@ -8,7 +8,7 @@
   let day = 1, night = 0, glowF = 0, current = 0, feeding = false;
   let eggs = [], dust = [], rings = [], jets = [], coralSpawn = [], abyssGlows = [], ripples = [];
   let frameNo = 0, paused = false, diverMode = false, aquarium = null, mapT = 0, panelTab = "log", aqDraft = null;
-  const diver = { x: 0, y: 0, vx: 0, vy: 0, face: 1, kick: 0, bub: 1, ang: 0, heading: 0, roll: 1 };
+  const diver = { x: 0, y: 0, vx: 0, vy: 0, face: 1, kick: 0, bub: 1, ang: 0, heading: 0, roll: 1, still: false };
 
   // The diver's lamp: only what comes into its beam goes into the logbook. A brighter lamp reaches further.
   function lightCone() {
@@ -118,12 +118,12 @@
   const range = (a, b) => a + rng() * (b - a);
   const chance = p => rng() < p;
   // The creatures only react to the diver, never to the mouse or a finger.
-  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX is where it came from.
-  let danger = null, nearX = 0;
+  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX, nearY is where it came from.
+  let danger = null, nearX = 0, nearY = 0;
   const near = (x, y, R) => {
     let n = 0;
-    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) nearX = diver.x; }
-    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; } }
+    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) { nearX = diver.x; nearY = diver.y; } }
+    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; nearY = danger.y; } }
     return n;
   };
 
@@ -593,7 +593,7 @@
     const lifeNow = presentLife(s), where = lifePoints(s);
     for (const key in lifeNow) if (lifeNow[key]) watch(key, where[key] || (() => diverMode ? [diver.x, diver.y] : null), 14 * u);
     if (s.station) watch("grouper", () => [s.station.grouper.x, s.station.grouper.y], 20 * u);
-    if (s.ghost) watch("ghost", () => [s.ghost.x, s.ghost.y], 90 * u);
+    if (s.ghost) watch("ghost", () => [s.ghost.x, s.ghost.y + tideDrop()], 90 * u);
     if (ev && ev.aurora && water.surface && s.aurora) s.aurora.enabled = true;
     registerShinies(s);
 
@@ -607,6 +607,7 @@
   }
 
   function newVariant(s, soft) {
+    diver.still = false; // in a new ocean the diver swims again
     seed = s >>> 0;
     rng = mulberry32(seed);
     const ev = aquarium ? null : activeEvent();

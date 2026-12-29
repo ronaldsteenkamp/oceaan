@@ -171,7 +171,7 @@
     const photo = { top: `<div class="nb-run">${groupName(group)}</div>${tabs}`, figure: `
       <figure class="nb-photo${isShiny && e ? " shinybig" : ""}${isShiny && !e && rewards.has("s10") ? " peek" : ""}" style="--tilt:${tiltOf(base) - 1}deg"><img class="big" alt="${nm(base)}" src="${thumbURL(key, !!e || (isShiny && rewards.has("s10")), 4)}"><figcaption>${nm(base)}${!isShiny && se ? ` <span class="shinymark inline" title="${L("Shiny gevonden", "Shiny found")}">✦</span>` : ""}</figcaption></figure>` };
     renderBookDetail(photo, {
-      back: `<button type="button" id="detailBack" class="nb-back">‹ ${L("Terug naar het logboek", "Back to the logbook")}</button>`,
+      back: `<button type="button" id="detailBack" class="nb-back">‹ ${webOn ? L("Terug naar het web", "Back to the web") : L("Terug naar het logboek", "Back to the logbook")}</button>`,
       body: `<h2 class="nb-title small">${nm(base)}</h2>${rewards.has("ga") && SCI[base] ? `<p class="nb-sci">${SCI[base]}</p>` : ""}
         <p class="nb-fact">${fact}</p>
         ${rewards.has("ga") && (LANG === "en" ? FIELD_NOTES_EN : FIELD_NOTES)[base] ? `<p class="nb-note-field"><b>${L("Veldnotitie", "Field note")}</b> ${(LANG === "en" ? FIELD_NOTES_EN : FIELD_NOTES)[base]}</p>`
@@ -316,7 +316,7 @@
       </div>
       <h3 class="section">${L("Uitleg", "Help")}</h3>
       <div class="row"><button type="button" id="showWelcome">${L("Uitleg opnieuw tonen", "Show the introduction again")}</button></div>
-      <p class="sum">${L("Met het toetsenbord: pijltjes sturen de duiker, E opent wat de duiker aanraakt, Q stuurt een sonarpuls uit, D roept de duiker of stuurt hem weg, R geeft een nieuwe oceaan (ingedrukt houden: water kiezen, met Wereldreiziger), L opent het logboek, F maakt een foto, G zet het geluid aan of uit, H verbergt de knoppen en Esc sluit dit menu.", "With a keyboard: arrow keys steer the diver, E opens what the diver touches, Q sends a sonar ping, D calls or dismisses the diver, R gives a new ocean (hold it: choose the water, with Globetrotter), L opens the logbook, F takes a photo, G switches sound on or off, H hides the buttons and Esc closes this menu.")}</p>`;
+      <p class="sum">${L("Met het toetsenbord: pijltjes sturen de duiker, S ingedrukt houden laat hem stilhangen (hij draait dan mee met je muis; laat je los, dan zwemt hij weer), E opent wat de duiker aanraakt, Q stuurt een sonarpuls uit, D roept de duiker of stuurt hem weg, R geeft een nieuwe oceaan (ingedrukt houden: water kiezen, met Wereldreiziger), L opent het logboek, F maakt een foto, G zet het geluid aan of uit, H verbergt de knoppen en Esc sluit dit menu.", "With a keyboard: arrow keys steer the diver, holding S makes it hang still (it then turns with your mouse; let go and it swims on), E opens what the diver touches, Q sends a sonar ping, D calls or dismisses the diver, R gives a new ocean (hold it: choose the water, with Globetrotter), L opens the logbook, F takes a photo, G switches sound on or off, H hides the buttons and Esc closes this menu.")}</p>`;
   }
 
   function openCode(raw) {

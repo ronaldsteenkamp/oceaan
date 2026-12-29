@@ -651,6 +651,63 @@
     ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-200, 0, 400, 200);
     ctx.restore();
   }
+  // The same outline in another shape. mixP goes from outline a to outline b (q from 0 to 1; both have the same steps),
+  // so a bird can stretch out while it dives. bendP lifts every point by lift(x), so a body bends and its pattern with it.
+  const STEPS = {};
+  const stepsOf = d => STEPS[d] || (STEPS[d] = d.match(/[MLCQZ][^MLCQZ]*/g).map(q => [q[0], (q.match(/-?[\d.]+/g) || []).map(Number)]));
+  function pathFrom(steps, value) {
+    const p = new Path2D();
+    steps.forEach(([c, n], i) => {
+      if (c === "Z") { p.closePath(); return; }
+      const v = n.map((_, j) => value(n, i, j));
+      if (c === "M") p.moveTo(v[0], v[1]); else if (c === "L") p.lineTo(v[0], v[1]);
+      else if (c === "Q") p.quadraticCurveTo(v[0], v[1], v[2], v[3]); else p.bezierCurveTo(v[0], v[1], v[2], v[3], v[4], v[5]);
+    });
+    return p;
+  }
+  function mixP(a, b, q) {
+    if (q <= 0) return P(a);
+    if (q >= 1) return P(b);
+    const to = stepsOf(b);
+    return pathFrom(stepsOf(a), (n, i, j) => n[j] + (to[i][1][j] - n[j]) * q);
+  }
+  const bendP = (d, lift) => pathFrom(stepsOf(d), (n, i, j) => j % 2 ? n[j] + lift(n[j - 1]) : n[j]);
+  // A tail that beats up and down: behind x0 the body bends along, most at the end. at(x) is how far, turn the slope there.
+  function tailBeat(x0, end, amp) {
+    const d = x0 - end;
+    return { at: x => x < x0 ? amp * ((x0 - x) / d) ** 2 : 0, turn: -2 * amp / d };
+  }
+  // The fluke at the end of such a tail, at x: it follows the beat a little later, and looks lower or higher as it tips over.
+  function flukeAt(path, col, beat, w, x) {
+    ctx.save(); ctx.translate(x, beat.at(x)); ctx.rotate(beat.turn - Math.cos(w) * 0.18); ctx.scale(1, 0.86 + 0.14 * Math.sin(w - 0.6)); fillWith(path, col); ctx.restore();
+  }
+  // A tail that beats from side to side, the way sharks swim: a wave that starts behind x0 and grows towards the end. Seen from
+  // the side the body sways a little, the back half gets a bit shorter as it swings away, and the tail fin narrower and wider.
+  // at(x) is the sway at x and to(x) where x ends up; swayP bends an outline with it, swayAt puts a loose part (a fin) in place.
+  function tailSway(beat, x0, end, amp) {
+    const d = x0 - end, part = x => x < x0 ? ((x0 - x) / d) ** 2 : 0, short = Math.cos(beat - 0.9) ** 2 * 0.05 * d;
+    return { end, part, beat, at: x => amp * part(x) * Math.sin(beat - part(x) * 0.9), to: x => x + short * part(x) };
+  }
+  const swayP = (d, w) => pathFrom(stepsOf(d), (n, i, j) => j % 2 ? n[j] + w.at(n[j - 1]) : w.to(n[j]));
+  function swayTail(path, col, w, region) {
+    const c = Math.cos(w.beat - 1.2);
+    ctx.save(); ctx.translate(w.to(w.end), w.at(w.end)); ctx.rotate(c * 0.07); ctx.scale(1 - 0.36 * c * c, 1 + 0.06 * Math.sin(w.beat - 0.9)); if (region) paintInside(path, col, region); else fillWith(path, col); ctx.restore();
+  }
+  // round spots as one outline made of curves, so that they can bend along with a body: [x, y, r]
+  const spotPath = list => list.map(([x, y, r]) => `M ${x - r} ${y} Q ${x - r} ${y - r} ${x} ${y - r} Q ${x + r} ${y - r} ${x + r} ${y} Q ${x + r} ${y + r} ${x} ${y + r} Q ${x - r} ${y + r} ${x - r} ${y} Z`).join(" ");
+  // A breast fin that rows: seen from the side it gets narrower and wider as it swings out and back.
+  function rowFin(path, col, x, y, turn, beat) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn + Math.sin(beat) * 0.3); ctx.scale(1, 0.64 + 0.36 * Math.cos(beat)); fillWith(path, col); ctx.restore(); }
+  // The water line over a bird that is on its way down or up (q from 0 floating to 1 under water; sink is how deep it is):
+  // the veil and the bright line fade away while it sinks.
+  function sinkVeil(path, q, sink, x0, x1, ph) {
+    if (q >= 1) return;
+    ctx.save(); ctx.globalAlpha *= 1 - q; ctx.clip(path);
+    ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-200, -sink, 400, 300); ctx.restore();
+    if (q < 0.25) { ctx.save(); ctx.globalAlpha *= 1 - q * 4; ctx.translate(0, -sink); ripple(x0, x1, ph); ctx.restore(); }
+  }
+  // how far a diving bird has stretched out, and how deep it is in its own measure (100 = its size)
+  const sinkOf = f => f.under > 0 ? Math.max(0, f.cy - waveY(f.x)) / f.s * 100 : 0;
+  const diveShape = f => smooth01(Math.min(1, sinkOf(f) / 45));
   // a part that is fully under water: its colour, then the same veil on top
   function fillUnder(path, col) { ctx.fillStyle = col; ctx.fill(path); ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fill(path); }
   function ripple(x0, x1, ph) {
@@ -669,8 +726,40 @@
     ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.36, r * 0.34, 0, TAU); ctx.fill();
   }
   function paintInside(path, col, region) { ctx.save(); ctx.clip(path); ctx.fillStyle = col; ctx.fill(region); ctx.restore(); }
+  // turning round, an animal is narrow for a moment (see faceOf), and so is its shadow
+  const turnWidth = o => Math.abs(o.turn) < 1 ? 0.35 + 0.65 * Math.abs(o.turn) : 1;
+  // and one under an animal that stands, walks or lies on the floor: narrow, close under its feet; higher up (a hop) wider and fainter
+  function floorShade(o, x, y, w, high = 0) {
+    const h = Math.min(1, high / w);
+    w *= turnWidth(o);
+    ctx.fillStyle = `rgba(0,0,0,${(0.17 - 0.09 * h).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(x, y, w * (1 + 0.2 * h), w * (0.13 + 0.03 * h), 0, 0, TAU); ctx.fill();
+  }
   // a soft shadow on the sand under something that hovers
-  function sandShadow(f, w) { if (!f.lift) return; ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(f.x, f.cy + f.lift, w, w * 0.18, 0, 0, TAU); ctx.fill(); }
+  function sandShadow(f, w) { if (!f.lift) return; w *= turnWidth(f); ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(f.x, f.cy + f.lift, w, w * 0.18, 0, 0, TAU); ctx.fill(); }
+
+  // The outline of a body that bends and tapers: a smooth curve through the points, with at each point its own half
+  // width. It leaves the path open for fill() and clip(), so a pattern can stay inside the body.
+  function taperPath(pts, half, step = 4) {
+    const left = [], right = [], n = pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
+      for (let j = 0; j < step + (i === n - 1 ? 1 : 0); j++) {
+        const q = j / step, q2 = q * q, q3 = q2 * q;
+        const at = m => 0.5 * (2 * b[m] + (c[m] - a[m]) * q + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * q2 + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * q3);
+        const slope = m => (c[m] - a[m]) + 2 * (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * q + 3 * (3 * b[m] - a[m] - 3 * c[m] + d[m]) * q2;
+        const x = at(0), y = at(1), dx = slope(0), dy = slope(1), l = Math.hypot(dx, dy) || 1, w = half[i] + (half[i + 1] - half[i]) * q;
+        left.push([x + dy / l * w, y - dx / l * w]); right.push([x - dy / l * w, y + dx / l * w]);
+      }
+    }
+    const cap = (p, q) => ctx.arc((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2, Math.atan2(p[1] - q[1], p[0] - q[0]), Math.atan2(q[1] - p[1], q[0] - p[0]));
+    ctx.beginPath();
+    cap(right[0], left[0]);
+    for (const p of left) ctx.lineTo(p[0], p[1]);
+    cap(left[left.length - 1], right[right.length - 1]);
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath();
+  }
 
   // An animal that changes direction turns round smoothly instead of flipping in one frame:
   // its width shrinks to a sliver and grows back the other way, as if it turns its body.

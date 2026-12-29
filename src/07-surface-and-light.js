@@ -121,26 +121,63 @@
       o.x += (o.vx + current * 0.3) * u * k;
       if (o.x < 30) o.vx = Math.abs(o.vx);
       if (o.x > W - 30) o.vx = -Math.abs(o.vx);
-      const y = waveY(o.x) + 2 * u, s = o.s;
       const recolor = o.shiny && beginShiny(o.shiny);
-      const fur = sh("#5a3e2a"), face = sh("#c9b49a");
-      ctx.save();
-      ctx.translate(o.x, y);
-      ctx.rotate(Math.sin(t * 1.4 + o.ph) * 0.08);
-      ctx.fillStyle = fur;
-      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.6, s * 0.18, 0, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-s * 0.55, 0); ctx.quadraticCurveTo(-s * 0.85, s * 0.02, -s * 1.0, -s * 0.06); ctx.lineTo(-s * 0.55, -s * 0.06); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-s * 0.35, -s * 0.12, s * 0.12, s * 0.05, -0.5, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(s * 0.25, -s * 0.18, s * 0.06, s * 0.1, 0.3 + Math.sin(t * 3 + o.ph) * 0.3, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(s * 0.38, -s * 0.18, s * 0.06, s * 0.1, -0.3, 0, TAU); ctx.fill();
-      if (o.shell) { ctx.fillStyle = sh("#e6c9a8"); ctx.beginPath(); ctx.arc(s * 0.32, -s * 0.28, s * 0.08, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = face;
-      ctx.beginPath(); ctx.arc(s * 0.62, -s * 0.06, s * 0.17, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#111";
-      ctx.beginPath(); ctx.arc(s * 0.72, -s * 0.1, s * 0.025, 0, TAU); ctx.arc(s * 0.78, -s * 0.03, s * 0.03, 0, TAU); ctx.fill();
-      ctx.restore();
+      drawOtter(o, k);
       if (recolor) endShiny(o.shiny, o);
     }
+  }
+
+  // A sea otter on its back, belly up. In turn it rests with its shell, cracks it on a stone on its belly and eats what is
+  // in it (without a shell it rubs its cheeks clean), and rolls round to rinse its fur. It peeks up when the diver comes.
+  const OTT_BODY = "M -57 1 C -50 -10 -30 -17 0 -18 C 22 -18 42 -16 56 -10 L 58 8 C 44 15 20 18 0 17 C -30 16 -50 11 -57 1 Z";
+  const OTT_TAIL = "M -48 -6 C -62 -7 -80 -9 -98 -6 C -102 -4 -102 0 -98 2 C -80 5 -62 7 -48 8 Z";
+  const OTT_FOOT = "M -4 2 C -6 -6 -11 -12 -13 -18 C -9 -22 0 -22 5 -18 C 4 -10 5 -4 6 2 Z";
+  function drawOtter(o, k) {
+    const s = o.s, round = ((t + o.ph * 5) % 30 + 30) % 30, on = (from, to) => smooth01(Math.max(0, Math.min(1, (round - from) / 0.6, (to - round) / 0.6)));
+    const work = k > 0 ? on(10, o.shell ? 16 : 20) : 0, eats = k > 0 && o.shell ? on(16, 20) : 0, roll = k > 0 && round > 24 && round < 26.4 ? smooth01((round - 24) / 2.4) * TAU : 0;
+    o.act = roll ? "rolt" : eats > 0 ? "eet" : work > 0 ? o.shell ? "kraakt" : "poetst" : "rust";
+    o.peek = (o.peek || 0) + ((k > 0 && near(o.x, waveY(o.x), 130 * u) > 0 ? 1 : 0) - (o.peek || 0)) * Math.min(1, 0.06 * k);
+    const up = Math.cos(roll), fur = sh("#5a3e2a"), face = sh("#c9b49a"), shell = sh("#e6c9a8");
+    const tap = o.shell ? Math.abs(Math.sin(t * 9)) * work : 0, rub = o.shell ? 0 : work;
+    ctx.save();
+    ctx.translate(o.x, waveY(o.x) + 2 * u); ctx.scale(s / 100, s / 100);
+    ctx.rotate(Math.sin(t * 1.4 + o.ph) * 0.08);
+    fillWith(bendP(OTT_TAIL, x => Math.sin(t * 1.8 + o.ph + x * 0.03) * 4 * ((-48 - x) / 50)), fur);
+    // the webbed hind feet stick up out of the water; they go round with it when it rolls
+    const facing = draw => { if (up > 0.05) { ctx.save(); ctx.scale(1, up); draw(); ctx.restore(); } };
+    facing(() => { for (const [x, a, col] of [[-28, 0.15, "rgba(0,0,0,0.18)"], [-40, -0.25, null]]) { ctx.save(); ctx.translate(x, -9); ctx.rotate(a + Math.sin(t * 1.1 + o.ph + x) * 0.1); fillWith(P(OTT_FOOT), fur); if (col) fillWith(P(OTT_FOOT), col); ctx.restore(); } });
+    fillWith(P(OTT_BODY), fur);
+    // the paler chest, and the part of the body that lies under water
+    if (up > 0) { ctx.save(); ctx.clip(P(OTT_BODY)); ctx.globalAlpha *= 0.45 * up; ctx.fillStyle = face; ctx.beginPath(); ctx.ellipse(44, -14 * up, 26, 11, 0.1, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.clip(P(OTT_BODY)); ctx.fillStyle = "rgba(30,80,120,0.3)"; ctx.fillRect(-120, 5, 240, 40); ctx.restore();
+    // the head: round, with small ears, a pale face, a broad nose and stiff whiskers
+    // it looks along its belly to its feet
+    ctx.save(); ctx.translate(63, -7 - 3 * o.peek); ctx.scale(-1, 1); ctx.rotate(-0.8 + 0.45 * o.peek * up - 0.1 * eats);
+    ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(-8, -14.5, 4.4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-1, 0, 17.4, 0, TAU); ctx.fill();
+    if (up > 0.05) {
+      ctx.save(); ctx.translate(0, Math.sin(roll) * 9); ctx.scale(1, up);
+      ctx.fillStyle = face; ctx.beginPath(); ctx.ellipse(2.5, 0, 14, 15.4, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.beginPath(); ctx.ellipse(11, 4, 7, 6.4, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.ellipse(16.4, 0, 3.4, 2.8, 0.3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#111"; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(16, 3); ctx.quadraticCurveTo(13, 7.5 + eats * Math.sin(t * 11), 8, 6); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (const a of [-3, 1, 5]) { ctx.moveTo(12, 3 + a * 0.4); ctx.lineTo(23, 5 + a * 1.4); } ctx.stroke();
+      eye(8, -5.4, 2.4, "#111");
+      ctx.restore();
+    }
+    ctx.restore();
+    // its paws: folded on the chest around the shell, banging it on the stone, or up at its mouth or cheeks
+    facing(() => {
+      const mouth = Math.max(eats * (0.75 + 0.25 * Math.sin(t * 5)), rub * (0.8 + 0.2 * Math.sin(t * 8)));
+      const hx = 31 + mouth * 15, hy = -25 - tap * 13 + (rub > 0 ? Math.sin(t * 8) * 3 * rub : 0) + mouth * 5;
+      if (o.shell && work > 0.02) { ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(33, -18, 9 * work, 5 * work, 0, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(20,30,40,0.55)"; ctx.fill(); }
+      ctx.strokeStyle = fur; ctx.lineCap = "round"; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(43, -10); ctx.quadraticCurveTo(48, -20 - tap * 6, hx + 5, hy + 2); ctx.stroke();
+      if (o.shell) { ctx.fillStyle = shell; ctx.beginPath(); ctx.arc(hx, hy - 3, 8, 0, TAU); ctx.fill(); ctx.strokeStyle = "rgba(90,50,30,0.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (const a of [-0.7, 0, 0.7]) { ctx.moveTo(hx, hy + 3); ctx.lineTo(hx + Math.sin(a) * 9, hy - 3 - Math.cos(a) * 7); } ctx.stroke(); }
+      ctx.strokeStyle = fur; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(18, -8); ctx.quadraticCurveTo(16, -20 - tap * 6, hx - 6, hy + 2); ctx.stroke();
+    });
+    ctx.restore();
+    if (roll && Math.random() < 0.12 * k) ripples.push({ x: o.x + (Math.random() - 0.5) * s, r: 1, a: 0.5 });
   }
 
   function updateAndDrawFood(k) {

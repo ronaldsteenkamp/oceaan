@@ -199,7 +199,8 @@
     }
     // little walking legs
     ctx.strokeStyle = sh("#e8553a"); ctx.lineWidth = Math.max(0.8, s * 0.035); ctx.lineCap = "round";
-    for (let i = 0; i < 4; i++) { const lx = s * (0.05 + i * 0.1), sw = Math.sin(t * 6 + i) * s * 0.02; ctx.beginPath(); ctx.moveTo(lx, -s * 0.12); ctx.lineTo(lx + sw + s * 0.03, -s * 0.01); ctx.stroke(); }
+    for (let i = 0; i < 4; i++) { const lx = s * (0.05 + i * 0.1), sw = Math.sin(t * 6 + i) * s * 0.02, up = (lx / s + 0.62) / 0.95; ctx.beginPath(); ctx.moveTo(lx, -s * (0.09 + up * up * 0.22)); // from inside the body, which rises towards the head
+      ctx.lineTo(lx + sw + s * 0.03, -s * 0.01); ctx.stroke(); }
     // segmented body, curving up towards the head
     const segs = ["#2f8f5a", "#3fa86b", "#2f8f5a", "#3fa86b", "#2f8f5a", "#57c27c", "#3fa86b"];
     for (let i = 0; i < segs.length; i++) {
@@ -244,9 +245,20 @@
     if (Math.cos(ang) < 0) ctx.scale(1, -1);
     ctx.strokeStyle = "#0e1418"; ctx.lineWidth = Math.max(0.6, L * 0.14); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(L * 0.85, 0); ctx.quadraticCurveTo(0, L * 0.02, -L * 0.9, L * 0.04); ctx.stroke();
+    // the stripe runs past behind the eye
+    ctx.fillStyle = "#f4f8f8"; ctx.beginPath(); ctx.arc(L * 0.6, -L * 0.09, L * 0.11, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#14181c"; ctx.beginPath(); ctx.arc(L * 0.61, -L * 0.09, L * 0.07, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
+  // An archerfish: a pointed head with the mouth turned up, a flat back that runs straight from the snout to the fin far to the rear,
+  // a deep belly and dark saddles. 100 units is a.s, half its length.
+  const ARCH_BODY = "M 91 -14 C 70 -20 38 -28 8 -35 C -18 -40 -46 -27 -70 -10 C -75 -5 -75 5 -70 10 C -50 28 -24 47 8 48 C 44 47 76 26 91 2 C 95 -4 95 -12 91 -14 Z";
+  const ARCH_FINS = "M 6 -28 C 2 -50 -12 -62 -28 -60 C -44 -54 -58 -36 -69 -10 L -44 -12 Z M -6 38 C -14 57 -32 61 -47 54 C -57 48 -64 27 -69 10 L -44 12 Z";
+  const ARCH_TAIL = "M 6 -10 C -12 -14 -28 -27 -46 -34 C -39 -12 -39 12 -46 34 C -28 27 -12 14 6 10 Z";
+  const ARCH_BACK = "M 110 -60 L 104 -9 C 66 -14 34 -21 4 -26 C -18 -28 -46 -18 -76 -5 L -76 -60 Z";
+  const ARCH_BARS = "M 56 -40 L 40 -40 C 38 -16 41 -4 45 6 C 51 -4 56 -18 56 -40 Z M 18 -50 L -4 -50 C -4 -20 0 -4 6 10 C 13 -4 18 -20 18 -50 Z M -22 -50 L -42 -50 C -42 -16 -38 -4 -32 8 C -26 -4 -22 -18 -22 -50 Z M -54 -40 L -68 -40 C -68 -12 -66 -4 -61 5 C -57 -4 -54 -14 -54 -40 Z";
+  const ARCH_BELLY = "M 100 -4 C 66 14 20 24 -20 18 C -40 15 -56 10 -72 5 L -72 60 L 100 60 Z";
   function drawArcher(a, k) {
     const sy = waveY(a.x) + 28 * u;
     if (diverMode && Math.hypot(diver.vx, diver.vy) < 0.25 * u) a.stillT = (a.stillT || 0) + k / 60; else a.stillT = 0;
@@ -269,10 +281,18 @@
     }
     const y = sy + Math.sin(t * 1.5) * 3 * u;
     const ang = still ? Math.atan2(diver.y - y, Math.abs(diver.x - a.x)) * 0.5 : 0;
-    drawFishShape(a.x, y, a.face > 0 ? ang : Math.PI - ang, a.s, sh("#d9dfe0"), sh("#2a2e30"), t * 8, false);
-    ctx.save(); ctx.translate(a.x, y); ctx.scale(a.face, 1); ctx.rotate(ang);
-    ctx.fillStyle = "rgba(30,34,36,0.8)";
-    for (const bx of [-0.45, -0.1, 0.25]) { ctx.beginPath(); ctx.ellipse(bx * a.s, -a.s * 0.12, a.s * 0.08, a.s * 0.2, 0, 0, TAU); ctx.fill(); }
+    a.dir = a.face;
+    const face = faceOf(a), side = face < 0 ? -1 : 1, sq = Math.abs(face);
+    const silver = sh("#d9dfe0"), dark = sh("#2a2e30"), w = tailSway(t * 5, 10, -68, 7), body = swayP(ARCH_BODY, w);
+    ctx.save(); ctx.translate(a.x, y); ctx.scale(side, 1); ctx.rotate(ang); ctx.scale(sq * a.s / 100, a.s / 100);
+    swayTail(P(ARCH_TAIL), dark, w); fillWith(swayP(ARCH_FINS, w), dark);
+    fillWith(body, silver);
+    ctx.save(); ctx.clip(body);
+    fillWith(swayP(ARCH_BACK, w), "rgba(70,72,40,0.3)"); fillWith(swayP(ARCH_BELLY, w), "rgba(255,255,255,0.35)"); fillWith(swayP(ARCH_BARS, w), dark);
+    ctx.restore();
+    ctx.globalAlpha *= 0.6; rowFin(P("M 2 -5 C -8 -13 -26 -15 -38 -8 C -32 4 -14 11 1 7 C 5 4 5 -2 2 -5 Z"), dark, 38, 12, -0.3, t * 5); ctx.globalAlpha /= 0.6;
+    ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(92, -9); ctx.quadraticCurveTo(86, 0, 76, 3); ctx.stroke();
+    ctx.fillStyle = "#f2efe0"; ctx.beginPath(); ctx.arc(62, -9, 10, 0, TAU); ctx.fill(); eye(63.5, -9.4, 6.8, "#111");
     ctx.restore();
   }
 
@@ -301,7 +321,7 @@
   const GRP_ANAL = "M 2 18 C -8 26 -22 24 -32 10 L -26 9 C -16 14 -6 17 2 18 Z";
   const GRP_TAIL = "M 0 -8 C -8 -14 -18 -14 -21 -6 C -22 -2 -22 2 -21 6 C -18 14 -8 14 0 8 Z";
   const GRP_PEC = "M 0 0 C -3 -5 -12 -7 -16 -3 C -15 2 -8 5 0 0 Z";
-  function drawGrouper(x, y, face, L, ph) {
+  function drawGrouper(x, y, face, L, ph, gape = 0) {
     ctx.save(); ctx.translate(x, y); ctx.scale(face * L / 100, L / 100);
     const body = sh("#7a5a3a"), back = sh("#3e2c1c"), blot = sh("#5a3f26");
     ctx.save(); ctx.translate(-38, 0); ctx.rotate(Math.sin(ph * 2) * 0.18); fillWith(P(GRP_TAIL), blot); ctx.restore();
@@ -315,7 +335,9 @@
     // the wide mouth with its jutting lower jaw, a pectoral fin and the eye
     ctx.strokeStyle = back; ctx.lineWidth = 1.4; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(50, 5); ctx.quadraticCurveTo(42, 9, 34, 7); ctx.stroke();
-    ctx.save(); ctx.translate(22, 6); ctx.rotate(0.3 + Math.sin(ph * 3) * 0.2); fillWith(P(GRP_PEC), blot); ctx.restore();
+    // while it is being cleaned its mouth stands open: a dark opening within the head
+    if (gape) { ctx.save(); ctx.clip(P(GRP_BODY)); ctx.fillStyle = "#1a1210"; ctx.beginPath(); ctx.ellipse(47, 6, 10, 5 * gape, 0.15, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(22, 6); ctx.rotate(0.3 + Math.sin(ph * 3) * 0.2); fillWith(P(GRP_PEC), back); ctx.restore();
     eye(36, -6, 2.6);
     ctx.restore();
   }
@@ -335,13 +357,11 @@
     gp.x += Math.max(-sp, Math.min(sp, dx * 0.01)) * u * k;
     gp.y += Math.max(-sp, Math.min(sp, dy * 0.01)) * u * k;
     if (Math.abs(dx) > 3 * u && gp.state !== "clean") gp.face = Math.sign(dx);
+    gp.dir = gp.face > 0 ? 1 : -1;
+    gp.gape = (gp.gape || 0) + ((gp.state === "clean" ? 1 : 0) - (gp.gape || 0)) * Math.min(1, 0.08 * k);
     shinyDraw(gp, () => {
-      drawGrouper(gp.x, gp.y, gp.face > 0 ? 1 : -1, L * 2, gp.ph * (gp.state === "clean" ? 0.3 : 1));
+      drawGrouper(gp.x, gp.y, faceOf(gp), L * 2, gp.ph * (gp.state === "clean" ? 0.3 : 1), gp.gape > 0.02 ? gp.gape * (0.7 + 0.3 * Math.sin(t * 2)) : 0);
     });
-    if (gp.state === "clean") {
-      ctx.fillStyle = "#1a1210";
-      ctx.beginPath(); ctx.ellipse(gp.x + gp.face * L * 0.95, gp.y + L * 0.05, L * 0.08, L * 0.12 * (0.6 + 0.4 * Math.sin(t * 2)), 0, 0, TAU); ctx.fill();
-    }
     // cleaner wrasses pick parasites off the grouper while it holds still
     for (let i = 0; i < 3; i++) {
       const cx = gp.state === "clean" ? gp.x + Math.cos(t * 2.5 + i * 2.1) * L * 0.85 : sx + Math.cos(t * 1.3 + i * 2.1) * 22 * u;
@@ -668,11 +688,15 @@
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.scale(faceOf(f), 1);
-    ctx.rotate(Math.atan2(f.vy, f.vx));
+    // the angle and the wings follow the moment it leaves or enters the water, instead of jumping along
+    const aim = Math.atan2(f.vy, f.vx), wide = f.air ? 1 : 0.25;
+    f.aim = f.aim === undefined ? aim : f.aim + (aim - f.aim) * Math.min(1, 0.25 * frameK);
+    f.wide = f.wide === undefined ? wide : f.wide + (wide - f.wide) * Math.min(1, 0.2 * frameK);
+    ctx.rotate(f.aim);
     // the big pectoral fins: spread wide in the air, folded along the body in the water
-    const spread = f.air ? 1 : 0.25;
-    ctx.fillStyle = "rgba(190,220,245,0.55)";
-    ctx.strokeStyle = "rgba(120,170,215,0.8)"; ctx.lineWidth = Math.max(0.6, L * 0.03);
+    const spread = f.wide;
+    ctx.fillStyle = sca("#bedcf5", 0.55);
+    ctx.strokeStyle = sca("#78aad7", 0.8); ctx.lineWidth = Math.max(0.6, L * 0.03);
     ctx.beginPath();
     ctx.moveTo(L * 0.25, -L * 0.05);
     ctx.quadraticCurveTo(-L * 0.2, -L * (0.25 + 0.75 * spread), -L * 0.75, -L * (0.1 + 0.55 * spread));
@@ -709,15 +733,17 @@
     const ty = kx || ky ? d.y + ky * 120 * u : pointer.active ? pointer.y : d.y;
     const dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy);
     const want = Math.min(2.2 * u, dist * 0.03);
-    if (dist > 4) { d.vx += (dx / dist * want - d.vx) * 0.06 * k; d.vy += (dy / dist * want - d.vy) * 0.06 * k; }
+    if (d.still) d.vx = d.vy = 0; // S: it hangs still and only turns, with its lamp, towards the mouse
+    else if (dist > 4) { d.vx += (dx / dist * want - d.vx) * 0.06 * k; d.vy += (dy / dist * want - d.vy) * 0.06 * k; }
     else { d.vx *= 0.9; d.vy *= 0.9; }
-    d.x += d.vx * k; d.y += d.vy * k + Math.sin(t * 0.8) * 0.05 * u;
+    d.x += d.vx * k; d.y += d.vy * k + (d.still ? 0 : Math.sin(t * 0.8) * 0.05 * u);
     keepDiverInWater(d);
     const speed = Math.hypot(d.vx, d.vy);
     // the diver turns smoothly towards where it swims, all the way round; when it stops it levels out again
-    const target = speed > 0.25 * u ? Math.atan2(d.vy, d.vx) : (Math.cos(d.heading) >= 0 ? 0 : Math.PI);
+    const look = pointer.active && Math.hypot(pointer.x - d.x, pointer.y - d.y) > 8 * u;
+    const target = d.still ? (look ? Math.atan2(pointer.y - d.y, pointer.x - d.x) : d.heading) : speed > 0.25 * u ? Math.atan2(d.vy, d.vx) : (Math.cos(d.heading) >= 0 ? 0 : Math.PI);
     const turn = Math.atan2(Math.sin(target - d.heading), Math.cos(target - d.heading));
-    d.heading += turn * Math.min(1, (speed > 0.25 * u ? 0.09 : 0.03) * k);
+    d.heading += turn * Math.min(1, (d.still ? 0.16 : speed > 0.25 * u ? 0.09 : 0.03) * k);
     d.face = Math.cos(d.heading) >= 0 ? 1 : -1;
     // when it turns past straight up or down it rolls over, so its tank stays on top
     d.roll += (d.face - d.roll) * Math.min(1, 0.1 * k);

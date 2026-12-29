@@ -325,13 +325,14 @@
   // A big olive sea snail with two rolled flaps on its head like a hare's ears. It creeps slowly over the sand;
   // when the diver comes close it lets out a cloud of purple ink, and then waits a while before it can do so again.
   const HARE_BODY = "M 50 -2 C 50 -8 44 -12 36 -14 C 24 -18 10 -28 -10 -32 C -26 -35 -40 -30 -44 -20 C -47 -12 -46 -4 -44 0 L 48 0 C 50 0 50 -1 50 -2 Z";
-  const HARE_EAR = "M 0 0 C -3 -6 -2 -12 2 -15 C 4 -10 4 -5 3 0 Z";
+  const HARE_EAR = "M 0 4 C -3 -6 -2 -14 2 -17 C 4 -11 4.4 -5 3.6 4 Z";
   function drawSeahare(f) {
     const s = f.s;
     if (f.ink === undefined) { f.ink = 0; f.inkCool = 0; }
     f.inkCool -= frameK / 60;
     if (f.inkCool <= 0 && near(f.x, f.cy - s * 0.15, 110 * u) > 0) { f.ink = 1; f.inkCool = 10; }
     f.ink = Math.max(0, f.ink - 0.006 * frameK);
+    floorShade(f, f.x, f.cy, s * 0.46);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100 * (1 + Math.sin(f.ph * 1.2) * 0.03));
     // the ink drifts up behind it and fades
     if (f.ink > 0) {
@@ -342,6 +343,12 @@
       }
       ctx.globalAlpha = 1;
     }
+    // the two ears, rolled like a leaf, swaying a little; they grow out of the head behind its edge
+    for (const [x, lean] of [[34, -0.15], [40, 0.12]]) {
+      ctx.save(); ctx.translate(x, -13); ctx.rotate(lean + Math.sin(f.ph * 1.6 + x) * 0.06);
+      fillWith(P(HARE_EAR), sh(x > 36 ? "#6a6a3e" : "#454428"));
+      ctx.restore();
+    }
     const body = P(HARE_BODY);
     fillWith(body, sh("#6a6a3e"));
     // a darker back, a lighter rim of the foot, and pale speckles
@@ -349,12 +356,6 @@
     paintInside(body, sh("#8e8a5a"), P("M -60 -6 C -20 -4 20 -4 60 -6 L 60 4 L -60 4 Z"));
     ctx.fillStyle = sh("#c8c4a0");
     ctx.beginPath(); for (const [x, y, r] of [[-30, -22, 1.8], [-16, -26, 1.4], [0, -20, 1.6], [12, -14, 1.3], [-22, -12, 1.2], [24, -9, 1.1]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill();
-    // the two ears, rolled like a leaf, swaying a little
-    for (const [x, lean] of [[34, -0.15], [40, 0.12]]) {
-      ctx.save(); ctx.translate(x, -13); ctx.rotate(lean + Math.sin(f.ph * 1.6 + x) * 0.06);
-      fillWith(P(HARE_EAR), sh(x > 36 ? "#6a6a3e" : "#454428"));
-      ctx.restore();
-    }
     eye(42, -9, 1.6);
     ctx.restore();
   }
@@ -367,13 +368,17 @@
     const s = f.s;
     f.shut = (f.shut || 0) + ((near(f.x, f.cy - s * 0.2, 100 * u) > 0 ? 1 : 0) - (f.shut || 0)) * Math.min(1, 0.06 * frameK);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    // the see-through bags in one go, so there is no dark seam where two overlap
+    ctx.globalAlpha = 0.6; ctx.fillStyle = sh("#e8d8c8"); ctx.beginPath();
+    for (const [x, h0] of TUNICATE_ZOOIDS) {
+      const h = h0 * (1 - f.shut * 0.3), top = x + Math.sin(f.ph * 0.9 + x * 0.2) * 1.5;
+      ctx.moveTo(x - 3, 0); ctx.quadraticCurveTo(x - 8, -h * 0.5, top - 5, -h); ctx.lineTo(top + 5, -h); ctx.quadraticCurveTo(x + 8, -h * 0.5, x + 3, 0); ctx.closePath();
+    }
+    ctx.fill(); ctx.globalAlpha = 1;
     // the root-like foot that joins them
     ctx.fillStyle = sh("#a86a3a"); ctx.beginPath(); ctx.roundRect(-38, -4, 76, 6, 3); ctx.fill();
     for (const [x, h0] of TUNICATE_ZOOIDS) {
       const h = h0 * (1 - f.shut * 0.3), sway = Math.sin(f.ph * 0.9 + x * 0.2) * 1.5, top = x + sway;
-      ctx.globalAlpha = 0.6; ctx.fillStyle = sh("#e8d8c8");
-      ctx.beginPath(); ctx.moveTo(x - 3, 0); ctx.quadraticCurveTo(x - 8, -h * 0.5, top - 5, -h); ctx.lineTo(top + 5, -h); ctx.quadraticCurveTo(x + 8, -h * 0.5, x + 3, 0); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
       // the orange rim round the opening, and the opening itself, which closes when it pulls in
       ctx.fillStyle = sh("#f07a2a"); ctx.beginPath(); ctx.ellipse(top, -h, 5.6, 2.4, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = sh("#b8501a"); ctx.beginPath(); ctx.ellipse(top, -h, 2.6 * (1 - f.shut * 0.8) + 0.3, 1.1, 0, 0, TAU); ctx.fill();

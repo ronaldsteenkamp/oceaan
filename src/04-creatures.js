@@ -6,9 +6,10 @@
   const FISH_BODY = "M 100 6 C 92 -22 56 -40 6 -40 C -36 -40 -66 -24 -84 -9 L -84 9 C -66 22 -36 36 6 36 C 56 36 92 22 100 6 Z";
   const FISH_BELLY = "M 96 14 C 70 30 34 36 6 36 C -36 36 -66 22 -84 9 C -50 16 20 20 96 14 Z";
   const FISH_TAIL = "M 8 0 C -10 -12 -30 -30 -54 -42 C -42 -14 -42 14 -54 42 C -30 30 -10 12 8 0 Z";
-  const FISH_DORSAL = "M -42 -36 C -22 -68 24 -66 44 -34 Z";
-  const FISH_ANAL = "M -34 31 C -24 50 -4 50 6 34 Z";
+  const FISH_DORSAL = "M -52 -22 L -42 -36 C -22 -68 24 -66 44 -34 L 40 -24 Z";
+  const FISH_ANAL = "M -38 22 L -34 31 C -24 50 -4 50 6 34 L 6 24 Z";
   const FISH_PEC = "M 34 8 C 22 14 12 22 10 30 C 22 28 32 20 38 10 Z";
+  const FISH_TAIL_EDGE = "M -54 -42 C -42 -14 -42 14 -54 42";
   // the three white bands of a clownfish: behind the eye, round the middle (bulging forward) and on the tail stalk
   const CLOWN_BANDS = "M 34 -60 L 54 -60 L 54 60 L 34 60 Z M -24 -60 L -2 -60 C -10 -20 -10 20 -2 60 L -24 60 C -32 20 -32 -20 -24 -60 Z M -76 -60 L -64 -60 L -64 60 L -76 60 Z";
   function drawFishShape(x, y, ang, L, main, dark, ph, stripes, form, squash) {
@@ -16,13 +17,14 @@
     ctx.translate(x, y);
     ctx.rotate(ang);
     if (Math.cos(ang) < 0) ctx.scale(1, -1);
-    const k = L / 100, big = L > 9;
+    const m = ctx.getTransform(), k = L / 100, big = L * Math.hypot(m.a, m.b) > 9; // big enough on the screen for a gill, a flipper and the white of the eye
     main = sc(main); dark = sc(dark);
     ctx.scale(k * (squash || 1), k * (stripes ? 1.2 : 1));
     if (form) { drawFishForm(form, k, big, main, dark, ph); ctx.restore(); return; } // a school in the build of its water (04-creature-forms.js)
     // a clownfish has orange fins with a thin black edge; other fish have dark fins
     ctx.fillStyle = stripes ? main : dark; ctx.strokeStyle = dark; ctx.lineWidth = 5;
-    ctx.save(); ctx.translate(-80, 0); ctx.rotate(Math.sin(ph) * 0.4); ctx.fill(P(FISH_TAIL)); if (stripes) ctx.stroke(P(FISH_TAIL)); ctx.restore();
+    ctx.save(); ctx.translate(-80, 0); ctx.rotate(Math.sin(ph) * 0.4); ctx.fill(P(FISH_TAIL)); if (stripes) { ctx.clip(P(FISH_TAIL)); ctx.lineWidth = 10; ctx.stroke(P(FISH_TAIL_EDGE)); } ctx.restore();
+    ctx.beginPath(); ctx.arc(-82, 0, 9, 0, TAU); ctx.fill(); // the tail stalk stays whole in the widest beat
     ctx.fill(P(FISH_DORSAL)); ctx.fill(P(FISH_ANAL));
     if (stripes) { ctx.stroke(P(FISH_DORSAL)); ctx.stroke(P(FISH_ANAL)); }
     ctx.fillStyle = main; ctx.fill(P(FISH_BODY));
@@ -42,7 +44,7 @@
       ctx.fillStyle = dark; ctx.globalAlpha *= 0.7; ctx.fill(P(FISH_PEC)); ctx.restore();
       ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(60, -9, 11, 0, TAU); ctx.fill();
     }
-    ctx.fillStyle = dark;
+    ctx.fillStyle = "#14181c";
     ctx.beginPath(); ctx.arc(61, -9, Math.max(0.7 / k, 7), 0, TAU); ctx.fill();
     ctx.restore();
   }
@@ -330,6 +332,7 @@
 
   function drawStarfish(f) {
     const x = f.x, y = sandY(x) + 3 * u, s = f.s;
+    floorShade(f, x, y + s * 0.5, s * 0.75);
     ctx.save();
     ctx.translate(x, y - s * 0.55);
     ctx.rotate(f.rot + Math.sin(t * 0.1 + f.rot) * 0.05);
@@ -337,19 +340,28 @@
     ctx.restore();
   }
 
+  // a sea urchin: a low round body with sharp spines, which it turns towards whatever comes too close
   function drawUrchin(o) {
-    const x = o.x, y = sandY(x) + 5 * u, s = o.s;
-    ctx.strokeStyle = sh(o.color); ctx.lineWidth = Math.max(0.8, s * 0.08);
-    ctx.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const a = Math.PI + (i / 25) * Math.PI;
-      const l = s * (1.6 + ((i * 7) % 5) * 0.12) + Math.sin(t * 1.5 + i) * s * 0.06;
-      ctx.moveTo(x + Math.cos(a) * s * 0.6, y - s * 0.4 + Math.sin(a) * s * 0.6);
-      ctx.lineTo(x + Math.cos(a) * l, y - s * 0.4 + Math.sin(a) * l);
-    }
-    ctx.stroke();
-    ctx.fillStyle = sh(o.color);
-    ctx.beginPath(); ctx.ellipse(x, y - s * 0.35, s, s * 0.75, 0, 0, TAU); ctx.fill();
+    const x = o.x, y = sandY(x) + 5 * u, s = o.s, cy = y - s * 0.56;
+    const danger = near(x, cy, 110 * u) > 0;
+    o.aim = (o.aim || 0) + ((danger ? 1 : 0) - (o.aim || 0)) * Math.min(1, 0.07 * frameK);
+    if (danger) o.to = Math.atan2(Math.min(-20 * u, nearY - cy), nearX - x);
+    floorShade(o, x, y, s * 1.15);
+    const col = sh(o.color);
+    const spine = (a, from, l, w) => {
+      if (o.aim > 0.01) { let d = o.to - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += d * 0.42 * o.aim * Math.max(0, 1 - Math.abs(d) / 2.6); }
+      const c = Math.cos(a), n = Math.sin(a), bx = x + c * from * 1.1, by = cy + n * from * 0.75;
+      ctx.moveTo(bx - n * w, by + c * w); ctx.lineTo(x + c * l, Math.min(y + s * 0.02, cy + n * l * 0.94)); ctx.lineTo(bx + n * w, by - c * w);
+    };
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < 27; i++) spine(Math.PI * 0.95 + i / 26 * Math.PI * 1.1 + Math.sin(t * 0.8 + i * 1.7) * 0.05, s * 0.7, s * (1.62 + ((i * 7) % 5) * 0.12), s * 0.085);
+    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, cy + s * 0.04, s, s * 0.62, 0, 0, TAU); ctx.fill();
+    // light from above on the shell, and the short spines on the side we see
+    ctx.fillStyle = "rgba(255,255,255,0.08)"; for (const q of [1, 0.72]) { ctx.beginPath(); ctx.ellipse(x, cy - s * (0.32 - q * 0.17), s * 0.84 * q, s * 0.42 * q, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath();
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, r = s * (0.16 + (i % 4) * 0.13), px = x + Math.cos(a) * r * 1.3, py = cy + Math.sin(a) * r * 0.75, q = a + Math.sin(t * 0.8 + i) * 0.12, l = s * 0.42, w = s * 0.035; ctx.moveTo(px - Math.sin(q) * w, py + Math.cos(q) * w); ctx.lineTo(px + Math.cos(q) * l, py + Math.sin(q) * l * 0.8 - s * 0.05); ctx.lineTo(px + Math.sin(q) * w, py - Math.cos(q) * w); }
+    ctx.fill();
   }
 
   function drawOctopus(o, k) {
@@ -404,6 +416,7 @@
     const col = P0 ? `hsl(${P0.bodyHue + Math.sin(t * 0.15) * 12} ${P0.bodySat - o.scare * 15}% ${Math.min(90, light * P0.bodyLight * (1 - water.tintK * 0.6))}%)`
       : `hsl(${o.hue + Math.sin(t * 0.15) * 25} ${55 - o.scare * 25}% ${light * (1 - water.tintK * 0.6)}%)`;
     const x = o.x;
+    floorShade(o, x, y, s * 0.95);
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = "round";
     for (let i = 0; i < 8; i++) {
       const spread = (i - 3.5) / 3.5;
@@ -419,11 +432,12 @@
       }
       if (i === (o.dir > 0 ? 7 : 0)) { o.tipX = px; o.tipY = py; }
     }
+    const lean = faceOf(o); // the head leans over smoothly when it turns
     ctx.beginPath();
-    ctx.ellipse(x - o.dir * s * 0.1, y - s * 0.95, s * 0.45, s * 0.55, -o.dir * 0.35, 0, TAU);
+    ctx.ellipse(x - lean * s * 0.1, y - s * 0.95, s * 0.45, s * 0.55, -lean * 0.35, 0, TAU);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.beginPath(); ctx.ellipse(x - o.dir * s * 0.2, y - s * 1.15, s * 0.15, s * 0.22, -o.dir * 0.35, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - lean * s * 0.2, y - s * 1.15, s * 0.15, s * 0.22, -lean * 0.35, 0, TAU); ctx.fill();
     // the eyes sit on two pale bumps; in each the standard eye
     for (const side of [-1, 1]) {
       ctx.fillStyle = "#f4ecd8";
@@ -445,9 +459,9 @@
     });
   }
 
-  const RAY_DISC = "M 66 0 C 52 -6 26 -18 -4 -24 C -20 -22 -40 -13 -54 -4 L -54 4 C -40 13 -20 22 -4 24 C 26 18 52 6 66 0 Z";
-  const RAY_TAIL = "M 0 -2.6 C -40 -1.8 -80 -0.6 -100 0 C -80 0.8 -40 2 0 2.6 Z";
-  const RAY_PELVIC = "M -46 -5 C -54 -10 -62 -8 -62 -2 L -50 0 Z";
+  const RAY_DISC = "M 56 0 C 53 -5 46 -9 37 -14 C 25 -21 10 -27 -6 -27 C -24 -27 -40 -17 -48 -6 L -50 0 L -48 6 C -40 17 -24 27 -6 27 C 10 27 25 21 37 14 C 46 9 53 5 56 0 Z";
+  const RAY_TAIL = "M 2 -3.2 C -16 -2.6 -34 -1.8 -52 -1.2 C -68 -0.8 -84 -0.4 -98 0 C -84 0.5 -68 0.9 -52 1.3 C -34 1.9 -16 2.6 2 3.2 Z", RAY_SPINE = "M -30 -1.6 C -36 -3 -42 -5 -48 -5.6 C -44 -3 -40 -1 -36 0.4 Z";
+  const RAY_PELVIC = "M -38 -3 C -44 -13 -56 -15 -60 -8 C -60 -4 -54 -1.4 -46 0 L -38 0 Z M -38 3 C -44 13 -56 15 -60 8 C -60 4 -54 1.4 -46 0 L -38 0 Z";
   function drawRay(r, k) {
     // startled by the diver, it beats its wings, lifts off and glides away fast
     const gy0 = Math.min(sandY(r.x), H * (1 - scene.sand.frac) + 12 * u) + 6 * u;
@@ -466,65 +480,73 @@
     ctx.translate(r.x, y);
     ctx.scale(faceOf(r) * s / 100, s / 100);
     const col = sh("#7c6a55"), spot = sh("#3e342a");
-    ctx.fillStyle = col;
-    ctx.save(); ctx.translate(-52, 0); ctx.rotate(Math.sin(r.ph) * 0.06); ctx.scale(1, 1); ctx.fill(P(RAY_TAIL));
-    ctx.fillStyle = sh("#4a3e30"); ctx.beginPath(); ctx.moveTo(-34, -1); ctx.lineTo(-44, -4); ctx.lineTo(-40, 0); ctx.fill(); ctx.restore();
-    ctx.fillStyle = col; ctx.fill(P(RAY_PELVIC)); ctx.save(); ctx.scale(1, -1); ctx.fill(P(RAY_PELVIC)); ctx.restore();
-    // the wings ripple as it glides
-    ctx.save(); ctx.scale(1, 1 + Math.sin(r.ph * 3) * 0.12);
-    ctx.fill(P(RAY_DISC));
-    ctx.save(); ctx.clip(P(RAY_DISC));
-    ctx.fillStyle = "rgba(255,240,210,0.12)"; ctx.beginPath(); ctx.ellipse(10, 0, 30, 8, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 11; i++) { ctx.beginPath(); ctx.arc((i * 37) % 90 - 44, (i * 23) % 30 - 15, 2.4, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    ctx.restore();
-    ctx.fillStyle = sh("#4a3e30");
-    ctx.beginPath(); ctx.ellipse(36, -5, 3.4, 2.2, 0, 0, TAU); ctx.ellipse(36, 5, 3.4, 2.2, 0, 0, TAU); ctx.fill();
+    // the tail trails behind and snakes a little
+    ctx.save(); ctx.translate(-46, 0);
+    const trail = x => 7 * (x / 100) ** 2 * Math.sin(r.ph * 1.6 + x * 0.05) - 4 * (x / 100) ** 2;
+    fillWith(bendP(RAY_TAIL, trail), col); fillWith(bendP(RAY_SPINE, trail), sh("#4a3e30")); ctx.restore();
+    // a wave runs along the edge of its disc, from the head to the tail; the middle stays still
+    const beat = r.ph * 3, wave = (x, y) => 4.2 * (y / 27) ** 2 * Math.sin(beat + x * 0.075), disc = pathFrom(stepsOf(RAY_DISC), (n, i, j) => j % 2 ? n[j] + wave(n[j - 1], n[j]) : n[j]);
+    fillWith(P(RAY_PELVIC), col); fillWith(P(RAY_PELVIC), "rgba(0,0,0,0.12)");
+    fillWith(disc, col);
+    // the thick middle catches the light
+    fillWith(P("M 48 0 C 40 -8 16 -10 -4 -9 C -22 -8 -38 -4 -46 0 C -38 4 -22 8 -4 9 C 16 10 40 8 48 0 Z"), "rgba(255,240,210,0.12)");
+    ctx.fillStyle = spot; ctx.beginPath();
+    for (const [x, y] of [[-37, -5], [-7, 9], [22, 1], [-23, -8], [12, -15], [-34, 8], [-2, -5], [27, -11], [-14, -18], [20, 13], [-22, 16], [2, 19]]) { const py = y + wave(x, y); ctx.moveTo(x + 2.3, py); ctx.arc(x, py, 2.3, 0, TAU); } ctx.fill();
+    // the eyes stand up on its head, each with a breathing hole behind it
+    const deep = sh("#4a3e30");
+    for (const sd of [-1, 1]) {
+      ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(28.6, sd * 6.4, 2.6, 1.5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(35, sd * 6, 4, 3, 0, 0, TAU); ctx.fill();
+      eye(35.6, sd * 6 - 0.6, 1.9, deep);
+    }
     ctx.restore();
   }
 
+  // A seahorse: the head at a right angle to the arched neck, a round belly in front, and a ringed tail that slowly curls up and
+  // lets go again. Drawn where 100 units is h.s.
+  const HORSE_HEAD = "M -11 3 C -15 -8 -11 -19 -1 -20 C 7 -20.4 13 -16 16 -10.6 C 22 -8.6 28 -7.4 34 -7 C 38.6 -7.4 41 -4.6 40.4 -1.4 C 40 1.4 37.4 2 35 1.2 C 28 -0.4 21 -0.6 15 1 C 12 7 8 13 2 15 C -6 15 -10 9 -11 3 Z";
+  const HORSE_CROWN = "M -9.6 -13 C -12.6 -18 -13.6 -23 -13 -27.4 C -10.4 -25.6 -8.4 -23.6 -7 -21.4 C -6.4 -25 -5 -28.4 -2.6 -31 C -0.4 -28 0.6 -25 0.8 -21.8 C 2.6 -24 4.8 -25.4 7.4 -26 C 7.6 -22 6.8 -18 4.6 -14 Z";
+  const HORSE_FIN = "M 2 -39 C -14 -38 -22 -28 -20.6 -15 C -16 -9 -6 -6 2 -4 Z";
+  // the neck and trunk as [x, y, half width], with two extra points in every gap so both the line and the width run on smoothly
+  const HORSE_TRUNK = (list => list.slice(0, -1).flatMap((b, i) => [0, 1 / 3, 2 / 3].map(q => b.map((v, m) => {
+    const a = list[Math.max(0, i - 1)][m], c = list[i + 1][m], d = list[Math.min(list.length - 1, i + 2)][m];
+    return 0.5 * (2 * v + (c - a) * q + (2 * a - 5 * v + 4 * c - d) * q * q + (3 * v - a - 3 * c + d) * q * q * q);
+  }))).concat([list[list.length - 1]]))([[-3, -80, 9.5], [-2, -66, 10.5], [6, -48, 14.6], [12, -28, 18], [10, -6, 15.6], [2, 14, 10.8], [-4, 32, 7.6]]);
   function drawSeahorse(h) {
     const s = h.s;
     const x = h.px !== undefined ? h.px : h.x + Math.sin(t * 0.3 + h.ph) * 10 * u;
     const y = h.py !== undefined ? h.py : sandY(h.x) - h.lift + Math.sin(t * 0.8 + h.ph) * 10 * u;
     const col = sh(h.color);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(faceOf(h), 1);
-    ctx.rotate(Math.sin(t * 0.8 + h.ph) * 0.06);
-    const pts = [[0, -0.85], [0.18, -0.62], [0.27, -0.32], [0.2, 0], [0.02, 0.22], [-0.1, 0.42], [-0.02, 0.6], [0.14, 0.6], [0.16, 0.48], [0.07, 0.44]];
-    const widths = [0.3, 0.34, 0.36, 0.32, 0.24, 0.16, 0.11, 0.08, 0.06, 0.05];
-    ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (let i = 0; i < pts.length - 1; i++) {
-      ctx.lineWidth = widths[i] * s;
-      ctx.beginPath(); ctx.moveTo(pts[i][0] * s, pts[i][1] * s); ctx.lineTo(pts[i + 1][0] * s, pts[i + 1][1] * s); ctx.stroke();
-    }
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(0.02 * s, -0.92 * s, 0.17 * s, 0.14 * s, 0.2, 0, TAU); ctx.fill();
-    ctx.lineWidth = 0.08 * s;
-    ctx.beginPath(); ctx.moveTo(0.12 * s, -0.9 * s); ctx.lineTo(0.42 * s, -0.84 * s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-0.05 * s, -1.02 * s); ctx.lineTo(-0.02 * s, -1.14 * s); ctx.lineTo(0.06 * s, -1.03 * s); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.scale(faceOf(h) * s / 100, s / 100); ctx.rotate(Math.sin(t * 0.8 + h.ph) * 0.06);
     // the little dorsal fin flutters on its back
-    const fl = 0.7 + 0.3 * Math.sin(t * 14);
-    ctx.globalAlpha = 0.6;
-    ctx.beginPath(); ctx.moveTo(0.07 * s, -0.47 * s); ctx.quadraticCurveTo(-0.16 * fl * s, -0.32 * s, 0.08 * s, -0.12 * s); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = "rgba(0,0,0,0.15)"; ctx.lineWidth = Math.max(0.5, 0.015 * s);
-    ctx.beginPath(); for (let i = 0; i < 4; i++) { const yy = (-0.42 + i * 0.09) * s; ctx.moveTo(0.07 * s, yy); ctx.lineTo((0.07 - 0.12 * fl) * s, yy + 0.02 * s); } ctx.stroke();
-    // a lighter belly and a little crown on the head
-    ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 0.08 * s;
-    ctx.beginPath(); ctx.moveTo(0.3 * s, -0.6 * s); ctx.quadraticCurveTo(0.42 * s, -0.3 * s, 0.25 * s, -0.02 * s); ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(-0.1 * s, -1.0 * s); ctx.lineTo(-0.12 * s, -1.12 * s); ctx.lineTo(-0.02 * s, -1.06 * s); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = Math.max(0.6, 0.03 * s);
-    ctx.beginPath();
-    for (let i = 1; i < 6; i++) { const p = pts[i]; ctx.moveTo((p[0] + 0.1) * s, p[1] * s); ctx.lineTo((p[0] + 0.18) * s, p[1] * s); }
+    ctx.save(); ctx.scale(0.86 + 0.14 * Math.sin(t * 14), 1); ctx.globalAlpha *= 0.6; fillWith(P(HORSE_FIN), col); ctx.globalAlpha /= 0.6;
+    ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 1.4; ctx.stroke(P("M -2 -32 L -15 -31 M -2 -25 L -18.6 -23 M -2 -18 L -18 -15 M -2 -11 L -12 -9")); ctx.restore();
+    // the tail goes on from the trunk, bending more and more; how far it is rolled up changes slowly
+    const pts = HORSE_TRUNK.map(p => [p[0], p[1]]), half = HORSE_TRUNK.map(p => p[2]), curl = 0.92 + 0.14 * Math.sin(t * 0.55 + h.ph);
+    let [px, py] = pts[18], a = 1.88;
+    for (let i = 0; i < 12; i++) { a -= (0.11 + i * 0.054) * curl; const d = 8.2 - i * 0.36; px += Math.cos(a) * d; py += Math.sin(a) * d; pts.push([px, py]); half.push(7.1 - i * 0.45); }
+    ctx.fillStyle = col; taperPath(pts, half, 3); ctx.fill();
+    // a paler belly, and the rings of its armour
+    ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.fill(P("M 10 -76 C 18 -62 13 -46 21 -28 C 25 -10 14 4 6 20 L 50 20 L 50 -76 Z")); ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,0,0.13)"; ctx.lineWidth = 1.9; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 3; i < 27; i += i < 18 ? 1.5 : 1) {
+      const j = Math.floor(i), q = i - j, [x0, y0] = pts[j], [x1, y1] = pts[j + 1], l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / l, ny = (x1 - x0) / l, w = (half[j] + (half[j + 1] - half[j]) * q) * 0.7, cx = x0 + (x1 - x0) * q, cy = y0 + (y1 - y0) * q;
+      ctx.moveTo(cx - nx * w, cy - ny * w); ctx.quadraticCurveTo(cx + (x1 - x0) / l * w * 0.3, cy + (y1 - y0) / l * w * 0.3, cx + nx * w, cy + ny * w);
+    }
     ctx.stroke();
-    eye(0.06 * s, -0.95 * s, 0.035 * s, "#111");
-    ctx.restore();
+    // the head nods a little; a crown on top, and a small fin that flutters behind the cheek
+    ctx.save(); ctx.translate(-1, -82); ctx.rotate(0.16 + Math.sin(t * 0.7 + h.ph * 2) * 0.07);
+    fillWith(P(HORSE_CROWN), col); fillWith(P(HORSE_HEAD), col);
+    ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.ellipse(4, 1, 7, 6, 0.3, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(-4, 7); ctx.scale(0.75 + 0.25 * Math.sin(t * 16), 1); ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(-3, 0, 4, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+    eye(4, -9.4, 3.6, "#111");
+    ctx.restore(); ctx.restore();
   }
 
+  const PUF_TAIL = "M 14 -13 C -4 -14 -20 -25 -40 -28 C -47 -12 -47 12 -40 28 C -20 25 -4 14 14 13 Z";
+  const PUF_FIN = "M 16 12 C 10 -10 -4 -30 -22 -34 C -31 -24 -28 -4 -16 14 Z";
+  const PUF_PEC = "M 3 -7 C -8 -17 -27 -18 -33 -5 C -34 6 -25 17 -9 14 C -3 12 1 9 3 6 C 6 2 6 -3 3 -7 Z";
+  const PUF_SPOTS = [[-0.62, -0.18, 0.075], [-0.4, -0.42, 0.085], [-0.3, -0.12, 0.065], [-0.08, -0.52, 0.075], [0.02, -0.2, 0.07], [0.22, -0.56, 0.06], [0.24, 0.02, 0.055], [-0.74, 0.06, 0.055]];
   function drawPuffer(p, k) {
     const threat = near(p.x, p.y, 140 * u);
     p.inflate += ((threat ? 1 : 0) - p.inflate) * (threat ? 0.12 : 0.015);
@@ -533,31 +555,30 @@
     p.ph += 0.01 * k;
     if (p.x < 40 * u) p.vx = Math.abs(p.vx);
     if (p.x > W - 40 * u) p.vx = -Math.abs(p.vx);
-    const dir = p.vx >= 0 ? 1 : -1;
+    p.dir = p.vx >= 0 ? 1 : -1;
     const r = p.s * (1 + p.inflate * 0.8);
     const body = sh("#e8c66a"), dark = sh("#6b5a2a");
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.scale(dir, 1);
-    ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(-r * 0.95, 0); ctx.rotate(Math.sin(t * 6) * 0.3);
-    ctx.beginPath(); ctx.moveTo(r * 0.1, 0); ctx.lineTo(-r * 0.45, -r * 0.35); ctx.lineTo(-r * 0.45, r * 0.35); ctx.fill();
-    ctx.restore();
+    ctx.scale(faceOf(p), 1);
+    // it swims with trembling fins on its back and belly and at its sides; the tail only steers
+    const ry = r * (0.75 + p.inflate * 0.17), flap = Math.sin(t * 13 + p.ph), m = r / 100;
+    ctx.save(); ctx.translate(-r * 0.93, 0); ctx.scale(m * (0.8 + 0.2 * Math.cos(t * 3)), m); ctx.rotate(Math.sin(t * 3) * 0.12); fillWith(P(PUF_TAIL), dark); ctx.restore();
+    for (const side of [1, -1]) { ctx.save(); ctx.translate(-r * 0.56, -side * ry * 0.76); ctx.scale(m, m * side); ctx.rotate(flap * 0.3 * side - 0.1); fillWith(P(PUF_FIN), dark); ctx.restore(); }
     if (p.inflate > 0.1) {
       ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.8, r * 0.05);
       ctx.beginPath();
-      for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.92); ctx.lineTo(Math.cos(a) * r * (1 + 0.22 * p.inflate), Math.sin(a) * r * 0.92 * (1 + 0.22 * p.inflate)); }
+      for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU, l = 1 + 0.22 * p.inflate; ctx.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * ry * 0.9); ctx.lineTo(Math.cos(a) * r * l, Math.sin(a) * ry * l); }
       ctx.stroke();
     }
     ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.75 + p.inflate * 0.17), 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0, TAU); ctx.fill();
+    // the belly has the outline of the body as its lower edge
     ctx.fillStyle = sh("#f6efd8");
-    ctx.beginPath(); ctx.ellipse(0, r * 0.3, r * 0.8, r * 0.4, 0, 0, Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0.2, Math.PI - 0.2); ctx.quadraticCurveTo(-r * 0.1, ry * 0.56, r * 0.98, ry * 0.2); ctx.fill();
     ctx.fillStyle = dark;
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(((i * 41) % 100 - 55) / 100 * r, ((i * 29) % 60 - 45) / 100 * r, r * 0.07, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = 0.6;
-    ctx.beginPath(); ctx.ellipse(r * 0.1, r * 0.1, r * 0.2 * (0.6 + 0.4 * Math.sin(t * 12)), r * 0.12, 0.5, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 1;
+    for (const [x, y, q] of PUF_SPOTS) { ctx.beginPath(); ctx.arc(x * r, y * ry / 0.75, q * r, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(r * 0.16, r * 0.24); ctx.scale(m * (0.8 - 0.2 * flap), m); ctx.globalAlpha *= 0.65; fillWith(P(PUF_PEC), dark); ctx.restore();
     ctx.fillStyle = "#fbfbf6";
     ctx.beginPath(); ctx.arc(r * 0.5, -r * 0.2, r * 0.2, 0, TAU); ctx.fill();
     eye(r * 0.55, -r * 0.2, r * 0.1, "#111");
@@ -566,6 +587,16 @@
     ctx.restore();
   }
 
+  // An anglerfish is mostly mouth: a round head with a huge lower jaw that points up, needle teeth on both jaws, small soft fins
+  // far to the back and a light on a rod. Drawn where 100 units is a.s.
+  const ANG_BODY = "M 60 -20 C 52 -44 24 -60 -10 -57 C -44 -54 -68 -30 -88 -10 C -92 -5 -92 5 -88 10 C -68 28 -40 46 -8 51 C 14 53 28 50 36 42 L 18 14 C 32 6 48 -6 60 -20 Z";
+  const ANG_BACK = "M 53 -30 C 42 -47 20 -57 -10 -54 C -42 -51 -64 -29 -82 -11 C -62 -24 -40 -35 -12 -38 C 16 -40 38 -36 53 -30 Z";
+  const ANG_FINS = "M -40 -42 C -50 -62 -66 -70 -78 -64 C -84 -50 -84 -30 -86 -10 L -56 -20 Z M -42 38 C -52 56 -68 62 -78 54 C -84 42 -84 26 -86 10 L -58 18 Z";
+  const ANG_TAIL = "M 10 -10 C -6 -14 -24 -28 -44 -32 C -51 -14 -51 14 -44 30 C -24 27 -6 13 10 10 Z";
+  const ANG_JAW = "M -14 -6 C -2 0 26 -4 49 -25 C 57 -14 53 8 38 22 C 22 36 0 38 -16 34 C -22 22 -20 4 -14 -6 Z"; // from its hinge at (18, 16)
+  const ANG_UPPER = "M 57 -17 L 55 5 L 51 -11 Z M 48 -8.6 L 45 15 L 41.6 -3.4 Z M 39 -1.6 L 36 14 L 33 2.6 Z M 31 3.8 L 28 14 L 25.6 7.4 Z M 53 -13 L 49.6 -2 L 48.6 -9.4 Z";
+  const ANG_LOWER = "M 45.6 -22 L 46 -42 L 39.4 -16.6 Z M 36.6 -14.6 L 33.6 -35 L 30 -10 Z M 27 -8.6 L 23 -25 L 20 -5.6 Z M 17.6 -5 L 13 -17 L 11 -3.6 Z";
+  const ANG_PEC = "M 3 -8 C -8 -13 -22 -14 -28 -6 C -29 5 -20 13 -8 11 C 0 9 4 2 3 -8 Z";
   function drawAngler(a, k) {
     a.ph += 0.01 * k;
     a.x += a.dir * 0.18 * u * k;
@@ -575,32 +606,29 @@
     ctx.save();
     ctx.translate(a.x, y);
     ctx.scale(faceOf(a), 1);
-    const body = sc("#1b1e26");
-    ctx.fillStyle = body;
-    ctx.save(); ctx.translate(-s * 0.85, 0); ctx.rotate(Math.sin(t * 3) * 0.25);
-    ctx.beginPath(); ctx.moveTo(s * 0.1, 0); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(-s * 0.4, s * 0.3); ctx.fill();
+    ctx.save(); ctx.scale(s / 100, s / 100);
+    const body = sc("#1b1e26"), light = sc("#39415a"), tooth = sc("#e9e4d2");
+    // it breathes with its mouth a little open; now and then the jaw drops wide and shuts again
+    const gape = 0.04 + 0.05 * Math.sin(t * 1.6) + 0.5 * Math.max(0, Math.sin(t * 0.45 + 1)) ** 10, w = tailSway(t * 2.2, -40, -88, 3);
+    swayTail(P(ANG_TAIL), light, w); fillWith(swayP(ANG_FINS, w), light);
+    fillWith(P(ANG_BODY), body); fillWith(P(ANG_BACK), light);
+    // the mouth is a dark hole between the two jaws
+    ctx.save(); ctx.translate(18, 16); ctx.rotate(gape); const tipx = 18 + Math.cos(gape) * 49 + Math.sin(gape) * 25, tipy = 16 + Math.sin(gape) * 49 - Math.cos(gape) * 25; ctx.restore();
+    ctx.fillStyle = sc("#070709"); ctx.beginPath(); ctx.moveTo(59, -20); ctx.lineTo(10, 10); ctx.lineTo(18, 34); ctx.lineTo(tipx - 4, tipy + 8); ctx.lineTo(tipx, tipy); ctx.closePath(); ctx.fill();
+    fillWith(P(ANG_UPPER), tooth);
+    ctx.save(); ctx.translate(18, 16); ctx.rotate(gape); fillWith(P(ANG_LOWER), tooth); fillWith(P(ANG_JAW), body);
+    ctx.strokeStyle = light; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke(P("M 48 -24 C 26 -5 0 -1 -10 -5")); ctx.restore();
+    rowFin(P(ANG_PEC), light, -22, 14, -0.15, t * 2.4);
+    ctx.fillStyle = sc("#b8d8e8"); ctx.beginPath(); ctx.arc(31, -29, 6, 0, TAU); ctx.fill(); eye(32, -29, 3.4, "#0a0c10");
     ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(s * 0.6, -s * 0.05);
-    ctx.bezierCurveTo(s * 0.5, -s * 0.7, -s * 0.6, -s * 0.6, -s * 0.85, 0);
-    ctx.bezierCurveTo(-s * 0.6, s * 0.5, s * 0.3, s * 0.6, s * 0.75, s * 0.35);
-    ctx.lineTo(s * 0.6, -s * 0.05);
-    ctx.fill();
-    ctx.fillStyle = sc("#070709");
-    ctx.beginPath(); ctx.moveTo(s * 0.62, -s * 0.03); ctx.lineTo(s * 0.74, s * 0.33); ctx.lineTo(s * 0.2, s * 0.15); ctx.fill();
-    ctx.fillStyle = sc("#e9e4d2");
-    for (let i = 0; i < 5; i++) {
-      const tx = s * (0.25 + i * 0.1);
-      ctx.beginPath(); ctx.moveTo(tx, s * (0.02 + i * 0.04)); ctx.lineTo(tx + s * 0.03, s * (0.14 + i * 0.03)); ctx.lineTo(tx + s * 0.06, s * (0.03 + i * 0.05)); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(tx, s * (0.2 + i * 0.03)); ctx.lineTo(tx + s * 0.03, s * (0.08 + i * 0.04)); ctx.lineTo(tx + s * 0.06, s * (0.22 + i * 0.03)); ctx.fill();
-    }
-    ctx.fillStyle = sc("#b8d8e8");
-    ctx.beginPath(); ctx.arc(s * 0.25, -s * 0.22, s * 0.06, 0, TAU); ctx.fill();
     // lure
     const lx = s * 0.85 + Math.sin(t * 1.2) * s * 0.06, ly = -s * 0.75 + Math.cos(t * 1.5) * s * 0.05;
     a.lx = a.x + a.dir * lx; a.ly = y + ly;
     ctx.strokeStyle = body; ctx.lineWidth = Math.max(1, s * 0.04);
-    ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.5); ctx.quadraticCurveTo(s * 0.5, -s * 1.05, lx, ly); ctx.stroke();
+    ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(s * 0.24, -s * 0.46); ctx.quadraticCurveTo(s * 0.46, -s * 1.08, lx, ly); ctx.stroke();
+    ctx.strokeStyle = sc("#39415a"); ctx.lineWidth = Math.max(0.7, s * 0.022); ctx.stroke();
+    // the little lamp at the end of the rod
+    ctx.fillStyle = sc("#b8d8e8"); ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.075, s * 0.06, 0.4, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = "lighter";
     const glow = 0.6 + 0.3 * Math.sin(t * 3);
     const gr = ctx.createRadialGradient(lx, ly, 0, lx, ly, s * 0.7);
@@ -745,8 +773,8 @@
   const TURTLE_SHELL = "M -44 6 C -42 -18 -20 -31 4 -31 C 28 -31 43 -17 46 4 C 30 10 -24 12 -44 6 Z";
   const TURTLE_PLASTRON = "M -40 6 C -20 11.5 26 10.5 44 4 C 40 10 20 14 0 14 C -20 14 -34 11 -40 6 Z";
   const TURTLE_HEAD = "M 36 -1 C 44 -5 52 -10 61 -10.5 C 70 -11 77 -7 77 -1.5 C 77 3.5 71 6 63 5.5 C 55 5 46 4.5 38 7 Z";
-  const TURTLE_FLIPPER = "M 0 -3 C -8 6 -20 17 -38 24 C -43 25.5 -43 21 -40 19 C -26 12 -12 3 -5 -6 Z";
-  const TURTLE_BACKFLIP = "M 0 -2 C -6 1 -14 5 -19 10 C -12 11.5 -4 8 3 3 Z";
+  const TURTLE_FLIPPER = "M 3 1 C -6 9 -20 18 -38 24 C -43 25.5 -43 21 -40 19 C -26 12 -12 3 -6 -4 C -3 -8 4 -6 4 -2 C 4 -0.5 3.6 0.4 3 1 Z";
+  const TURTLE_BACKFLIP = "M 3 3 C -4 8 -12 11.5 -19 10 C -14 5 -6 1 -1 -2.5 C 2 -4.5 6 -1 3 3 Z";
   const TURTLE_PLATES = "M -40 0 C -20 -8 20 -8 44 0 M -24 -5 L -30 -20 M 28 -4.5 L 34 -18 M -14 -6.5 L -8 -20 L 6 -21 L 14 -6.5 M -8 -20 L -12 -29 M 6 -21 L 10 -30 M -30 -20 C -22 -24 -16 -22 -8 -20 M 6 -21 C 14 -23 26 -22 34 -18";
   function drawTurtle(v) {
     const L = v.size;
@@ -788,59 +816,64 @@
     if (c < 0.43) return Math.cos(Math.PI * c / 0.43);
     return -Math.cos(Math.PI * Math.min(1, (c - 0.43) / 0.57 / 0.85));
   }
+  const MANTA_BODY = "M 31 0 C 30 -3.6 25 -6 16 -6.8 C 4 -7.4 -10 -5.8 -20 -3.4 C -25 -2.2 -29 -1 -32 0 C -27 2 -20 3.6 -12 4.8 C 0 6.6 14 7 23 5 C 28 3.8 31 2 31 0 Z";
+  const MANTA_BELLY = "M 31 0 C 24 1.6 10 1.4 -4 1.2 C -16 1 -24 0.6 -32 0 C -27 2 -20 3.6 -12 4.8 C 0 6.6 14 7 23 5 C 28 3.8 31 2 31 0 Z";
   function drawManta(v) {
     const L = v.size, c = v.ph * 1.3 / TAU;                            // about 0.3 beats a second, as measured
-    const base = mantaStroke(c), tip = mantaStroke(c - 0.09);          // the tip follows the base a little later
-    const reach = p => L * (p > 0 ? 0.36 : 0.26) * p;                   // higher up than down
+    const base = mantaStroke(c), tip = mantaStroke(c - 0.07);          // the tip follows the base a little later
+    const lead = mantaStroke(c + 0.03);
     const down = (c % 1 + 1) % 1 < 0.43;
     ctx.save();
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v), 1);
     ctx.rotate((down ? -1 : 1) * 0.035 * Math.abs(Math.sin(Math.PI * base)));
-    const back = sca("#2a3846", 0.95), white = sca("#dce6eb", 0.92);
-    // one wing from the shoulder to the tip; its underside shows as a white band when the wing is up
-    const wing = (dx, k, col) => {
-      const ty = -reach(tip) * k, my = -reach(base) * 0.55 * k;
-      ctx.beginPath(); ctx.moveTo(L * 0.18 + dx, -L * 0.02);
-      ctx.quadraticCurveTo(L * 0.08 + dx, my, -L * 0.06 + dx, ty);
-      ctx.quadraticCurveTo(-L * 0.1 + dx, my * 0.8, -L * 0.27 + dx, 0); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-      if (tip > 0.15) {
-        ctx.save(); ctx.clip(); ctx.fillStyle = white;
-        ctx.beginPath(); ctx.moveTo(L * 0.18 + dx, -L * 0.005); ctx.quadraticCurveTo(L * 0.08 + dx, my + L * 0.025, -L * 0.06 + dx, ty + L * 0.03);
-        ctx.lineTo(-L * 0.06 + dx, ty + L * 0.08); ctx.quadraticCurveTo(L * 0.08 + dx, my + L * 0.08, L * 0.18 + dx, L * 0.04); ctx.fill();
-        ctx.restore();
+    const back = sc("#2a3846"), white = sc("#dce6eb");
+    // One wing, from the shoulder to the tip. We look down on the manta a little, so a wing that is level still shows its
+    // top; and the front edge goes ahead of the back edge, so it twists through the middle and never folds up to a line.
+    const lift = (p, out, near) => -L * ((p > 0 ? near > 0 ? 0.42 : 0.35 : near > 0 ? 0.2 : 0.26) * p * out ** 1.3 - (near > 0 ? 0.15 : -0.05) * out);
+    const wing = (dx, near, col) => {
+      const k = near > 0 ? 1 : 0.82, tx = -L * 0.1 + dx, ty = lift(tip, 1, near) * k;
+      // the middle goes along with the tip and never past it, so the wing keeps the shape of a wing on its way through
+      const along = v => ty < 0 ? Math.max(ty * 1.05, Math.min(ty * 0.38, v)) : Math.min(ty * 1.05, Math.max(ty * 0.38, v));
+      const a = along(lift(lead, 0.55, near) * k), b = along(lift(base, 0.5, near) * k + L * 0.012);
+      const path = new Path2D(); path.moveTo(L * 0.2 + dx, -L * 0.012);
+      path.bezierCurveTo(L * 0.16 + dx, a * 0.5, L * 0.06 + dx, a * 1.25, tx, ty);
+      path.bezierCurveTo(tx + L * 0.015, ty * 0.55 + b * 0.45, -L * 0.13 + dx, b * 0.7, -L * 0.26 + dx, -L * 0.012);
+      path.quadraticCurveTo(-L * 0.04 + dx, -L * 0.03, L * 0.2 + dx, -L * 0.012); path.closePath();
+      fillWith(path, col);
+      // raised high, the near wing shows its white underside, with a dark edge
+      const up = Math.max(0, Math.min(1, Math.min(tip, base, lead) * 2.4 - 1.1));
+      if (near > 0 && up > 0) {
+        const pale = new Path2D(); pale.moveTo(L * 0.165, -L * 0.03);
+        pale.bezierCurveTo(L * 0.13, a * 0.5, L * 0.05, a * 1.1, tx + L * 0.012, ty * 0.84);
+        pale.bezierCurveTo(L * 0.0, ty * 0.5, -L * 0.02, b * 0.55, -L * 0.1, -L * 0.02); pale.closePath();
+        ctx.save(); ctx.globalAlpha *= up; paintInside(path, white, pale); ctx.restore();
       }
     };
-    // the far wing first, a little behind and smaller, then the tail
-    wing(L * 0.03, 0.85, sca("#2a3846", 0.8));
+    // the far wing first, a little behind, then the tail with the small fin at its root
+    wing(L * 0.03, -1, sc("#3a4a58"));
     ctx.strokeStyle = back; ctx.lineWidth = Math.max(1, L * 0.012); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-L * 0.28, 0); ctx.quadraticCurveTo(-L * 0.42, Math.sin(v.ph * 2) * L * 0.02, -L * 0.52, L * 0.01); ctx.stroke();
+    ctx.save(); ctx.scale(L / 100, L / 100);
+    fillWith(P("M -21 -3 C -24 -6 -27 -7.4 -31 -7.4 C -30 -5 -30 -2 -31 0 Z"), back);
     // the flat body: dark above, white below, with five gill slits behind the head
-    ctx.fillStyle = back;
-    ctx.beginPath(); ctx.ellipse(0, 0, L * 0.31, L * 0.065, 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, L * 0.31, L * 0.065, 0, 0, TAU); ctx.clip();
-    ctx.fillStyle = white; ctx.fillRect(-L * 0.32, L * 0.015, L * 0.64, L * 0.06); ctx.restore();
-    ctx.strokeStyle = back; ctx.lineWidth = Math.max(0.6, L * 0.004);
-    for (let i = 0; i < 5; i++) { const gx = L * (0.17 - i * 0.025); ctx.beginPath(); ctx.moveTo(gx, L * 0.025); ctx.lineTo(gx - L * 0.008, L * 0.05); ctx.stroke(); }
-    // the near wing, with the white shoulder mark on its upper side
+    fillWith(P(MANTA_BODY), back); fillWith(P(MANTA_BELLY), white);
+    ctx.strokeStyle = sc("#2a3947"); ctx.lineWidth = 0.5; ctx.stroke(P("M 18 2.6 L 17.2 5 M 15.5 2.7 L 14.7 5.3 M 13 2.8 L 12.2 5.5 M 10.5 2.9 L 9.7 5.6 M 8 3 L 7.2 5.6"));
+    ctx.restore();
+    // the near wing, and the white shoulder mark behind the head
     wing(0, 1, back);
-    if (base > -0.2) {
-      const my = -reach(base) * 0.55;
-      ctx.fillStyle = white;
-      ctx.beginPath(); ctx.moveTo(L * 0.14, -L * 0.045); ctx.quadraticCurveTo(L * 0.1, my * 0.7, L * 0.04, my * 0.85);
-      ctx.quadraticCurveTo(L * 0.07, my * 0.5, L * 0.08, -L * 0.045); ctx.closePath(); ctx.fill();
-    }
+    ctx.save(); ctx.scale(L / 100, L / 100); fillWith(P("M 21 -4.4 C 18 -2.4 14 -1.6 9.6 -1.8 C 12 -3.4 16 -4.8 21 -4.4 Z"), white); ctx.restore();
     // the two head fins, curled forward on either side of the wide mouth
     ctx.fillStyle = back;
-    for (const [y, r] of [[-L * 0.03, -0.25], [L * 0.03, 0.25]]) {
-      ctx.save(); ctx.translate(L * 0.3, y); ctx.rotate(r);
+    for (const [y, r] of [[-L * 0.02, -0.25], [L * 0.02, 0.25]]) {
+      ctx.save(); ctx.translate(L * 0.268, y); ctx.rotate(r);
       ctx.beginPath(); ctx.moveTo(0, -L * 0.012); ctx.quadraticCurveTo(L * 0.08, -L * 0.02, L * 0.085, L * 0.005);
-      ctx.quadraticCurveTo(L * 0.06, L * 0.0, L * 0.05, L * 0.015); ctx.lineTo(0, L * 0.012); ctx.closePath(); ctx.fill();
+      ctx.quadraticCurveTo(L * 0.06, L * 0.0, L * 0.05, L * 0.015); ctx.quadraticCurveTo(L * 0.02, L * 0.018, 0, L * 0.012); ctx.quadraticCurveTo(-L * 0.02, 0, 0, -L * 0.012); ctx.fill();
       ctx.restore();
     }
     ctx.fillStyle = sca("#0c1218", 0.9); ctx.beginPath(); ctx.ellipse(L * 0.31, 0, L * 0.012, L * 0.018, 0, 0, TAU); ctx.fill();
-    eye(L * 0.25, -L * 0.035, Math.max(0.8, L * 0.01), "#0a0e12");
+    ctx.fillStyle = sc("#3b4b59"); ctx.beginPath(); ctx.arc(L * 0.235, -L * 0.02, Math.max(1.2, L * 0.014), 0, TAU); ctx.fill();
+    eye(L * 0.235, -L * 0.02, Math.max(0.8, L * 0.01), "#0a0e12");
     ctx.restore();
   }
 

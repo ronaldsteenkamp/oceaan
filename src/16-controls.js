@@ -27,33 +27,51 @@
   function handleTap(x, y) {
     const S = scene;
     if (mapT > 0) { mapT = Math.min(mapT, 0.5); return; }
-    const hid = S.hidden.find(h => !h.found && h.x !== undefined && Math.hypot(x - h.x, y - (h.y - 5 * u)) < 24 * u);
-    if (hid) {
-      hid.found = true; hid.flash = 1;
-      sfxChest();
-      const nf = S.hidden.filter(h => h.found).length;
-      toast(nf < S.hidden.length ? L(`Verstopt zeepaardje gevonden! ${nf} van ${S.hidden.length}`, `Hidden seahorse found! ${nf} of ${S.hidden.length}`) : L("Alle verstopte zeepaardjes gevonden!", "All hidden seahorses found!"));
-      if (S.hidden.every(h => h.found)) {
-        seen("task");
-        buzz([40, 50, 40, 50, 80]);
-        for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = (1 + Math.random() * 3) * u; coins.push({ x: hid.x, y: hid.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 * u, rot: Math.random() * TAU, spin: 0.2, life: 4 }); }
-      }
-      return;
+    const hit = pickTarget(tapTargets().filter(o => Math.hypot(x - o.x, y - o.y) < o.r), x, y);
+    if (hit) hit.act();
+  }
+  // Everything that can be tapped or opened, with its spot and how far around it a tap still counts. Finds can lie right
+  // beside or even on top of each other; what has not been opened yet goes first, so one never keeps you from the other.
+  function pickTarget(list, x, y) {
+    let best = null, bd = 0;
+    for (const o of list) {
+      const d = Math.hypot(x - o.x, y - o.y);
+      if (!best || (best.done && !o.done) || (best.done === o.done && d < bd)) { best = o; bd = d; }
     }
-    const bottle = S.ground.find(g => g.kind === "bottle" && Math.hypot(x - g.x, y - (sandY(g.x) - g.s * 0.3)) < g.s * 1.4);
-    if (bottle && S.treasure && !S.treasure.dug) { mapT = 8; sfxChest(); return; }
-    if (S.treasure && !S.treasure.dug && Math.abs(x - S.treasure.x) < 35 * u && Math.abs(y - sandY(S.treasure.x)) < 50 * u) { dig(); return; }
-    if (tapClam(x, y)) return;
-    if (tapWave13(x, y)) return;
-    const chest = S.ground.find(g => g.kind === "chest" && Math.hypot(x - g.x, y - (sandY(g.x) - g.s * 0.4)) < g.s * 1.2);
-    if (chest) {
-      if (!chest.opened) {
-        const near = diverMode && Math.hypot(diver.x - chest.x, diver.y - (sandY(chest.x) - chest.s * 0.4)) < 160 * u;
-        if (near) openChest(chest);
-        else toast(L("Zwem met je duiker naar de kist om hem open te maken", "Swim to the chest with your diver to open it"));
-      } else if (chest.revealed && !chest.mimic) chestBurst(chest);
-      return;
+    return best;
+  }
+  function tapTargets() {
+    const S = scene, out = [], add = (x, y, r, done, act) => out.push({ x, y, r, done: !!done, act });
+    for (const h of S.hidden) if (!h.found && h.x !== undefined) add(h.x, h.y - 5 * u, 24 * u, false, () => foundHidden(h));
+    for (const g of S.ground) {
+      const y = sandY(g.x);
+      // the map in the bottle can also be read once the treasure has been dug up
+      if (g.kind === "bottle" && S.treasure) add(g.x, y - g.s * 0.3, g.s * 1.4, g.used, () => { g.used = true; mapT = 8; sfxChest(); });
+      else if (g.kind === "clam") add(g.x, y - g.s * 0.35, g.s * 1.2, !(g.pearl === "gold" && g.open > 0.45), () => tapClam(g.x, y - g.s * 0.35, g));
+      else if (g.kind === "chest") add(g.x, y - g.s * 0.4, g.s * 1.2, g.opened, () => tapChest(g));
+      for (const p of w13Spots(g)) add(p[0], p[1], p[2], g.used, () => tapWave13(p[0], p[1], g));
     }
+    if (S.treasure && !S.treasure.dug) add(S.treasure.x, sandY(S.treasure.x), 45 * u, false, dig);
+    return out;
+  }
+  function foundHidden(hid) {
+    const S = scene;
+    hid.found = true; hid.flash = 1;
+    sfxChest();
+    const nf = S.hidden.filter(h => h.found).length;
+    toast(nf < S.hidden.length ? L(`Verstopt zeepaardje gevonden! ${nf} van ${S.hidden.length}`, `Hidden seahorse found! ${nf} of ${S.hidden.length}`) : L("Alle verstopte zeepaardjes gevonden!", "All hidden seahorses found!"));
+    if (S.hidden.every(h => h.found)) {
+      seen("task");
+      buzz([40, 50, 40, 50, 80]);
+      for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = (1 + Math.random() * 3) * u; coins.push({ x: hid.x, y: hid.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 * u, rot: Math.random() * TAU, spin: 0.2, life: 4 }); }
+    }
+  }
+  function tapChest(chest) {
+    if (!chest.opened) {
+      const near = diverMode && Math.hypot(diver.x - chest.x, diver.y - (sandY(chest.x) - chest.s * 0.4)) < 160 * u;
+      if (near) openChest(chest);
+      else toast(L("Zwem met je duiker naar de kist om hem open te maken", "Swim to the chest with your diver to open it"));
+    } else if (chest.revealed && !chest.mimic) chestBurst(chest);
   }
   canvas.addEventListener("pointercancel", () => { pointer.active = false; down = null; feeding = false; clearTimeout(feedTimer); });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
@@ -65,23 +83,15 @@
   const keys = { ArrowLeft: 0, ArrowRight: 0, ArrowUp: 0, ArrowDown: 0 };
   addEventListener("keyup", e => { if (e.key in keys) keys[e.key] = 0; });
   function diverInteract() {
-    const S = scene, spots = [];
-    for (const g of S.ground) {
-      if (g.kind === "chest") spots.push([g.x, sandY(g.x) - g.s * 0.4]);
-      if (g.kind === "bottle") spots.push([g.x, sandY(g.x) - g.s * 0.3]);
-    }
-    if (S.treasure && !S.treasure.dug) spots.push([S.treasure.x, sandY(S.treasure.x)]);
-    for (const h of S.hidden) if (!h.found && h.x !== undefined) spots.push([h.x, h.y - 5 * u]);
-    for (const g of S.ground) if (g.kind === "clam") spots.push([g.x, sandY(g.x) - g.s * 0.35]);
-    spots.push(...wave13DiverSpots());
-    let best = null, bd = 90 * u;
-    for (const p of spots) { const d = Math.hypot(p[0] - diver.x, p[1] - diver.y); if (d < bd) { bd = d; best = p; } }
-    if (best) handleTap(best[0], best[1]);
+    if (mapT > 0) { mapT = Math.min(mapT, 0.5); return; }
+    const best = pickTarget(tapTargets().filter(o => Math.hypot(o.x - diver.x, o.y - diver.y) < 90 * u), diver.x, diver.y);
+    if (best) best.act();
   }
 
   addEventListener("keydown", e => {
     if (e.key === "Escape") {
       if (waterPickEl && !waterPickEl.hidden) { closeWaterPick(); return; }
+      if (!panelEl.hidden && webShown()) { if (!webClear()) closePanel(); return; }
       if (!panelEl.hidden && detailOpen) { closeDetail(); return; }
       if (!panelEl.hidden) closePanel();
       welcomeEl.hidden = true;
@@ -111,6 +121,7 @@
       if (k === "g") { e.preventDefault(); if (!soundBtn.disabled) soundBtn.click(); return; }
     }
     if ((e.key === "e" || e.key === "E") && focusTag !== "INPUT") { e.preventDefault(); if (diverMode) diverInteract(); else diverBtn.click(); return; }
+    if ((e.key === "s" || e.key === "S") && diverMode && panelEl.hidden && photoView.hidden && focusTag !== "INPUT" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); holdStill(); return; }
     if ((e.key === "q" || e.key === "Q") && diverMode && focusTag !== "INPUT") { e.preventDefault(); sonarPing(); return; }
     if ((e.key === "r" || e.key === "R") && focusTag !== "INPUT" && !e.ctrlKey && !e.metaKey && photoView.hidden) {
       // a tap of R gives a random ocean; holding it down lets you choose the water (with the Globetrotter reward)
@@ -442,8 +453,16 @@
   }
   setInterval(updateLockBadge, 1000);
   updateLockBadge();
+  // Holding S: the diver hangs still and only turns with the mouse; let go and it swims on. The first time a message says how.
+  let stillTold = false;
+  function holdStill() {
+    diver.still = true;
+    if (!stillTold) { stillTold = true; toast(L("De duiker hangt stil en draait mee met je muis. Laat S los om weer te zwemmen.", "The diver hangs still and turns with your mouse. Let go of S to swim on.")); }
+  }
+  addEventListener("keyup", e => { if (e.key === "s" || e.key === "S") diver.still = false; });
+  addEventListener("blur", () => { diver.still = false; }); // letting go in another window is never heard here
   diverBtn.addEventListener("click", () => {
-    diverMode = !diverMode;
+    diverMode = !diverMode; diver.still = false;
     if (diverMode && !store.get(DIVED_KEY, false)) { store.set(DIVED_KEY, true); diverBtn.classList.remove("beckon"); }
     if (diverMode) closeDiveReport(); else showDiveReport();
     if (diverMode) {
@@ -461,7 +480,7 @@
   let panelOpener = null;
   function openPanel(tab, opener) {
     if (!panelEl.hidden && panelTab === "log" && tab !== "log") clearFresh();
-    panelTab = tab;
+    panelTab = tab; leaveWeb();
     panelOpener = opener || null;
     panelEl.hidden = false;
     renderPanel();
@@ -470,6 +489,7 @@
   function clearFresh() { if (fresh.size) { fresh.clear(); saveFresh(); } }
   function closePanel() {
     if (panelTab === "log") clearFresh();
+    if (webOn) { leaveWeb(); panelBody.innerHTML = ""; }
     panelEl.hidden = true;
     if (panelOpener) panelOpener.focus();
   }
@@ -522,6 +542,7 @@
     detailOpen = false;
     if (panelTab === "set") { panelEl.classList.remove("book"); renderMake(); return; }
     bookDot.hidden = true;
+    if (webOn) { openWeb(); return; } // back from an animal's page, or in the other language
     renderBook();
   }
 

@@ -6,36 +6,36 @@
   // ---- California sheephead ------------------------------------------------------------------------------
   // A big male: a black head with a white chin and a bump on the forehead, a red middle and a black tail. It is
   // curious: when the diver comes close it swims right up to look, and bares its buck teeth.
-  const SHP_BODY = "M 50 3 C 50 -8 42 -18 26 -20 C 8 -22 -18 -18 -36 -8 L -40 0 L -36 8 C -18 16 8 18 26 15 C 42 13 50 10 50 3 Z";
-  const SHP_DORSAL = "M 34 -18 C 14 -28 -20 -24 -40 -8 L -34 -9 C -16 -20 12 -24 34 -18 Z";
-  const SHP_ANAL = "M 10 15 C -6 22 -26 18 -40 6 L -34 6 C -22 14 -6 16 10 15 Z";
-  const SHP_TAIL = "M 2 0 C -6 -10 -14 -14 -18 -12 C -15 -4 -15 4 -18 12 C -14 14 -6 10 2 0 Z";
-  const SHP_HEAD = "M 30 -40 L 70 -40 L 70 40 L 26 40 C 31 10 31 -10 30 -40 Z";
-  const SHP_REAR = "M -24 -40 L -80 -40 L -80 40 L -20 40 C -25 10 -25 -10 -24 -40 Z";
+  const SHP_BODY = "M 50 4 C 50.8 -3 49.8 -10 47 -16 C 44.4 -21.6 40.6 -24 35 -24 C 28 -24 23 -21.6 14 -21.4 C -4 -21 -22 -15.6 -34 -9 C -38 -7 -42 -6.4 -46 -6.4 C -50 -3 -50 3 -46 6.4 C -42 6.4 -38 7 -34 9 C -18 16 8 18 26 16 C 42 14 49.6 10 50 4 Z";
+  const SHP_DORSAL = "M 25 -18 C 20 -27 8 -28.4 -8 -26.4 C -22 -24.4 -33 -19 -41 -11 L -34 -4 Z";
+  const SHP_ANAL = "M 9 13 C 5 22 -8 23.6 -20 21 C -29 18.6 -36 14 -40 9 L -34 3 Z";
+  const SHP_TAIL = "M 6 -5 L 0 -5.5 C -7 -11 -14 -14 -18 -12 C -15 -4 -15 4 -18 12 C -14 14 -7 11 0 5.5 L 6 5 Z";
+  const SHP_HEAD = "M 24 -40 L 70 -40 L 70 40 L 22 40 C 21 24 31 12 30 -2 C 29 -12 23 -18 24 -40 Z";
+  const SHP_REAR = "M -20 -40 L -80 -40 L -80 40 L -18 40 C -20 22 -28 12 -28 0 C -28 -12 -21 -20 -20 -40 Z";
   const SHP_BACK = "M -30 -40 L 34 -40 L 34 -9 C 10 -11 -10 -7 -30 -3 Z";
-  const SHP_CHIN = "M 36 7 C 42 7 50 6 56 3 L 56 24 L 36 24 Z";
-  const SHP_PEC = "M 0 0 C -4 -5 -14 -6 -18 -2 C -14 3 -5 4 0 0 Z";
+  const SHP_CHIN = "M 53 4 C 47 6 41 5 36 7.6 C 31.6 10 31 15 34 21 L 56 24 Z";
+  const SHP_PEC = "M 3 -4 C -5 -9 -16 -11 -25 -8 C -23 0 -12 7 2 4 C 5 2 5.4 -2 3 -4 Z";
   function drawSheephead(f) {
     const s = f.s, grin = f.grin || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const black = sh("#1e1a1c"), red = sh("#d8503a"), dark = sh("#a83828"), white = sh("#f2f0ea"), fin = sh("#3a3034");
-    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(SHP_TAIL), black); ctx.restore();
-    fillWith(P(SHP_DORSAL), fin); fillWith(P(SHP_ANAL), fin);
-    fillWith(P(SHP_BODY), red);
-    paintInside(P(SHP_BODY), dark, P(SHP_BACK));
-    paintInside(P(SHP_BODY), black, P(SHP_HEAD));
-    paintInside(P(SHP_BODY), black, P(SHP_REAR));
-    paintInside(P(SHP_BODY), white, P(SHP_CHIN));
-    // the bump on the forehead of an old male
-    ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(38, -14, 9, 6, -0.4, 0, TAU); ctx.fill();
+    const w = tailSway(f.ph * 2, 6, -45, 3), body = swayP(SHP_BODY, w);
+    fillWith(swayP(SHP_DORSAL, w), fin); fillWith(swayP(SHP_ANAL, w), fin);
+    fillWith(body, red);
+    // the head, the bump on the forehead of an old male included, and the rear are black; the chin is white
+    ctx.save(); ctx.clip(body);
+    fillWith(P(SHP_BACK), dark); fillWith(P(SHP_HEAD), black); fillWith(swayP(SHP_REAR, w), black); fillWith(P(SHP_CHIN), white);
+    ctx.restore();
+    swayTail(P(SHP_TAIL), black, w); // over the black rear, so no seam shows
     // buck teeth that show when it opens its mouth at the diver
     if (grin > 0.05) {
+      ctx.save(); ctx.clip(P(SHP_BODY)); ctx.translate(-2, 0);
       ctx.fillStyle = white; ctx.beginPath();
       ctx.moveTo(48, 2); ctx.lineTo(53, 2 + grin * 1.5); ctx.lineTo(49, 4 + grin * 2); ctx.closePath();
       ctx.moveTo(48, 5); ctx.lineTo(52, 5 + grin * 2.5); ctx.lineTo(47, 6 + grin * 2); ctx.closePath();
-      ctx.fill();
+      ctx.fill(); ctx.restore();
     }
-    ctx.save(); ctx.translate(28, 4); ctx.rotate(Math.sin(f.ph * 3) * 0.25); fillWith(P(SHP_PEC), fin); ctx.restore();
+    rowFin(P(SHP_PEC), fin, 21, 4, -0.35, f.ph * 3);
     eye(41, -6, 2.4, "#4a1212");
     ctx.restore();
   }
@@ -58,7 +58,6 @@
     sandShadow(f, s * 0.3);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.6) * 0.04);
     const pale = sh("#ece6dc"), seg = sh("#cfc6b8"), leg = sh("#b8ac9a");
-    ctx.globalAlpha = 0.92;
     // the legs on top: it swims upside down, so its belly with the legs faces up
     ctx.strokeStyle = leg; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.fillStyle = leg;
     ctx.beginPath();
@@ -87,7 +86,6 @@
     ctx.strokeStyle = seg; ctx.lineWidth = 0.9; ctx.beginPath();
     for (const [a, b] of [[-1, 0], [1, 1.3], [-0.4, 2.1]]) { ctx.moveTo(48, a); ctx.quadraticCurveTo(60, a * 6 - 4, 72 + Math.sin(f.ph * 1.5 + b) * 3, a * 10 - 2); }
     ctx.stroke();
-    ctx.globalAlpha = 1;
     ctx.restore();
   }
   function scootRemipede(f, F, k) {
@@ -103,51 +101,52 @@
   // A pale, almost blind crab of the hot springs on the deep-sea floor, with long arms covered in fine hairs where
   // it grows bacteria to eat. It stays close to the vent, slowly waving its arms in the warm water; when the
   // diver comes close it crouches and folds its arms in.
+  const YETI_SHELL = "M 0 -11 C 3 -8 10 -9 14 -5 C 19 0 18 8 12 11 C 5 14 -5 14 -12 11 C -18 8 -19 0 -14 -5 C -10 -9 -3 -8 0 -11 Z";
   function drawYetiCrab(f) {
-    const s = f.s, tuck = f.tuck || 0, wave = Math.sin(f.ph * 1.2) * (1 - tuck);
+    const s = f.s, tuck = f.tuck || 0, awake = 1 - tuck;
+    floorShade(f, f.x, f.cy, s * 0.42);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const shell = sh("#d8c8a8"), top = sh("#ece2cc"), limb = sh("#b8a684"), hair = sh("#f2ecdc");
-    ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(0, 1, 30, 3, 0, 0, TAU); ctx.fill();
-    const lift = 14 - tuck * 6;
-    // walking legs: four on the side we see, bent at the knee
-    ctx.strokeStyle = limb; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const x0 = 8 - i * 6, step = Math.sin(f.ph * 3 + i * 1.6) * (f.walk ? 2 : 0);
-      ctx.moveTo(x0, -lift + 2); ctx.lineTo(x0 - 6 - i * 2 + step, -lift - 6 + i); ctx.lineTo(x0 - 10 - i * 3 + step, 0);
+    const up = 21 - tuck * 7 + Math.sin(f.ph * 0.9) * 0.6 * awake;
+    // seen from the front: three walking legs on either side, bent at the knee
+    ctx.strokeStyle = limb; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const go = f.walk ? Math.sin(f.ph * 3 + i * 2.1 + (side > 0 ? 0 : Math.PI)) : 0;
+      ctx.moveTo(side * (11 + i), -up + 5); ctx.lineTo(side * (22 + i * 5.5) + go * 1.5, -up - 3 + i * 5 - Math.max(0, go) * 2); ctx.lineTo(side * (20 + i * 9) + go * 2.5, -Math.max(0, go) * 3);
     }
     ctx.stroke();
-    // the body
-    ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(0, -lift, 18, 10, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = top; ctx.beginPath(); ctx.ellipse(-1, -lift - 3.5, 14, 5.5, 0, 0, TAU); ctx.fill();
-    // the two hairy arms
-    const arm = [];
-    for (const side of [0, 1]) {
-      const a = -0.35 - wave * 0.3 + side * 0.15 + tuck * 0.9;
-      const ex = 14 + Math.cos(a) * 22, ey = -lift - 2 + Math.sin(a) * 22;
-      const hx = ex + Math.cos(a + 0.7 + tuck * 0.6) * 18, hy = ey + Math.sin(a + 0.7 + tuck * 0.6) * 18;
-      arm.push([[14, -lift - 2], [ex, ey], [hx, hy]]);
-    }
-    ctx.strokeStyle = limb; ctx.lineWidth = 3.6; ctx.beginPath();
-    for (const [p0, p1, p2] of arm) { ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
-    ctx.stroke();
-    // the fine pale hairs along the arms, swaying a little
-    ctx.strokeStyle = hair; ctx.lineWidth = 0.8; ctx.beginPath();
-    for (const [p0, p1, p2] of arm) {
-      for (const [a0, a1] of [[p0, p1], [p1, p2]]) {
+    // the two long arms, each waving in its own time; scared, it folds them in front of its face
+    const arms = [-1, 1].map(side => {
+      const w = Math.sin(f.ph * 1.2 + (side > 0 ? 0 : 2.1)) * awake, a = 0.62 + w * 0.2 - tuck * 0.55, b = 1.15 + w * 0.42 + tuck * 1.55;
+      const p0 = [side * 12, -up - 3], p1 = [p0[0] + side * Math.cos(a) * 24, p0[1] - Math.sin(a) * 24], p2 = [p1[0] + side * Math.cos(b) * 24, p1[1] - Math.sin(b) * 24];
+      return { side, b, p0, p1, p2 };
+    });
+    const hairs = () => {
+      ctx.strokeStyle = hair; ctx.lineWidth = 1; ctx.beginPath();
+      for (const { side, p0, p1, p2 } of arms) for (const [a0, a1, from] of [[p0, p1, 0.35], [p1, p2, 0.02]]) {
         const dx = a1[0] - a0[0], dy = a1[1] - a0[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-        for (let t = 0.1; t < 1; t += 0.12) {
-          const x = a0[0] + dx * t, y = a0[1] + dy * t, sway = Math.sin(f.ph * 2 + t * 6) * 1.2;
-          ctx.moveTo(x, y); ctx.lineTo(x + nx * 5 + sway, y + ny * 5);
-          ctx.moveTo(x, y); ctx.lineTo(x - nx * 5 + sway, y - ny * 5);
+        for (let q = from; q < 0.98; q += 0.085) {
+          const x = a0[0] + dx * q, y = a0[1] + dy * q, sway = Math.sin(f.ph * 2 + q * 5 + side) * 1.3, l = 5.5 + Math.sin(q * 40) * 1.2;
+          ctx.moveTo(x + nx * l + sway, y + ny * l + 1.2); ctx.lineTo(x, y); ctx.lineTo(x - nx * l + sway, y - ny * l + 1.2);
         }
       }
-    }
-    ctx.stroke();
-    // small pincers at the ends
-    ctx.fillStyle = limb;
-    for (const [, , p2] of arm) { ctx.beginPath(); ctx.ellipse(p2[0], p2[1], 3.6, 2, 0.4, 0, TAU); ctx.fill(); }
-    // tiny pale eyes, nearly blind
-    ctx.fillStyle = sh("#f2ecdc"); ctx.beginPath(); ctx.arc(16, -lift - 5, 1.1, 0, TAU); ctx.fill();
+      ctx.stroke();
+    };
+    const drawArms = () => {
+      hairs();
+      ctx.strokeStyle = limb; ctx.lineWidth = 4.4; ctx.beginPath(); for (const { p0, p1, p2 } of arms) { ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); } ctx.stroke();
+      // the pincers: two fingers with a gap between them
+      for (const { side, b, p2 } of arms) { const gap = 0.16 + Math.max(0, Math.sin(f.ph * 1.7 + side)) * 0.16 * awake; ctx.save(); ctx.translate(p2[0], p2[1]); ctx.scale(side, 1); ctx.rotate(-b); ctx.fillStyle = limb; for (const e of [-1, 1]) { ctx.save(); ctx.rotate(e * gap); ctx.beginPath(); ctx.ellipse(5, e * 1.3, 6.5, 2.1, 0, 0, TAU); ctx.fill(); ctx.restore(); } ctx.restore(); }
+    };
+    if (tuck < 0.5) drawArms();
+    ctx.save(); ctx.translate(0, -up);
+    fillWith(P(YETI_SHELL), shell);
+    paintInside(P(YETI_SHELL), top, P("M -30 -20 L 30 -20 L 30 -3 C 14 3 -14 3 -30 -3 Z"));
+    // tiny pale eyes, nearly blind, and the mouth
+    ctx.fillStyle = hair; ctx.beginPath(); for (const x of [-4.5, 4.5]) { ctx.moveTo(x + 1.5, -4.5); ctx.arc(x, -4.5, 1.5, 0, TAU); } ctx.fill();
+    ctx.strokeStyle = limb; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-4, 5); ctx.quadraticCurveTo(0, 7, 4, 5); ctx.moveTo(-1.5, 6); ctx.lineTo(-2, 9.5); ctx.moveTo(1.5, 6); ctx.lineTo(2, 9.5); ctx.stroke();
+    ctx.restore();
+    if (tuck >= 0.5) drawArms();
     ctx.restore();
   }
   function moveYetiCrab(f, F, k) {
@@ -172,27 +171,30 @@
   // A small golden-brown sea slug with leafy flaps on its back that clings to the floating sargassum and looks just
   // like it. When the diver comes close it lets go, swims a little way down by bending its body to and fro, and
   // then makes its way back up to the weed.
-  const SLUG_BODY = "M 46 0 C 44 -6 30 -9 10 -9 C -12 -9 -34 -6 -48 1 C -34 5 -12 6 10 6 C 30 6 44 4 46 0 Z";
-  const SLUG_FLAP = "M 0 0 C -8 -12 2 -26 12 -22 C 13 -14 9 -5 0 0 Z";
+  // the flaps start broad on its back and have a ragged edge
+  const SLUG_BODY = "M 47 0 C 46 -6 40 -9 32 -9 C 24 -8.6 16 -9 8 -9 C -10 -9 -26 -7 -36 -3 C -40 -7 -45 -8 -50 -7 C -49 -3 -51 0 -54 3 C -46 5 -40 5 -34 4.4 C -18 6.4 -2 6.6 12 6.4 C 28 6.4 45 5 47 0 Z";
+  const SLUG_FLAP = "M -19 3 C -11 1 -12 -7 -11 -14 C -11 -18 -9 -20.6 -6.6 -21 C -6.6 -23 -6 -24.6 -5 -26 C -3 -25.4 -1.6 -25 0 -24.6 C 1 -26.6 2.4 -28 4 -28.6 C 5.6 -27 6.4 -25 6.8 -23 C 9 -23 11 -22 12.4 -20 C 11.8 -18.4 11 -17 10 -16 C 11.6 -14 12 -11.6 11.4 -9 C 10 -8.4 9.4 -7 9.6 -5 C 11 -1 15 2 21 3 Z";
+  const SLUG_VEINS = "M 0 2 C -2 -6 -3 -12 -6 -16 M 2 2 C 1 -8 2 -14 4 -21 M 5 2 C 5 -5 7 -9 9 -13";
+  const SLUG_SPECKS = spotPath([[28, -4, 1.2], [14, -6, 1.2], [0, -3, 1.2], [-14, -4.6, 1.2], [-28, -2, 1.2], [6, 0, 1.2], [-20, 1.4, 1.1], [37, -5, 1]]), SLUG_DOTS = spotPath([30, 19, 8, -3, -14, -25].map(x => [x, 3, 1.1]));
   function drawSargSlug(f) {
-    const s = f.s, drop = f.drop || 0, bend = Math.sin(f.ph * 5) * 0.45 * drop;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.4);
-    const body = sh("#a8903c"), dark = sh("#7a6a24"), light = sh("#c8b05a"), speck = sh("#f2ecd0"), blue = sh("#4ab8f0");
-    // two pairs of leafy flaps
-    for (const [x, rot, col] of [[18, -0.3, dark], [-12, -0.15, dark], [10, 0.25, light], [-20, 0.35, light]]) {
-      ctx.save(); ctx.translate(x, -6); ctx.rotate(rot + Math.sin(f.ph * 1.4 + x) * 0.08 + bend * 0.5); fillWith(P(SLUG_FLAP), col); ctx.restore();
-    }
-    ctx.save(); ctx.rotate(bend * 0.3); fillWith(P(SLUG_BODY), body); ctx.restore();
-    // two rhinophores on the head
-    ctx.fillStyle = dark;
-    for (const x of [36, 40]) { ctx.beginPath(); ctx.ellipse(x, -9, 2.2, 5, 0.3, 0, TAU); ctx.fill(); }
+    const s = f.s, drop = f.drop || 0, bend = Math.sin(f.ph * 5) * drop;
+    // letting go it swims by bending double, first one way and then the other
+    const lift = x => bend * 15 * ((x / 48) ** 2 - 0.34), curved = d => Math.abs(bend) > 0.01 ? bendP(d, lift) : P(d);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.12);
+    const body = sh("#a8903c"), dark = sh("#7a6a24"), light = sh("#c8b05a");
+    const flap = (x, rot, col, veins) => {
+      const on = d => Math.abs(bend) > 0.01 ? bendP(d, q => lift(x + q) - lift(x)) : P(d); // its foot follows the line of the back
+      ctx.save(); ctx.translate(x, -5 + lift(x)); ctx.transform(1, 0, -(rot + Math.sin(f.ph * 1.4 + x) * 0.1 + bend * 0.5), 1, 0, 0);
+      fillWith(on(SLUG_FLAP), col); if (veins) { ctx.strokeStyle = veins; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.stroke(on(SLUG_VEINS)); } ctx.restore();
+    };
+    flap(17, 0.42, dark); flap(-13, 0.36, dark);
+    // two feelers on the head, each in a frilly sheath
+    ctx.save(); ctx.translate(37, -6 + lift(37)); ctx.rotate(Math.sin(f.ph * 1.1) * 0.08);
+    fillWith(P("M 1 4 C 0 -4 1 -10 5 -14 L 7 -11 L 9.6 -12.4 C 10 -7 8 -1 6 4 Z"), dark); fillWith(P("M -6 4 C -7 -4 -6 -10 -2 -14 L 0 -11 L 2.6 -12.4 C 3 -7 1 -1 -1 4 Z"), light); ctx.restore();
+    fillWith(curved(SLUG_BODY), body);
+    flap(12, -0.06, body, light); flap(-22, -0.12, body, light);
     // white specks and a row of tiny blue dots along the side
-    ctx.fillStyle = speck; ctx.beginPath();
-    for (const [x, y] of [[28, -4], [14, -6], [0, -3], [-14, -5], [-28, -2], [6, 1], [-20, 2]]) { ctx.moveTo(x + 1.2, y); ctx.arc(x, y, 1.2, 0, TAU); }
-    ctx.fill();
-    ctx.fillStyle = blue; ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const x = 30 - i * 11; ctx.moveTo(x + 1, 2); ctx.arc(x, 2, 1, 0, TAU); }
-    ctx.fill();
+    fillWith(curved(SLUG_SPECKS), sh("#f2ecd0")); fillWith(curved(SLUG_DOTS), sh("#4ab8f0"));
     ctx.restore();
   }
   function moveSargSlug(f, F, k) {
@@ -232,11 +234,11 @@
     fillWith(P(WED_BODY), body);
     ctx.save(); ctx.clip(P(WED_BODY));
     ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-4, -12, 46, 6, -0.04, 0, TAU); ctx.fill();
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 11, 44, 6, 0.04, 0, TAU); ctx.fill();
     // the silvery blotches on its flanks
     ctx.fillStyle = spot; ctx.beginPath();
-    for (const [x, y, rx, ry] of [[20, 2, 4, 2.4], [8, -4, 5, 2.6], [-6, 3, 4.6, 2.4], [-18, -3, 5, 2.4], [-30, 2, 4, 2], [2, 7, 3.4, 1.8], [-38, -1, 3, 1.6], [28, -4, 3, 1.8]]) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU); }
+    for (const [x, y, rx, ry] of [[20, 2, 4, 2.4], [8, -4, 5, 2.6], [-6, 3, 4.6, 2.4], [-18, -3, 5, 2.4], [-30, 2, 4, 2], [-38, -1, 3, 1.6], [28, -4, 3, 1.8]]) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU); }
     ctx.fill();
+    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 11, 44, 6, 0.04, 0, TAU); ctx.fill();
     ctx.restore();
     // a short muzzle that seems to smile, whiskers, and a calm dark eye
     ctx.strokeStyle = dark; ctx.lineWidth = 1.1; ctx.lineCap = "round";
