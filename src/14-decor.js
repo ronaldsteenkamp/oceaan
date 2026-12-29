@@ -9,6 +9,8 @@
   //   front(d)      what lies in front on the sand (drawn once, in the layer "lip"); it stays under the line where the
   //                 floor animals walk, so it never covers an animal or a find
   //   live(d, k)    what moves, every frame, behind the finds
+  //   sand(d)       the floor itself, instead of the sand (front then draws its front edge over the foot of the finds)
+  //   top(d, k)     what hangs in front of everything, every frame; only at the edges, clear of the finds
   //   lights(d, k)  what gives light, drawn after the night falls ("lighter")
   //   thumb(w)      the plants in the logbook picture of the water
   //
@@ -19,6 +21,8 @@
   //   also          { find: [[x, y], ...] }: scenery that looks like a find counts as that find in the lamp, if this
   //                 ocean has it (a coral on the reef wall is coral too)
   //   bubbles       x-positions where bubbles rise
+  //   dip(x)        how far the floor falls away at x (0 where a find lies)
+  //   crabY(x)      where the crabs walk, if that is not the floor
   const FLORA = {};
   const DECOR_BIG = new Set(["wreck", "plane", "whalefall", "city", "ruins", "statue", "arch", "volcano", "vent", "car", "phonebox", "bell", "mine"]);
 
@@ -26,8 +30,8 @@
     const F = FLORA[water.name];
     s.decor = null;
     if (!F) return;
-    s.kelpBack = []; s.kelpFront = [];
     s.decor = sub("decor", () => F.build(s));
+    s.kelpBack = []; s.kelpFront = [];
     s.hidden = sub("hidden", () => hideSeahorses(s));
   }
   // Three seahorses, each on its own spot, and never behind a find. Is there too little room (a wreck across a whole
@@ -47,9 +51,10 @@
   }
   const moreX = s => range(Math.max(24 * u, s.floorL + 14 * u), Math.min(W - 24 * u, s.floorR - 14 * u));
   function hardToSee(s, [x, y]) {
-    if (x < 14 * u || x > W - 14 * u || y < 24 * u || y > H - 60 * u) return true; // off the screen, or under the buttons
+    if (x < 14 * u || x > W - 14 * u || y < Math.max(24 * u, 52) || y > H - 60 * u) return true; // off the screen, or under the buttons
     return s.ground.some(g => Math.abs(g.x - x) < g.w * 0.5 + 8 * u && y > sandY(g.x) - (DECOR_BIG.has(g.kind) ? Math.max(g.w * 0.62, (g.s || 0) * 2.3) : Math.max(g.w * 0.6, (g.s || 0) * 1.3)));
   }
+  const decorHas = what => !!(scene.decor && FLORA[water.name] && FLORA[water.name][what]);
   const decorDo = (what, k) => { const F = scene.decor && FLORA[water.name]; if (F && F[what]) F[what](scene.decor, k); };
 
   // ---- shared tools ---------------------------------------------------------

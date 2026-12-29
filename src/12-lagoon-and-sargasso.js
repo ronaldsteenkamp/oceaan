@@ -613,7 +613,7 @@
         if (claim(20)) {
           const dir = Math.random() < 0.5 ? 1 : -1, n = 18 + Math.floor(Math.random() * 12);
           C.logged = false;
-          momentShiny("crabmarch", C, 30 * u, () => { const c = C.list[0]; return c ? [c.x, sandY(c.x) - c.s * 0.4] : [-999, -999]; }, () => C.list.length > 0);
+          momentShiny("crabmarch", C, 30 * u, () => { const c = C.list[0]; return c ? [c.x, crabY(c.x) - c.s * 0.4] : [-999, -999]; }, () => C.list.length > 0);
           for (let i = 0; i < n; i++) C.queue.push({ dir, s: (8 + Math.random() * 4) * u, speed: 1.1 + Math.random() * 0.5, pause: 0, leg: Math.random() * TAU, color: "#d8302a", leaving: dir });
         }
       }
@@ -624,7 +624,7 @@
         const c = C.queue.shift(); c.x = c.dir > 0 ? -30 : W + 30; C.list.push(c); C.next = 0.25 + Math.random() * 0.35;
         c.shinyBase = hexHue(c.color);
         if (C.shiny) c.shiny = "crabmarch";
-        else maybeShiny("crab", c, c.s * 0.8, () => [c.x, sandY(c.x) + 5 * u - c.s * 0.45], () => scene.march.list.includes(c));
+        else maybeShiny("crab", c, c.s * 0.8, () => [c.x, crabY(c.x) + 5 * u - c.s * 0.45], () => scene.march.list.includes(c));
       }
     }
 
@@ -679,7 +679,7 @@
     for (let i = C.list.length - 1; i >= 0; i--) {
       const c = C.list[i];
       if (c.dir > 0 ? c.x > W + 28 : c.x < -28) { if (c.shiny) { c.dir *= -1; c.leaving = c.dir; } else { C.list.splice(i, 1); continue; } }
-      if (!C.logged && spot("crabmarch", c.x, sandY(c.x), c.s)) { C.logged = true; seen("crabmarch", [c.x, sandY(c.x)]); sight("crab", [c.x, sandY(c.x)]); }
+      if (!C.logged && spot("crabmarch", c.x, crabY(c.x), c.s)) { C.logged = true; seen("crabmarch", [c.x, crabY(c.x)]); sight("crab", [c.x, crabY(c.x)]); }
       shinyDraw(c, () => drawCrab(c, k));
     }
     S.bubbleRings = S.bubbleRings.filter(r => {

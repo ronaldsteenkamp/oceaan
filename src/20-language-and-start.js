@@ -276,7 +276,7 @@
     const keep = { W, H, u, rng, scene, water, seed }, bad = new Map();
     const say = (what, sd) => { const k = `${water.name} (${W}×${H}): ${what}`; if (!bad.has(k)) bad.set(k, sd); };
     try {
-      for (const F of Object.values(FLORA)) for (const f of ["build", "more", "far", "back", "live", "thumb"]) if (typeof F[f] !== "function") errors.push(`decor: ${f} ontbreekt in FLORA`);
+      for (const F of Object.values(FLORA)) for (const f of ["build", "more", "far", "live", "thumb"]) if (typeof F[f] !== "function") errors.push(`decor: ${f} ontbreekt in FLORA`);
       for (let sd = 1; sd <= 90; sd++) for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
         W = w; H = h; u = uFor(W, H); seed = sd; rng = mulberry32(sd); buildScene();
         const d = scene.decor;
@@ -288,8 +288,11 @@
           else if (hardToSee(scene, [x, y])) say("verstopt zeepaardje achter een vondst", sd);
           if (at.some(([x2, y2], j) => j < i && Math.hypot(x - x2, y - y2) < 12 * u)) say("twee zeepaardjes op dezelfde plek", sd);
         });
-        for (const o of [...(d.mounds || []), ...(d.rocks || []), ...(d.pens || []), ...(d.fans || [])]) if ((scene.floorL > 0 && o.x < scene.floorL) || (scene.floorR < W && o.x > scene.floorR)) say("decor hangt boven de afgrond", sd);
-        for (const o of d.front || []) if (o.y - o.size < sandY(o.x) + 8 * u) say("decor op de voorgrond komt boven de bodem uit", sd);
+        for (const o of [...(d.mounds || []), ...(d.rocks || []), ...(d.pens || []), ...(d.fans || []), ...(d.tufts || []), ...(d.kelp || []), ...(d.mites || []), ...(d.posts || []), ...(d.pegs || []), ...(d.beds || [])]) if ((scene.floorL > 0 && o.x < scene.floorL) || (scene.floorR < W && o.x > scene.floorR)) say("decor hangt boven de afgrond", sd);
+        // in the Sargasso Sea every find on the floor, the treasure and the octopus stand on a mountain top
+        if (d.dip) for (const o of [...scene.ground.filter(g => g.w > 0 && !W12_FLOAT.has(g.kind) && !W13_FLOAT.has(g.kind)), scene.treasure, scene.octopus]) if (o && d.dip(o.x) > 0) say(`${o.kind || "schat of octopus"} zweeft naast de rots`, sd);
+        if (d.dip) for (const c of scene.crabs) if (!(crabY(c.x) > 0 && crabY(c.x) < H * 0.4)) say("krab zit niet in het wier", sd);
+        for (const o of Array.isArray(d.front) ? d.front : []) if (o.y - o.size < sandY(o.x) + 8 * u) say("decor op de voorgrond komt boven de bodem uit", sd);
       }
     } catch (e) { errors.push(`decor: oceaan ${seed}: ${e.message}`); }
     finally { ({ W, H, u, rng, scene, water, seed } = keep); }

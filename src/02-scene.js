@@ -142,6 +142,7 @@
   function sandY(x) {
     const s = scene.sand;
     let y = H * (1 - s.frac) + Math.sin(x * 0.006 + s.o1) * 8 * u + Math.sin(x * 0.017 + s.o2) * 3 * u;
+    if (scene.decor && scene.decor.dip) y += scene.decor.dip(x); // between the mountain tops of the Sargasso Sea
     const c = scene.canyon;
     if (c) {
       const d = (x - c.x0) * c.side;
@@ -149,6 +150,9 @@
     }
     return y;
   }
+
+  // Where crabs walk: over the floor, or (in the Sargasso Sea) through the floating weed.
+  const crabY = x => scene.decor && scene.decor.crabY ? scene.decor.crabY(x) : sandY(x);
 
   // ---- scene -------------------------------------------------------------
   function buildCoral(w) {

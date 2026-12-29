@@ -13,8 +13,8 @@
       ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (name === "far") decorDo("far");
-      else if (name === "back") { decorDo("back"); drawSand(); for (const g of S.ground) if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0); }
-      else { drawSandLip(); decorDo("front"); }
+      else if (name === "back") { decorDo("back"); if (decorHas("sand")) decorDo("sand"); else drawSand(); for (const g of S.ground) if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0); }
+      else { if (!decorHas("sand")) drawSandLip(); decorDo("front"); }
       ctx = saved;
       // only the part with something on it is copied each frame: from the top of its content down (the rest is empty)
       c.top = name === "far" ? 0 : layerTop(c);
@@ -233,6 +233,7 @@
     drawRings(k);
     drawCoralSpawn(k);
     drawKelp(S.kelpFront, 1);
+    decorDo("top", k);
     updateAndDrawBubbles(k);
     drawStreaks(k);
     drawWave2Top(k);
@@ -254,7 +255,7 @@
     // while colours and contrast stay, so what gives light (the lamp, jellies, glowing specks) stands out clearly.
     // Murky or crowded water never goes as dark, so there is always something to see.
     const darkRaw = night * (water.noSun ? 0.3 : water.glow ? 0.55 : 1) + stormLevel() * 0.3;
-    const dark = Math.min(water.denseKelp || S.season === "herfst" ? 0.72 : 1, darkRaw);
+    const dark = Math.min(water.denseKelp || water.mangrove || S.season === "herfst" ? 0.72 : 1, darkRaw);
     if (dark > 0.01) {
       ctx.globalCompositeOperation = "multiply";
       ctx.fillStyle = `rgb(${NIGHT_BLUE.map(c => Math.round(255 + (c - 255) * dark)).join(",")})`;

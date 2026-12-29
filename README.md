@@ -38,7 +38,8 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `11-mangrove-and-cave.js` | mangrove, grot en de tweede ronde dieren, bezoekers en momenten |
 | `12-lagoon-and-sargasso.js` | lagune, Sargassozee, de derde ronde, noorderlicht en de sonar |
 | `13-fauna-system.js` | het systeem dat dieren laat zwemmen, kruipen en drijven (`FAUNA`, `FAUNA_VIS`) en de vierde ronde |
-| `14-decor.js` | het landschap per water (`FLORA`): verte, begroeiing, licht en de plek van de verstopte zeepaardjes. Nu het koraalrif en de diepzee; de andere wateren hebben nog de bladplant uit `03` |
+| `14-decor.js` | het landschap per water (`FLORA`): verte, begroeiing, licht en de plek van de verstopte zeepaardjes. Met het koraalrif en de diepzee |
+| `14-decor2-waters.js` | het landschap van de andere acht wateren, met gedeelde hulpjes voor gras en riemwier (`rollTuft`), keien (`rollBoulder`), drijvend wier (`rollWeed`) en de verte (`farHills`) |
 | `14-wave6.js` | de zesde ronde: dertig dieren, de klimmende ijsbeer, zes momenten en twee legendes |
 | `14-wave7-wadden.js` | de zevende ronde: de Waddenzee met wadpier, kokkel, garnalen en eidereend |
 | `14-wave8.js` | de achtste ronde: zandspieringen, kompaskwal, jonge onechte karetschildpad, blinde grotvis, driepootvis en poolkabeljauw |
@@ -86,13 +87,15 @@ Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01
 
 ## Een water een eigen landschap geven
 
-Zet in `src/14-decor.js` een regel in `FLORA` met de naam van het water; de bovenkant van dat bestand legt elk onderdeel uit. Een water zonder regel houdt de oude bladplant.
+Zet in `src/14-decor.js` of `src/14-decor2-waters.js` een regel in `FLORA` met de naam van het water; de bovenkant van `14-decor.js` legt elk onderdeel uit. Een water zonder regel houdt de oude bladplant.
 
 - Alle dobbelstenen van het landschap komen uit de zijstroom `sub("decor", ...)`. Gedeelde oceanen houden dus hun dieren en vondsten.
 - Teken wat stilstaat in `far`, `back` of `front`: dat gebeurt één keer, in een laag. Alleen `live` en `lights` kosten elke frame tijd.
 - Het landschap staat achter de vondsten en blijft laag achter de grote (`spreadSpots`). `front` blijft onder de lijn waar de dieren lopen.
 - Geef minstens drie `perches` op voor de verstopte zeepaardjes. Is er te weinig vrije ruimte, dan laat `more` er iets bij groeien.
 - Lijkt decor op een vondst (koraal op de rifwand), zet het dan in `also`. In de lamp telt het dan als die vondst.
+- `top` tekent vóór de dieren (kelp aan de schermranden); houd het vrij van vondsten. Een water zonder gewone zandbodem geeft zelf `sand`, `dip(x)` (hoeveel de bodem daar wegzakt) en `crabY(x)` (waar krabben lopen) op, zoals de Sargassozee.
+- Twee functies met dezelfde naam in `src/`: de build stopt en noemt de naam.
 - Een water met `noSun: true` (`01-basis.js`) krijgt geen zonnestralen en wordt 's nachts maar weinig donkerder.
 
 ## Credits

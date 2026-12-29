@@ -306,7 +306,7 @@
 
   // ---- bottom dwellers ---------------------------------------------------
   function drawCrab(c, k) {
-    const flee = near(c.x, sandY(c.x), 110 * u);
+    const flee = near(c.x, crabY(c.x), 110 * u);
     if (flee && !c.leaving) { c.dir = Math.sign(c.x - diver.x) || 1; c.pause = 0; }
     if (c.pause > 0 && !c.leaving) c.pause -= k / 60;
     else {
@@ -320,8 +320,8 @@
       if (c.x < scene.floorL + 20) c.dir = 1;
       if (c.x > scene.floorR - 20) c.dir = -1;
     }
-    if (flee > 0.3 && Math.random() < 0.3 * k) puff(c.x, sandY(c.x) + 5 * u, 1);
-    const s = c.s, x = c.x, y = sandY(x) + 5 * u;
+    if (flee > 0.3 && !(scene.decor && scene.decor.crabY) && Math.random() < 0.3 * k) puff(c.x, sandY(c.x) + 5 * u, 1);
+    const s = c.s, x = c.x, y = crabY(x) + 5 * u;
     const col = sh(c.color), dark = sh("#5a2418");
     ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.2, s * 0.09);
     for (const side of [-1, 1]) {
@@ -429,9 +429,13 @@
         coins.push({ x: o.x + o.dir * o.s, y: sandY(o.x) - o.s * 0.5, vx: 0, vy: 0, r: o.s * 0.12, rot: 0, spin: 0.1, life: 6 });
       }
     }
-    if (o.x < scene.floorL + s) o.dir = 1;
-    if (o.x > scene.floorR - s) o.dir = -1;
-    o.x = Math.max(scene.floorL + s * 0.5, Math.min(scene.floorR - s * 0.5, o.x));
+    // on a mountain top in the Sargasso Sea it stays on its own rock
+    const top = scene.decor && scene.decor.tops && scene.decor.tops.find(q => o.x >= q[0] - s && o.x <= q[1] + s);
+    const lo = Math.max(scene.floorL, top ? top[0] : 0), hi = Math.min(scene.floorR, top ? top[1] : W);
+    if (o.x < lo + s) o.dir = 1;
+    if (o.x > hi - s) o.dir = -1;
+    if (o.goal != null && (o.goal < lo || o.goal > hi)) o.goal = null;
+    o.x = Math.max(lo + s * 0.5, Math.min(hi - s * 0.5, o.x));
     if (o.dash > 0.4 && Math.random() < 0.5 * k) puff(o.x, sandY(o.x) + 5 * u, 1);
 
     const light = 42 + o.scare * 30;

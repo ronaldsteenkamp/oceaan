@@ -65,6 +65,7 @@
         ctx.closePath(); ctx.fill();
       }
     }
+    if (w.sargasso) return; // a sea without a floor to see
     ctx.fillStyle = w.sand[0];
     ctx.beginPath(); ctx.moveTo(0, TH); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 74 + Math.sin(x * 0.05) * 2); ctx.lineTo(TW, TH); ctx.fill();
   }

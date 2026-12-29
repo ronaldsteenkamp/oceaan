@@ -25,7 +25,7 @@
       addMany(sp.lantern ? "lantern" : "fish", sp.fish, rolls, f => { if (!sp.lantern) f.shinyBase = hexHue(sp.main); }, sp.size * u, f => () => [f.x, f.y], f => () => sp.fish.includes(f));
     }
     addMany("jelly", s.jellies, 8, j => { const [r, g, b] = j.col.split(",").map(Number); j.shinyBase = rgbHue(r, g, b); }, 20 * u, j => () => [j.x, j.y - j.r * 0.3]);
-    for (const c of s.crabs) add("crab", tag(c, hexHue(c.color)), c.s * 0.8, () => [c.x, floorY(c.x) - c.s * 0.45]);
+    for (const c of s.crabs) add("crab", tag(c, hexHue(c.color)), c.s * 0.8, () => [c.x, crabY(c.x) + 5 * u - c.s * 0.45]);
     for (const f of s.starfish) add("starfish", tag(f, hexHue(f.color)), f.s * 0.8, () => [f.x, sandY(f.x) + 3 * u - f.s * 0.55]);
     for (const o of s.urchins) add("urchin", o, o.s, () => [o.x, floorY(o.x) - o.s * 0.4]);
     if (s.octopus) { const o = s.octopus; add("octopus", o, o.s * 0.8, () => [o.x, floorY(o.x) - o.s * 0.9]); }
@@ -252,7 +252,7 @@
     c.color = ["#d9543b", "#e07a3a", "#b84a5a", "#c9603c"][Math.floor(Math.random() * 4)];
     c.s = (12 + Math.random() * 8) * u;
     c.shinyBase = hexHue(c.color);
-    maybeShiny("crab", c, c.s * 0.8, () => [c.x, sandY(c.x) + 5 * u - c.s * 0.45]);
+    maybeShiny("crab", c, c.s * 0.8, () => [c.x, crabY(c.x) + 5 * u - c.s * 0.45]);
   }
 
   function renewJelly(j) {

@@ -62,7 +62,7 @@
   function lifePoints(S) {
     const fy = x => sandY(x) + 2 * u, one = o => o ? [o] : null;
     return Object.assign({
-      crab: () => S.crabs.map(c => [c.x, fy(c.x) - c.s * 0.4]), starfish: () => S.starfish.map(f => [f.x, fy(f.x)]),
+      crab: () => S.crabs.map(c => [c.x, crabY(c.x) + 2 * u - c.s * 0.4]), starfish: () => S.starfish.map(f => [f.x, fy(f.x)]),
       urchin: () => S.urchins.map(o => [o.x, fy(o.x)]), octopus: () => S.octopus && [S.octopus.x, fy(S.octopus.x) - 20 * u],
       ray: () => S.ray && [S.ray.x, fy(S.ray.x) - S.ray.lift], eels: () => S.ground.filter(g => g.kind === "eels").map(g => [g.x, fy(g.x) - 30 * u]),
       seahorse: () => S.seahorses.map(h => [h.x, fy(h.x) - h.lift]), puffer: () => S.puffer && [S.puffer.x, S.puffer.y],
