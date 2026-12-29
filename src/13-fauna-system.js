@@ -584,15 +584,33 @@
   // A whitetip reef shark: slim and grey with a blunt snout, ordinary fins, and bright white tips on the first dorsal fin and the tail.
   function drawWhitetip(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.save(); ctx.scale(1, 0.85); sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), { upper: 0.22, tip: "#f4f4f4" }); ctx.restore();
+    ctx.save(); ctx.scale(1, 0.7); sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), { upper: 0.22, tip: "#f4f4f4" }); ctx.restore();
     ctx.restore();
   }
+  // The great white is a barrel of muscle: a heavy cone of a snout, a deep chest, a big upright fin, long pointed flippers,
+  // and a crescent tail with two lobes that are almost equal. The dark back meets the white belly in a ragged line.
+  const GW_BODY = "M 50 0 C 45 -5 38 -9.5 27 -12.5 C 12 -15.5 -8 -12.5 -24 -6 C -30 -3.6 -34 -2.4 -38 -2 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 50 0 Z";
+  const GW_BELLY = "M 49 2 C 43 3 40 2 35 4 L 31 2.5 L 26 5 L 20 3 L 12 5.5 L 4 3.5 L -6 5 L -14 3 L -24 3.4 L -38 1 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 49 2 Z";
+  const GW_TAIL = "M 3 -2 C -3 -5 -9 -13 -15 -22 C -13 -13 -9 -5 -8 0 C -9 5 -11 11 -14 18 C -8 12 -3 5 3 2 Z";
+  const GW_FIN = "M 14 -13 C 9 -20 4 -27 -4 -31 C -3 -24 -3 -18 -5 -11 Z";
+  const GW_PEC = "M 0 0 C -4 8 -13 18 -24 23 C -20 14 -15 6 -11 -1 Z";
   function drawGreatWhite(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
-    ctx.save(); ctx.scale(1, 1.25); sharkForm(L, sh("#5e6870"), sh("#f2f2ee"), { upper: 0.2, jagged: true }); ctx.restore();
-    // a row of teeth in the slightly open mouth
-    ctx.fillStyle = "#3a1a1a"; ctx.beginPath(); ctx.moveTo(L * 0.44, L * 0.025); ctx.quadraticCurveTo(L * 0.38, L * 0.06, L * 0.3, L * 0.04); ctx.lineTo(L * 0.42, L * 0.02); ctx.fill();
-    ctx.fillStyle = "#f8f8f0"; for (let i = 0; i < 5; i++) { const tx = L * (0.42 - i * 0.022); ctx.beginPath(); ctx.moveTo(tx, L * 0.026); ctx.lineTo(tx - L * 0.006, L * 0.04); ctx.lineTo(tx - L * 0.012, L * 0.027); ctx.fill(); }
+    const back = sh("#5e6870"), belly = sh("#f2f2ee");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.015);
+    ctx.fillStyle = back;
+    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(ph * 2) * 0.12); ctx.fill(P(GW_TAIL)); ctx.restore();
+    ctx.fill(P(GW_FIN));
+    ctx.beginPath(); ctx.moveTo(-22, -6.5); ctx.lineTo(-27, -9.5); ctx.lineTo(-27.5, -4.6); ctx.moveTo(-20, 6); ctx.lineTo(-26, 10); ctx.lineTo(-27, 4.6); ctx.fill();
+    ctx.fill(P(GW_BODY));
+    ctx.fillStyle = belly; ctx.fill(P(GW_BELLY));
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.ellipse(12, -10, 20, 2.4, 0.03, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.7; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const gx = 26 - i * 2.4; ctx.moveTo(gx + 0.6, -5.5); ctx.quadraticCurveTo(gx - 1, -1, gx, 4); } ctx.stroke();
+    // the slightly open mouth, with a row of teeth
+    ctx.fillStyle = sc("#3a1a1a"); ctx.beginPath(); ctx.moveTo(45, 4); ctx.quadraticCurveTo(39, 5, 32, 7.6); ctx.quadraticCurveTo(38, 8.2, 44, 5.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f8f8f0"; ctx.beginPath(); for (let i = 0; i < 6; i++) { const tx = 43.6 - i * 1.8, ty = 4.4 + i * 0.46; ctx.moveTo(tx, ty); ctx.lineTo(tx - 0.7, ty + 1.6); ctx.lineTo(tx - 1.5, ty + 0.3); } ctx.fill();
+    ctx.save(); ctx.translate(20, 6.5); ctx.rotate(Math.sin(ph * 1.3) * 0.05); ctx.fillStyle = back; ctx.fill(P(GW_PEC)); ctx.restore();
+    eye(38, -2.6, 1.3, "#0b0f12");
     ctx.restore();
   }
   // A blue marlin: a strong body with a tall front dorsal fin that runs low towards the tail,
@@ -743,15 +761,21 @@
   const PILOT_FIN = "M 18 -13 C 14 -22 4 -26 -6 -24 C -2 -20 0 -15 -2 -10 Z";
   const PILOT_FLIP = "M 0 0 C -2 6 -8 12 -16 14 C -10 8 -5 3 -2 -1 Z";
   const WHALE_FLUKE = "M 2 0 C -4 -4 -10 -8 -16 -11 C -13 -5 -13 5 -16 11 C -10 8 -4 4 2 0 Z";
+  // Dark animals in dark water: the light from above catches their back, so they stand out against the blue.
+  function backLight(body, col, shape) { ctx.save(); ctx.clip(P(body)); ctx.fillStyle = col; ctx.fill(P(shape)); ctx.restore(); }
   function drawPilot(x, y, dir, L, ph) {
-    const black = sh("#3a4248");
+    const black = sh("#3a4248"), lit = sh("#7d8f9c"), pale = sh("#c4ced4");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(PILOT_FIN), black);
+    fillWith(P(PILOT_FIN), lit);
     fillWith(P(PILOT_BODY), black);
     // a pale grey saddle behind the fin and a pale anchor mark on the throat
-    ctx.fillStyle = "rgba(200,205,210,0.22)"; ctx.beginPath(); ctx.ellipse(-12, -8, 10, 3, -0.1, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(28, 8, 8, 2, 0, 0, TAU); ctx.fill();
+    backLight(PILOT_BODY, lit, "M 48 -20 L 47 -6 C 42 -11 30 -11.4 18 -10.4 C 4 -9 -20 -5.6 -46 1 L -50 -20 Z");
+    ctx.save(); ctx.clip(P(PILOT_BODY)); ctx.fillStyle = pale;
+    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.quadraticCurveTo(-16, -2, -27, -4); ctx.quadraticCurveTo(-20, -7, -17, -12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(40, 7.4); ctx.quadraticCurveTo(28, 5, 20, 8); ctx.quadraticCurveTo(4, 7, -10, 12); ctx.lineTo(40, 12); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(31, -6, 3.4, 0.9, -0.5, 0, TAU); ctx.fill();
+    ctx.restore();
     ctx.save(); ctx.translate(26, 6); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(PILOT_FLIP), black); ctx.restore();
     eye(36, -3, 1.2, "#050505");
     ctx.restore();
@@ -760,12 +784,14 @@
   const FALSE_FIN = "M 4 -10 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -14 -14 -9 Z";
   const FALSE_FLIP = "M 0 0 C -1 3 -2 5 -5 6 C -8 9 -12 12 -16 13 C -11 8 -6 4 -2 -1 Z";
   function drawFalseOne(x, y, dir, L, ph) {
-    const black = sh("#33383e");
+    const black = sh("#33383e"), lit = sh("#74838f"), pale = sh("#aab6be");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(FALSE_FIN), black);
+    fillWith(P(FALSE_FIN), lit);
     fillWith(P(FALSE_BODY), black);
-    ctx.fillStyle = "rgba(200,205,210,0.18)"; ctx.beginPath(); ctx.ellipse(30, 6, 9, 1.8, 0, 0, TAU); ctx.fill();
+    backLight(FALSE_BODY, lit, "M 54 -14 L 51 -3 C 44 -7 32 -7.6 18 -7.4 C 0 -7 -24 -4 -48 1 L -52 -16 Z");
+    ctx.save(); ctx.clip(P(FALSE_BODY)); ctx.fillStyle = pale; ctx.beginPath(); ctx.moveTo(44, 4.6); ctx.quadraticCurveTo(30, 3.4, 14, 6); ctx.lineTo(4, 10); ctx.lineTo(44, 10); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(49, 1.2); ctx.quadraticCurveTo(44, 2.6, 39, 1.4); ctx.stroke();
     ctx.save(); ctx.translate(28, 5); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(FALSE_FLIP), black); ctx.restore();
     eye(40, -2, 1.1, "#050505");
     ctx.restore();

@@ -580,7 +580,7 @@
   function drawHammerhead(v) {
     const L = v.size, skin = sh("#7a8a94"), belly = sh("#d8dde0"), dark = sh("#4a5862");
     ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1); ctx.rotate(Math.sin(v.ph) * 0.02);
-    sharkForm(L, skin, belly, { upper: 0.24 });
+    sharkForm(L, skin, belly, { upper: 0.24, fin: 0.01 }); // its own dorsal fin follows
     // the tall, sickle-shaped first dorsal fin of a great hammerhead
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.moveTo(L * 0.12, -L * 0.075); ctx.quadraticCurveTo(L * 0.06, -L * 0.3, -L * 0.06, -L * 0.33); ctx.quadraticCurveTo(-L * 0.01, -L * 0.2, -L * 0.06, -L * 0.07); ctx.fill();

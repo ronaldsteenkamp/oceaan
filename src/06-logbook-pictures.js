@@ -103,15 +103,11 @@
       drawSand();
     },
     eels: () => drawGardenEels({ x: 60, e: 1, eels: [{ dx: -24, h: 34, ph: 0 }, { dx: -6, h: 44, ph: 1 }, { dx: 12, h: 36, ph: 2 }, { dx: 28, h: 26, ph: 3 }] }),
-    fish: () => drawFishShape(60, 42, 0.1, 26, "#f2b134", "#8a5810", 0.5, false),
-    lantern: () => {
-      drawFishShape(60, 42, 0, 26, "#1c2633", "#0b1119", 0.5, false);
-      ctx.fillStyle = "rgba(140,230,255,0.95)";
-      for (const o of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.arc(60 + 26 * o, 47, 2.2, 0, TAU); ctx.fill(); }
-    },
-    jelly: () => { scene.jellies = [{ x: 60, y: 30, r: 20, ph: 1.2, sp: 0, drift: 0, col: "255,196,224", tl: 2 }]; updateAndDrawJellies(0); },
+    fish: () => drawFishShape(62, 42, 0.05, 28, "#f2b134", "#8a5810", 0.5, false, FISH_FORMS.rif),
+    lantern: () => drawFishShape(62, 42, 0, 30, "#1c2633", "#0b1119", 0.5, false, FISH_FORMS.diepzee),
+    jelly: () => { scene.jellies = [{ x: 60, y: 30, r: 20, ph: 1.2, sp: 0, drift: 0, col: "255,196,224", tl: 2, climate: "cold" }]; updateAndDrawJellies(0); },
     crab: () => drawCrab({ x: 60, dir: 1, s: 26, speed: 0, pause: 9, leg: 0, color: "#d9543b" }, 0),
-    starfish: () => drawStarfish({ x: 60, s: 22, rot: 0.25, color: "#e8743b" }),
+    starfish: () => drawStarfish({ x: 60, s: 18, rot: 0.25, color: "#e8743b" }),
     urchin: () => drawUrchin({ x: 60, s: 15, color: "#6a3a78" }),
     octopus: () => drawOctopus({ x: 60, dir: 1, s: 30, hue: 18, cool: 1e9, dash: 0, scare: 0 }, 0),
     ray: () => drawRay({ x: 66, dir: 1, s: 58, speed: 0, ph: 0, lift: 26 }, 0),

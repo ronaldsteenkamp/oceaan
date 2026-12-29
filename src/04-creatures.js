@@ -11,14 +11,15 @@
   const FISH_PEC = "M 34 8 C 22 14 12 22 10 30 C 22 28 32 20 38 10 Z";
   // the three white bands of a clownfish: behind the eye, round the middle (bulging forward) and on the tail stalk
   const CLOWN_BANDS = "M 34 -60 L 54 -60 L 54 60 L 34 60 Z M -24 -60 L -2 -60 C -10 -20 -10 20 -2 60 L -24 60 C -32 20 -32 -20 -24 -60 Z M -76 -60 L -64 -60 L -64 60 L -76 60 Z";
-  function drawFishShape(x, y, ang, L, main, dark, ph, stripes) {
+  function drawFishShape(x, y, ang, L, main, dark, ph, stripes, form, squash) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
     if (Math.cos(ang) < 0) ctx.scale(1, -1);
     const k = L / 100, big = L > 9;
     main = sc(main); dark = sc(dark);
-    ctx.scale(k, k * (stripes ? 1.2 : 1));
+    ctx.scale(k * (squash || 1), k * (stripes ? 1.2 : 1));
+    if (form) { drawFishForm(form, k, big, main, dark, ph); ctx.restore(); return; } // a school in the build of its water (04-creature-forms.js)
     // a clownfish has orange fins with a thin black edge; other fish have dark fins
     ctx.fillStyle = stripes ? main : dark; ctx.strokeStyle = dark; ctx.lineWidth = 5;
     ctx.save(); ctx.translate(-80, 0); ctx.rotate(Math.sin(ph) * 0.4); ctx.fill(P(FISH_TAIL)); if (stripes) ctx.stroke(P(FISH_TAIL)); ctx.restore();
@@ -160,7 +161,10 @@
         const calm = 1 - 0.5 * rest * (1 - Math.min(1, scare * 3)), max = sp.speed * u * (1 + scare * 1.8) * calm, min = sp.speed * u * 0.45 * calm;
         const clamp = Math.min(max, Math.max(min, spd)) / spd;
         f.vx *= clamp; f.vy *= clamp;
-        f.vy *= 0.985;
+        // it holds its height: a school goes up and down at a slant, unless something frightens it
+        f.vy *= Math.pow(0.93 + 0.055 * Math.min(1, scare * 2), k);
+        if (Math.abs(f.vx) < min * 0.8) f.vx += (f.side || (f.vx < 0 ? -1 : 1)) * 0.02 * u * k;
+        fishPose(f, sp, k);
         f.x += f.vx * k; f.y += f.vy * k;
         if (water.surface) {
           // fish stay under the water line
@@ -181,8 +185,8 @@
   // Fish in schools are stamped from small pictures, drawn once per colour and size in eight tail positions.
   // Stamping a picture is far cheaper than drawing every outline in every frame.
   const FISH_STAMPS = new Map(), STAMP_STEP = Math.log(1.25);
-  function fishStamps(main, dark, Ldev) {
-    const b = Math.ceil(Math.log(Math.max(2, Ldev)) / STAMP_STEP), key = main + "|" + dark + "|" + b;
+  function fishStamps(main, dark, Ldev, form) {
+    const b = Math.ceil(Math.log(Math.max(2, Ldev)) / STAMP_STEP), key = main + "|" + dark + "|" + b + "|" + (form || "");
     let st = FISH_STAMPS.get(key);
     if (!st) {
       if (FISH_STAMPS.size > 160) FISH_STAMPS.clear();
@@ -190,9 +194,9 @@
       try {
         for (let i = 0; i < 8; i++) {
           const c = document.createElement("canvas");
-          c.width = Math.ceil(L0 * 2.7); c.height = Math.ceil(L0 * 1.7);
+          c.width = Math.ceil(L0 * 2.8); c.height = Math.ceil(L0 * 2);
           ctx = c.getContext("2d");
-          drawFishShape(L0 * 1.45, L0 * 0.85, 0, L0, main, dark, (i / 8) * TAU, false);
+          drawFishShape(L0 * 1.6, L0, 0, L0, main, dark, (i / 8) * TAU, false, FISH_FORMS[form]);
           frames.push(c);
         }
       } finally { ctx = saved; }
@@ -202,33 +206,27 @@
     return st;
   }
   // m is the current transform; passing it in saves a save/restore for every fish
-  function stampFish(x, y, ang, L, main, dark, ph, m) {
-    const st = fishStamps(main, dark, L * dpr), r = L / st.L0;
+  function stampFish(x, y, ang, L, main, dark, ph, m, form, squash) {
+    const st = fishStamps(main, dark, L * dpr, form), q = squash || 1, r = L / st.L0;
     const img = st.frames[((Math.floor((ph / TAU) * 8) % 8) + 8) % 8];
     const c = Math.cos(ang) * r, s = Math.sin(ang) * r, fl = c < 0 ? -1 : 1;
     const base = m || ctx.getTransform();
-    ctx.setTransform(base.a * c + base.c * s, base.b * c + base.d * s, -(base.a * s - base.c * c) * fl, -(base.b * s - base.d * c) * fl, base.a * x + base.c * y + base.e, base.b * x + base.d * y + base.f);
-    ctx.drawImage(img, -st.L0 * 1.45, -st.L0 * 0.85);
+    ctx.setTransform((base.a * c + base.c * s) * q, (base.b * c + base.d * s) * q, -(base.a * s - base.c * c) * fl, -(base.b * s - base.d * c) * fl, base.a * x + base.c * y + base.e, base.b * x + base.d * y + base.f);
+    ctx.drawImage(img, -st.L0 * 1.6, -st.L0);
     ctx.setTransform(base);
   }
 
   function drawFish() {
-    const m = ctx.getTransform();
+    const m = ctx.getTransform(), form = FISH_FORMS[water.name] ? water.name : undefined;
     for (const sp of scene.species)
       for (const f of sp.fish) {
-        const ang = Math.atan2(f.vy, f.vx), L = sp.size * u * f.scale;
-        if (f.shiny) shinyDraw(f, () => drawFishShape(f.x, f.y, ang, L, sp.main, sp.dark, f.ph, false));
-        else stampFish(f.x, f.y, ang, L, sp.main, sp.dark, f.ph, m);
+        const ang = fishAngle(f), sq = fishSquash(f), L = sp.size * u * f.scale, own = sp.lantern ? "diepzee" : form;
+        if (f.shiny) shinyDraw(f, () => drawFishShape(f.x, f.y, ang, L, sp.main, sp.dark, f.ph, false, FISH_FORMS[own], sq));
+        else stampFish(f.x, f.y, ang, L, sp.main, sp.dark, f.ph, m, own, sq);
       }
   }
 
   // ---- jellyfish ---------------------------------------------------------
-  const JELLY_BELL = (() => {
-    const p = new Path2D();
-    p.moveTo(-1, 0); p.bezierCurveTo(-1, -1.35, 1, -1.35, 1, 0);
-    for (let s = 4; s >= 0; s--) { const xa = -1 + (s / 4) * 2; p.quadraticCurveTo(xa + 0.25, 0.18, xa, 0); }
-    return p;
-  })();
   const JELLY_GRADS = new WeakMap();
   function jellyGradient(col) {
     let m = JELLY_GRADS.get(ctx);
@@ -273,35 +271,16 @@
       ctx.translate(j.x, j.y);
       ctx.rotate(Math.sin(t * 0.25 + j.drift) * 0.12);
 
-      ctx.lineWidth = Math.max(0.7, 0.9 * u);
-      ctx.strokeStyle = `rgba(${jc},0.32)`;
-      const n = 7, len = j.r * j.tl;
-      for (let i = 0; i < n; i++) {
-        const x0 = -bw * 0.8 + (i * 1.6 * bw) / (n - 1);
-        ctx.beginPath();
-        ctx.moveTo(x0, 0);
-        for (let s = 1; s <= 10; s++) {
-          const yy = (s / 10) * len * (0.8 + (i % 3) * 0.15);
-          const xx = x0 * (1 - s * 0.03) + Math.sin(t * 1.8 - s * 0.55 + i) * j.r * 0.18 * (s / 10);
-          ctx.lineTo(xx, yy);
-        }
-        ctx.stroke();
-      }
-      ctx.lineWidth = Math.max(1.5, j.r * 0.12);
-      ctx.strokeStyle = `rgba(${jc},0.4)`;
-      for (let i = -1; i <= 1; i += 2) {
-        ctx.beginPath();
-        ctx.moveTo(i * bw * 0.15, 0);
-        for (let s = 1; s <= 8; s++) ctx.lineTo(i * bw * 0.15 + Math.sin(t * 1.4 - s * 0.7 + i) * j.r * 0.22, (s / 8) * len * 0.6);
-        ctx.stroke();
-      }
+      const cl = climateHere(j);
+      drawJellyArms(cl, jc, j, bw, j.r * j.tl);
       if (water.glow) { ctx.shadowBlur = 18 * u; ctx.shadowColor = `rgba(${jc},0.8)`; }
       // the bell is drawn at unit size and stretched, so its colour gradient can be made once and reused
       ctx.save(); ctx.scale(bw, bh);
       ctx.fillStyle = jellyGradient(jc);
-      ctx.fill(JELLY_BELL);
-      ctx.restore();
+      ctx.fill(P(JELLY_FORMS[cl]));
       ctx.shadowBlur = 0;
+      drawJellyMarks(cl, jc);
+      ctx.restore();
       ctx.restore();
       if (recolor) endShiny(j.shiny, j);
     }
@@ -325,37 +304,7 @@
       if (c.x > scene.floorR - 20) c.dir = -1;
     }
     if (flee > 0.3 && !(scene.decor && scene.decor.crabY) && Math.random() < 0.3 * k) puff(c.x, sandY(c.x) + 5 * u, 1);
-    const s = c.s, x = c.x, y = crabY(x) + 5 * u;
-    const col = sh(c.color), dark = sh("#5a2418");
-    ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.2, s * 0.09);
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const lift = c.pause > 0 ? 0 : Math.max(0, Math.sin(c.leg + i * 2 + (side > 0 ? 0 : Math.PI))) * s * 0.12;
-        ctx.beginPath();
-        ctx.moveTo(x + side * s * 0.35, y - s * 0.35 + i * s * 0.06);
-        ctx.lineTo(x + side * s * (0.7 + i * 0.06), y - s * 0.55 + i * s * 0.08 - lift);
-        ctx.lineTo(x + side * s * (0.85 + i * 0.1), y - lift * 0.3);
-        ctx.stroke();
-      }
-      // claws
-      const wave = Math.sin(t * 2 + side) * 0.05 * s;
-      ctx.beginPath(); ctx.moveTo(x + side * s * 0.3, y - s * 0.5); ctx.lineTo(x + side * s * 0.55, y - s * 0.8 + wave); ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.ellipse(x + side * s * 0.6, y - s * 0.92 + wave, s * 0.16, s * 0.11, side * 0.5, 0, TAU); ctx.fill();
-      ctx.fillStyle = dark;
-      ctx.beginPath(); ctx.moveTo(x + side * s * 0.65, y - s * 0.98 + wave); ctx.lineTo(x + side * s * 0.78, y - s * 1.0 + wave); ctx.lineTo(x + side * s * 0.68, y - s * 0.9 + wave); ctx.fill();
-    }
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(x, y - s * 0.42, s * 0.5, s * 0.3, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.15)";
-    ctx.beginPath(); ctx.ellipse(x - s * 0.1, y - s * 0.52, s * 0.25, s * 0.1, 0, 0, TAU); ctx.fill();
-    // the underside of the shell lies in its own shade
-    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y - s * 0.42, s * 0.5, s * 0.3, 0, 0, TAU); ctx.clip();
-    ctx.fillStyle = "rgba(70,24,12,0.25)"; ctx.fillRect(x - s * 0.5, y - s * 0.3, s, s * 0.2);
-    ctx.restore();
-    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * 0.06);
-    ctx.beginPath(); ctx.moveTo(x - s * 0.12, y - s * 0.65); ctx.lineTo(x - s * 0.15, y - s * 0.85); ctx.moveTo(x + s * 0.12, y - s * 0.65); ctx.lineTo(x + s * 0.15, y - s * 0.85); ctx.stroke();
-    eye(x - s * 0.15, y - s * 0.88, s * 0.06, "#111"); eye(x + s * 0.15, y - s * 0.88, s * 0.06, "#111");
+    drawCrabShape(c, c.x, crabY(c.x) + 5 * u);
   }
 
   function drawStarfish(f) {
@@ -363,21 +312,7 @@
     ctx.save();
     ctx.translate(x, y - s * 0.55);
     ctx.rotate(f.rot + Math.sin(t * 0.1 + f.rot) * 0.05);
-    ctx.fillStyle = sh(f.color);
-    ctx.strokeStyle = sh(f.color);
-    ctx.lineJoin = "round"; ctx.lineWidth = s * 0.25;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? s * 0.38 : s;
-      const a = -Math.PI / 2 + i * Math.PI / 5;
-      i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + i * TAU / 5;
-      for (const r of [0.3, 0.6]) { ctx.beginPath(); ctx.arc(Math.cos(a) * s * r, Math.sin(a) * s * r, s * 0.06, 0, TAU); ctx.fill(); }
-    }
+    drawStarShape(f, s);
     ctx.restore();
   }
 

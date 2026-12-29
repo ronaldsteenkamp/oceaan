@@ -252,7 +252,7 @@
       ctx.fillStyle = `rgba(140,230,255,${0.45 + 0.5 * glowF})`;
       ctx.beginPath();
       for (const f of sp.fish) {
-        const L = sp.size * u * f.scale, a = Math.atan2(f.vy, f.vx), c = Math.cos(a), s = Math.sin(a), r = Math.max(0.8, L * 0.09);
+        const L = sp.size * u * f.scale, a = f.face === undefined ? Math.atan2(f.vy, f.vx) : fishAngle(f), c = Math.cos(a), s = Math.sin(a), r = Math.max(0.8, L * 0.09);
         for (const o of [-0.5, 0, 0.5]) { const x = f.x + c * L * o, y = f.y + s * L * o + L * 0.22; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
       }
       ctx.fill();

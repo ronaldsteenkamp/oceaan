@@ -748,17 +748,32 @@
     ctx.restore();
   }
   // A Greenland shark: slow, grey-brown and ancient, with small fins. It can live for four hundred years.
+  // It is a sluggish cigar: as thick at the chest as near the tail, a blunt round head, and fins that look too small for it.
+  const GREEN_BODY = "M 49 1 C 50 -6 44 -11 34 -12 C 14 -14 -12 -13.5 -28 -8 C -33 -6 -36 -4.4 -40 -4 L -40 3.4 C -35 4 -32 6 -26 7.6 C -10 12.5 16 14 34 11.6 C 44 10 49 6.5 49 1 Z";
+  const GREEN_BELLY = "M 49 3 C 36 8 -10 7 -40 1.6 L -40 3.4 C -35 4 -32 6 -26 7.6 C -10 12.5 16 14 34 11.6 C 43 10 48 7.5 49 3 Z";
+  const GREEN_TAIL = "M 3 -4 C -3 -6 -9 -11 -15 -14 C -14 -8 -12 -3 -11 0 C -12 4 -12 7 -13 11 C -8 9 -2 6 3 3.4 Z";
   function drawGreenland(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
-    ctx.save(); ctx.scale(1, 1.2);
-    sharkForm(L, sh("#4e4a44"), sh("#7a766c"), { upper: 0.12, fin: 0.45 });
-    ctx.fillStyle = sh("#36322e");
-    for (const [sx, sy] of [[0.25, -0.04], [0.12, -0.05], [0.0, -0.03], [-0.12, -0.04], [-0.22, -0.02], [0.18, -0.01], [0.05, 0.0], [-0.06, -0.01]]) { ctx.beginPath(); ctx.arc(L * sx, L * sy, L * 0.008, 0, TAU); ctx.fill(); }
+    const skin = sh("#4e4a44"), pale = sh("#7a766c"), mark = sh("#36322e");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.02);
+    ctx.fillStyle = skin;
+    ctx.save(); ctx.translate(-39, 0); ctx.rotate(Math.sin(ph * 1.6) * 0.16); ctx.fill(P(GREEN_TAIL)); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-2, -13); ctx.quadraticCurveTo(-6, -17, -12, -17.4); ctx.lineTo(-12, -11.6); ctx.moveTo(-23, -9.4); ctx.quadraticCurveTo(-26, -12.4, -30, -12.4); ctx.lineTo(-30, -6.4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-18, 9); ctx.lineTo(-25, 13); ctx.lineTo(-26, 7); ctx.fill();
+    ctx.fill(P(GREEN_BODY));
+    ctx.fillStyle = pale; ctx.fill(P(GREEN_BELLY));
+    ctx.save(); ctx.clip(P(GREEN_BODY));
+    ctx.fillStyle = "rgba(220,235,240,0.14)"; ctx.beginPath(); ctx.ellipse(6, -11, 34, 3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = mark; ctx.beginPath();
+    for (const [px, py, r] of [[24, -6, 1], [14, -8, 1.3], [4, -4, 0.9], [-8, -7, 1.4], [-18, -3, 1], [18, -1, 0.9], [6, 2, 1.1], [-6, 0, 0.9], [-26, -4, 1.1], [-14, 3, 0.8], [32, -8, 0.8]]) { ctx.moveTo(px + r * 1.5, py); ctx.ellipse(px, py, r * 1.5, r, 0, 0, TAU); } ctx.fill();
     ctx.restore();
+    ctx.strokeStyle = mark; ctx.lineWidth = 0.7; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { ctx.moveTo(26 - i * 1.9, -2); ctx.lineTo(25.4 - i * 1.9, 3); }
+    ctx.moveTo(45, 6.4); ctx.quadraticCurveTo(39, 5.2, 35, 7.4); ctx.stroke();
+    ctx.save(); ctx.translate(18, 8); ctx.rotate(0.15 + Math.sin(ph) * 0.1); ctx.fillStyle = mark; ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-2, 6, -9, 8); ctx.quadraticCurveTo(-7, 3, -6, 0); ctx.fill(); ctx.restore();
+    eye(40, -3, 1.1, "#0b0f12");
     // a pale copepod hangs from its eye, as on many real Greenland sharks
-    ctx.strokeStyle = sh("#e8e0b0"); ctx.lineWidth = Math.max(1, L * 0.006); ctx.lineCap = "round";
-    const ex = L * 0.4, ey = -L * 0.03;
-    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(ex - L * 0.02, ey + Math.sin(ph * 2) * L * 0.01, ex - L * 0.045, ey + L * 0.006); ctx.stroke();
+    ctx.strokeStyle = sh("#e8e0b0"); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(40, -3); ctx.quadraticCurveTo(38, -3 + Math.sin(ph * 2), 35, -2); ctx.stroke();
     ctx.restore();
   }
 
