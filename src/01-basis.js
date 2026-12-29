@@ -598,6 +598,8 @@
   // Animals whose shiny you chose to show in the logbook (by picking the Shiny tab).
   let shinyPick = new Set(store.get("oceaan-shinykeuze", []));
   const saveShinyPick = () => store.set("oceaan-shinykeuze", [...shinyPick]);
+  // the switch at the top of the logbook: every animal in its shiny colours, or every animal as it usually is
+  let bookShiny = store.get("oceaan-boekshiny", false) === true;
 
   // Dutch or English. The first visit follows the browser's language.
   let LANG = store.get("oceaan-taal", String(navigator.language || "nl").toLowerCase().startsWith("nl") ? "nl" : "en");

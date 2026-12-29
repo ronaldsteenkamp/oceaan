@@ -26,7 +26,6 @@
   const SNOW_LEVELS = 6;
   function drawSnow(k) {
     ctx.fillStyle = `rgb(${water.snow})`;
-    const paths = [];
     const snow = scene.snow;
     for (let i = 0; i < snow.length; i++) {
       const p = snow[i];
@@ -38,13 +37,12 @@
       if (p.x > W + 4) p.x = -4;
       if (p.x < -4) p.x = W + 4;
       if (lightDetail && i & 1) continue; // on a slow device half the specks are enough
-      // specks are grouped by brightness, so each group is filled in one go
+      // every speck is a circle of its own: a graphics chip draws those in one batch, while one path with all the
+      // specks in it is a shape as large as the screen, and slow
       const lv = Math.min(SNOW_LEVELS - 1, Math.round(p.a * SNOW_LEVELS));
-      const path = paths[lv] || (paths[lv] = new Path2D());
-      path.moveTo(p.x + p.r, p.y);
-      path.arc(p.x, p.y, p.r, 0, TAU);
+      ctx.globalAlpha = Math.max(0.04, lv / SNOW_LEVELS);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
     }
-    paths.forEach((path, lv) => { if (path) { ctx.globalAlpha = Math.max(0.04, lv / SNOW_LEVELS); ctx.fill(path); } });
     ctx.globalAlpha = 1;
   }
 
@@ -767,12 +765,16 @@
     ctx.fillStyle = sh("#7a3d5a");
     ctx.beginPath(); ctx.ellipse(x, y - s * 0.15, s * 0.6, s * 0.35, 0, 0, TAU); ctx.fill();
     if (g.clown) {
+      // a shiny anemone keeps its colours to itself: its clownfish are only shiny when they were rolled that way
+      const keep = shinyPal;
+      shinyPal = null;
       for (let i = 0; i < 2; i++) {
         const a = t * 0.9 + i * Math.PI;
         const fx = x + Math.cos(a) * s * 1.3, fy = y - s * 1.3 + Math.sin(a * 1.3) * s * 0.35;
         const vx = -Math.sin(a), vy = Math.cos(a * 1.3) * 0.3;
         shinyDraw(g.clownObjs && g.clownObjs[i], () => drawFishShape(fx, fy, Math.atan2(vy, vx), s * 0.38, "#f07c1e", "#1d1d1d", t * 8 + i, true));
       }
+      shinyPal = keep;
     }
   }
 

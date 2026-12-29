@@ -134,6 +134,15 @@
       panelTab = "log"; panelEl.hidden = false; renderPanel(); openDetail("shiny:crab"); openDetail("crab", true); closeDetail();
       panelTab = "set"; renderPanel();
       for (const f of ["missing", "found", "shiny", "album", "all"]) { panelTab = "log"; logFilter = f; renderPanel(); }
+      { // the switch at the top: every animal with a shiny shows it, and back again
+        const keep = [bookShiny, new Set(shinyPick)];
+        for (const on of [true, false]) {
+          bookShiny = on; logFilter = "all";
+          const html = bookBlocks().filter(b => BOOK_PARTS.includes(b.group)).flatMap(b => b.cards || []).join(""), n = (html.match(/data-detail="shiny:/g) || []).length;
+          if (on ? n !== SHINY_KEYS.length : n > shinyPick.size) errors.push(`logboek: schakelaar ${on ? "shiny" : "gewoon"} toont ${n} shiny's van ${SHINY_KEYS.length}`);
+        }
+        [bookShiny, shinyPick] = keep;
+      }
       logFilter = "all";
       // calmer discovering: the dive report, a small polaroid, a ring in the lamp, and how long a new find needs
       diveFinds = ["crab", "shiny:crab", "w:rif"]; showDiveReport(); closeDiveReport();
