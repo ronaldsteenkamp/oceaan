@@ -3,6 +3,6 @@ status: klaar
 laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Het tabblad 'Wie eet wie' staat online in het logboek: een web van gevonden dieren met 64 relaties en vraagtekens voor wat nog ontbreekt. Ook nieuw: zolang je S ingedrukt houdt hangt de duiker stil, een fles en een schat vlak bij elkaar gaan allebei open, zandspieringen duiken altijd helemaal het zand in, en bij laagwater in de Waddenzee zijn de gaten bij de zandbanken weg.
-Volgende stap: 'Wie eet wie' op een echte telefoon bekijken: slepen, knijpen, namen lezen en dieren aantikken.
-Wacht op: Nog bepalen
+Laatste resultaat: Alle 146 dieren zijn apart bekeken op een eigen bewegingsblad (`python beweging.py <sleutel>`). Van de 316 gevonden tekenfouten zijn er 312 hersteld; de cijfers en voorstellen staan in docs/dieren-evaluatie.md. Dit staat op de branch dieren-evaluatie en is nog niet online.
+Volgende stap: Kiezen welke verbeterronde uit docs/dieren-evaluatie.md als eerste komt.
+Wacht op: Ronalds keuze van de verbeterrondes en toestemming om de herstelde dieren online te zetten.
