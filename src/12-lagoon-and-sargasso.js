@@ -103,8 +103,7 @@
     ctx.lineWidth = s * 0.12; ctx.strokeStyle = dark;
     ctx.beginPath(); ctx.arc(0, 0, s * 0.6, 0, TAU); ctx.stroke();
     ctx.fillStyle = sh("#a88a5a"); ctx.beginPath(); ctx.arc(0, 0, s * 0.14, 0, TAU); ctx.fill();
-    ctx.fillStyle = sh("#5a8a6a");
-    for (const a of [0.6, 2.4, 4.2]) { ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6, s * 0.08, 0, TAU); ctx.fill(); }
+    overgrowWheel(g, s);
     ctx.restore();
   }
 
@@ -473,36 +472,28 @@
     ctx.restore();
   }
 
+  // Seen a little from above: a midnight-blue back full of white rings, a white underside that shows when a wing
+  // comes up, a duck-billed snout and a tail like a whip.
+  const RAY_SPOTS = [[12, 0.2], [4, 0.2], [-5, 0.2], [-13, 0.22], [8, 0.42], [-1, 0.42], [-10, 0.44], [4, 0.62], [-5, 0.62], [-1, 0.8], [-9, 0.78]];
   function drawEagleray(v) {
-    const L = v.size, skin = sh("#3e4e62"), spot = sh("#e8eef2"), flap = Math.sin(v.ph * 3);
-    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1);
-    ctx.strokeStyle = skin; ctx.lineWidth = Math.max(1, L * 0.012);
-    ctx.beginPath(); ctx.moveTo(-L * 0.2, 0); ctx.quadraticCurveTo(-L * 0.6, Math.sin(v.ph * 2) * L * 0.05, -L * 0.95, Math.sin(v.ph * 2 + 1) * L * 0.08); ctx.stroke();
-    ctx.fillStyle = skin;
-    ctx.beginPath();
-    ctx.moveTo(L * 0.3, 0);
-    ctx.quadraticCurveTo(L * 0.1, -L * 0.1, -L * 0.05, -L * (0.4 * (0.6 + 0.4 * flap)));
-    ctx.quadraticCurveTo(-L * 0.12, -L * 0.1, -L * 0.22, 0);
-    ctx.quadraticCurveTo(-L * 0.12, L * 0.08, -L * 0.05, L * (0.25 * (0.6 - 0.4 * flap)));
-    ctx.quadraticCurveTo(L * 0.1, L * 0.08, L * 0.3, 0);
-    ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.ellipse(L * 0.32, 0, L * 0.07, L * 0.03, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(L * 0.3, 0);
-    ctx.quadraticCurveTo(L * 0.1, -L * 0.1, -L * 0.05, -L * (0.4 * (0.6 + 0.4 * flap)));
-    ctx.quadraticCurveTo(-L * 0.12, -L * 0.1, -L * 0.22, 0);
-    ctx.quadraticCurveTo(-L * 0.12, L * 0.08, -L * 0.05, L * (0.25 * (0.6 - 0.4 * flap)));
-    ctx.quadraticCurveTo(L * 0.1, L * 0.08, L * 0.3, 0);
-    // white spots, kept inside the body and the wings
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 26; i++) {
-      const fx = ((i * 37) % 100) / 100, fy = ((i * 61) % 100) / 100;
-      const x = L * (0.25 - fx * 0.45), top = -L * 0.38 * (0.6 + 0.4 * flap), bot = L * 0.23 * (0.6 - 0.4 * flap);
-      ctx.beginPath(); ctx.arc(x, top + (bot - top) * fy, L * 0.01, 0, TAU); ctx.fill();
-    }
-    ctx.restore();
-    eye(L * 0.24, -L * 0.03, L * 0.01, "#101010");
+    const skin = sh("#22304a"), spot = sh("#f4f8fa"), under = sh("#dfe8ec"), lit = sh("#4a628a"), ph = v.ph;
+    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v) * v.size / 100, v.size / 100);
+    ctx.strokeStyle = skin; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(-56, Math.sin(ph * 2) * 5, -95, Math.sin(ph * 2 + 1) * 8); ctx.stroke();
+    // wing(side, lift): the tip goes up and down, the root stays on the body; lift is the height of the tip
+    const wing = tip => { ctx.beginPath(); ctx.moveTo(20, 0); ctx.bezierCurveTo(12, tip * 0.2, 0, tip * 0.7, -14, tip); ctx.bezierCurveTo(-12, tip * 0.6, -16, tip * 0.25, -20, 0); ctx.closePath(); };
+    const flap = Math.sin(ph * 3), far = -27 - 13 * flap, near2 = 23 - 12 * flap;
+    ctx.fillStyle = lit; wing(far); ctx.fill();
+    // the far wing shows a white edge of its underside on the way up
+    ctx.save(); wing(far); ctx.clip(); ctx.fillStyle = spot; ctx.beginPath(); for (const [x, q] of RAY_SPOTS) { ctx.moveTo(x + 1.3, far * q); ctx.arc(x, far * q, 1.3, 0, TAU); } ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(-2, 1.8); ctx.fillStyle = under; wing(near2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = skin; wing(near2); ctx.fill();
+    // body and head
+    ctx.beginPath(); ctx.moveTo(38, 1); ctx.bezierCurveTo(38, -3, 33, -3, 30, -4.5); ctx.bezierCurveTo(22, -9, -4, -8, -22, 0); ctx.bezierCurveTo(-4, 7, 20, 8, 29, 5); ctx.bezierCurveTo(33, 4.6, 38, 4, 38, 1); ctx.fill();
+    ctx.fillStyle = under; ctx.beginPath(); ctx.moveTo(38, 1.6); ctx.quadraticCurveTo(30, 2.2, 20, 5.4); ctx.quadraticCurveTo(27, 6, 30, 4.8); ctx.quadraticCurveTo(37, 4.4, 38, 1.6); ctx.fill();
+    ctx.save(); wing(near2); ctx.clip(); ctx.fillStyle = spot; ctx.beginPath(); for (const [x, q] of RAY_SPOTS) if (q > 0.3) { ctx.moveTo(x + 1.6, near2 * q); ctx.arc(x, near2 * q, 1.6, 0, TAU); } ctx.fill(); ctx.restore();
+    ctx.fillStyle = spot; ctx.beginPath(); for (const [x, y] of [[18, -3], [11, -4.4], [4, -3], [-3, -4], [-9, -2]]) { ctx.moveTo(x + 1.3, y); ctx.arc(x, y, 1.3, 0, TAU); } ctx.fill();
+    eye(29, -1.6, 1.4, "#101010");
     ctx.restore();
   }
 
@@ -613,7 +604,7 @@
         if (claim(20)) {
           const dir = Math.random() < 0.5 ? 1 : -1, n = 18 + Math.floor(Math.random() * 12);
           C.logged = false;
-          momentShiny("crabmarch", C, 30 * u, () => { const c = C.list[0]; return c ? [c.x, sandY(c.x) - c.s * 0.4] : [-999, -999]; }, () => C.list.length > 0);
+          momentShiny("crabmarch", C, 30 * u, () => { const c = C.list[0]; return c ? [c.x, crabY(c.x) - c.s * 0.4] : [-999, -999]; }, () => C.list.length > 0);
           for (let i = 0; i < n; i++) C.queue.push({ dir, s: (8 + Math.random() * 4) * u, speed: 1.1 + Math.random() * 0.5, pause: 0, leg: Math.random() * TAU, color: "#d8302a", leaving: dir });
         }
       }
@@ -624,7 +615,7 @@
         const c = C.queue.shift(); c.x = c.dir > 0 ? -30 : W + 30; C.list.push(c); C.next = 0.25 + Math.random() * 0.35;
         c.shinyBase = hexHue(c.color);
         if (C.shiny) c.shiny = "crabmarch";
-        else maybeShiny("crab", c, c.s * 0.8, () => [c.x, sandY(c.x) + 5 * u - c.s * 0.45], () => scene.march.list.includes(c));
+        else maybeShiny("crab", c, c.s * 0.8, () => [c.x, crabY(c.x) + 5 * u - c.s * 0.45], () => scene.march.list.includes(c));
       }
     }
 
@@ -679,7 +670,7 @@
     for (let i = C.list.length - 1; i >= 0; i--) {
       const c = C.list[i];
       if (c.dir > 0 ? c.x > W + 28 : c.x < -28) { if (c.shiny) { c.dir *= -1; c.leaving = c.dir; } else { C.list.splice(i, 1); continue; } }
-      if (!C.logged && spot("crabmarch", c.x, sandY(c.x), c.s)) { C.logged = true; seen("crabmarch", [c.x, sandY(c.x)]); sight("crab", [c.x, sandY(c.x)]); }
+      if (!C.logged && spot("crabmarch", c.x, crabY(c.x), c.s)) { C.logged = true; seen("crabmarch", [c.x, crabY(c.x)]); sight("crab", [c.x, crabY(c.x)]); }
       shinyDraw(c, () => drawCrab(c, k));
     }
     S.bubbleRings = S.bubbleRings.filter(r => {
@@ -941,7 +932,7 @@
 
   // ---- logbook pictures -------------------------------------------------------
   Object.assign(THUMBS, {
-    wheel: () => drawWheel({ x: 60, s: 32, tilt: 0.2, spin: 0.3 }),
+    wheel: () => drawWheel({ x: 60, s: 32, tilt: 0.2, spin: 0.3, look: "sargasso" }),
     idol: () => drawIdol({ x: 60, s: 26, ph: Math.PI / 6 }, 0),
     phonebox: () => drawPhonebox({ x: 46, s: 20, tilt: 0.9 }),
     sponges: () => drawSponges({ x: 60, parts: [{ dx: -26, h: 50, w: 16, color: "#d8743a", type: "barrel" }, { dx: 18, h: 44, w: 14, color: "#9a5ab8", type: "tube" }, { dx: 40, h: 26, w: 10, color: "#e0b83a", type: "barrel" }] }),

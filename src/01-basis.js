@@ -38,15 +38,15 @@
       jelly: ["255,196,224", "255,232,200"], glow: false, whale: "8,38,62", surface: true,
       props: { amphora: 0.25, anchor: 0.5, anemone: 0.95, arch: 0.45, bell: 0.2, bottle: 0.5, cannon: 0.45, canyon: 0.3, car: 0.15, chest: 0.75, city: 0.15, clam: 0.7, coral: 1, helmet: 0.2, idol: 0.12, mine: 0.1, phonebox: 0.05, plane: 0.3, rocks: 0.6, ruins: 0.3, seagrass: 0.5, skull: 0.35, sponges: 0.6, statue: 0.3, wheel: 0.25, wreck: 0.8, pumice: 0.12, ducks: 0.06, megtooth: 0.05, seaballs: 0.1, netturtle: 0.18, sealock: 0.06, notebottle: 0.1, camera: 0.08, nut: 0.1, jars: 0.08, shiplantern: 0.5 },
       visitors: ["sub"] },
-    { name: "diepzee", top: "#143e68", mid: "#081a33", bottom: "#02050c", tintK: 0.5,
+    { name: "diepzee", noSun: true, top: "#0d2a48", mid: "#081a2c", bottom: "#02050c", tintK: 0.4,
       ray: "150,200,255", rayA: 0.05, snow: "170,210,255",
-      sand: ["#2a3846", "#0a1118"], rock: "#1a242e",
+      sand: ["#33485a", "#0a1118"], rock: "#26343f",
       kelp: ["#123c3f", "#0f3134", "#18484a"],
       fish: [["#9cc3e6", "#3a5a7a"], ["#cfdbe6", "#5a6a7a"], ["#5e86b8", "#203a5c"], ["#e0a96d", "#6b4320"]],
       jelly: ["120,240,255", "255,120,220", "180,150,255"], glow: true, whale: "2,8,18", giantSquid: true,
       props: { amphora: 0.2, anchor: 0.4, arch: 0.6, bell: 0.25, bottle: 0.3, brine: 0.5, cannon: 0.4, canyon: 0.5, car: 0.05, chest: 0.65, city: 0.1, helmet: 0.2, idol: 0.15, mine: 0.4, plane: 0.3, rocks: 0.7, ruins: 0.4, skull: 0.7, sponges: 0.4, statue: 0.45, vent: 0.95, volcano: 0.45, wheel: 0.2, wreck: 0.85, megtooth: 0.35, sealock: 0.08, camera: 0.06, hatch: 0.4, jars: 0.08, shiplantern: 0.5 },
       visitors: ["sub", "sub"] },
-    { name: "noordzee", top: "#64a096", mid: "#2f6566", bottom: "#0e2a2d", tintK: 0.28,
+    { name: "noordzee", top: "#84a2a4", mid: "#3a5f68", bottom: "#10252e", tintK: 0.28,
       ray: "235,250,230", rayA: 0.09, snow: "225,235,220",
       sand: ["#959076", "#4a4738"], rock: "#4a4d42",
       kelp: ["#4a6a30", "#5b7a35", "#39552a"],
@@ -54,7 +54,7 @@
       jelly: ["240,220,200", "220,235,255"], glow: false, whale: "12,38,40", surface: true,
       props: { amphora: 0.05, anchor: 0.75, anemone: 0.3, arch: 0.5, bell: 0.4, bottle: 0.6, brine: 0.2, cannon: 0.65, canyon: 0.3, car: 0.3, chest: 0.5, city: 0.3, helmet: 0.5, mine: 0.6, mussels: 0.2, phonebox: 0.2, plane: 0.4, rocks: 0.9, ruins: 0.4, seagrass: 0.4, skull: 0.45, sponges: 0.2, statue: 0.25, wheel: 0.35, wreck: 0.85, glassfloat: 0.2, lobsterpot: 0.3, mammoth: 0.35, porcelain: 0.1, dinghy: 0.25, netturtle: 0.05, notebottle: 0.15, camera: 0.1, shiplantern: 0.5 },
       visitors: ["sub"] },
-    { name: "kelpwoud", top: "#5aa58a", mid: "#1f5a50", bottom: "#0a2624", tintK: 0.25,
+    { name: "kelpwoud", top: "#8fc07c", mid: "#2a6e52", bottom: "#0a2a22", tintK: 0.25,
       ray: "235,255,220", rayA: 0.12, snow: "225,240,215",
       sand: ["#8f8a6a", "#46432f"], rock: "#3f463a",
       kelp: ["#7a6f2a", "#8a7d33", "#5f5a22", "#6d7a2c"],
@@ -72,7 +72,7 @@
       surface: true, ice: true, fewKelp: true,
       props: { amphora: 0, anchor: 0.5, arch: 0.5, bell: 0.35, bottle: 0.3, brine: 0.25, cannon: 0.3, canyon: 0.35, car: 0, chest: 0.3, helmet: 0.2, mine: 0.5, plane: 0.3, rocks: 1, skull: 0.3, sponges: 0.3, volcano: 0.1, wheel: 0.3, wreck: 0.55, crate: 0.35, dropstone: 0.55, dinghy: 0.12, camera: 0.08, shiplantern: 0.5 },
       visitors: ["sub"] },
-    { name: "mangrove", top: "#7fa66a", mid: "#3b5e3c", bottom: "#16271a", tintK: 0.3,
+    { name: "mangrove", top: "#a3a557", mid: "#565c2c", bottom: "#1f2010", tintK: 0.3,
       ray: "245,255,220", rayA: 0.13, snow: "220,230,190",
       sand: ["#7a6a4a", "#3a3020"], rock: "#4a4434",
       kelp: ["#5c7a34", "#6d8a3a", "#4a6a2c"],
@@ -110,7 +110,7 @@
       visitors: [] },
     // The Wadden Sea: shallow, cool and murky with sand and silt, flat as a table (no abyss), with sandbanks near the top.
     // It came after the first nine: only seeds from WADDEN_SEED up are Wadden Sea, so every older link stays the same.
-    { name: "wadden", top: "#9cb2a2", mid: "#5a7466", bottom: "#28382e", tintK: 0.32,
+    { name: "wadden", top: "#c0bfa2", mid: "#80806a", bottom: "#3e3c30", tintK: 0.32,
       ray: "240,245,225", rayA: 0.07, snow: "215,212,190",
       sand: ["#aa9e80", "#5a5240"], rock: "#5c5a4e",
       kelp: ["#6a7a3a", "#7a8a42", "#556a30"],
@@ -169,7 +169,7 @@
   const NAMES = {
     "w:rif": "Koraalrif", "w:diepzee": "Diepzee", "w:noordzee": "Noordzee", "w:kelpwoud": "Kelpwoud",
     "w:ijszee": "IJszee", "w:mangrove": "Mangrove", "w:grot": "Onderwatergrot", "w:lagune": "Lagune",
-    "w:sargasso": "Sargassozee", "w:wadden": "Waddenzee", wreck: "Piratenwrak", plane: "Vliegtuigwrak", chest: "Schatkist",
+    "w:sargasso": "Sargassozee", "w:wadden": "Waddenzee", wreck: "Scheepswrak", plane: "Vliegtuigwrak", chest: "Schatkist",
     anchor: "Anker", cannon: "Kanon", ruins: "Zuilen", statue: "Atlantis",
     city: "Gezonken stad", arch: "Rotsboog", helmet: "Duikerhelm", mine: "Zeemijn",
     bottle: "Flessenpost", skull: "Doodshoofd", vent: "Heetwaterbron", volcano: "Onderzeese vulkaan",
@@ -193,7 +193,7 @@
   const NAMES_EN = {
     "w:rif": "Coral reef", "w:diepzee": "Deep sea", "w:noordzee": "North Sea", "w:kelpwoud": "Kelp forest",
     "w:ijszee": "Polar sea", "w:mangrove": "Mangrove", "w:grot": "Underwater cave", "w:lagune": "Lagoon",
-    "w:sargasso": "Sargasso Sea", "w:wadden": "Wadden Sea", wreck: "Pirate wreck", plane: "Plane wreck", chest: "Treasure chest",
+    "w:sargasso": "Sargasso Sea", "w:wadden": "Wadden Sea", wreck: "Shipwreck", plane: "Plane wreck", chest: "Treasure chest",
     anchor: "Anchor", cannon: "Cannon", ruins: "Columns", statue: "Atlantis",
     city: "Sunken town", arch: "Rock arch", helmet: "Diving helmet", mine: "Sea mine",
     bottle: "Message in a bottle", skull: "Skull", vent: "Hydrothermal vent", volcano: "Undersea volcano",
@@ -661,7 +661,10 @@
   // fill a part, then lay a second colour over the region inside a clip shape (white fin tips, a pale belly)
   function fillWith(path, col) { ctx.fillStyle = col; ctx.fill(path); }
   // The standard eye of the style guide: a dark dot with a small catch of light towards the top, where the light comes from.
+  // An animal with eyelids that is asleep (14-z-behaviour.js) shows a closed eye.
+  let asleep = false;
   function eye(x, y, r, col = "#101418") {
+    if (asleep) { ctx.strokeStyle = col; ctx.lineWidth = r * 0.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y - r * 0.4, r, 0.35, Math.PI - 0.35); ctx.stroke(); return; }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.36, r * 0.34, 0, TAU); ctx.fill();
   }

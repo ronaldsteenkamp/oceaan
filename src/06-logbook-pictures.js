@@ -32,10 +32,11 @@
     g.addColorStop(0, w.top); g.addColorStop(0.6, w.mid); g.addColorStop(1, w.bottom);
     ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
     ctx.fillStyle = `rgba(${w.ray},${w.rayA * 1.6})`;
-    for (const rx of [30, 78]) { ctx.beginPath(); ctx.moveTo(rx - 6, 0); ctx.lineTo(rx + 6, 0); ctx.lineTo(rx + 22, 70); ctx.lineTo(rx - 4, 70); ctx.fill(); }
+    if (!w.noSun) for (const rx of [30, 78]) { ctx.beginPath(); ctx.moveTo(rx - 6, 0); ctx.lineTo(rx + 6, 0); ctx.lineTo(rx + 22, 70); ctx.lineTo(rx - 4, 70); ctx.fill(); }
     ctx.strokeStyle = w.kelp[0]; ctx.lineWidth = 2.5; ctx.lineCap = "round";
     const tall = w.denseKelp ? 62 : w.fewKelp ? 18 : 34;
-    for (const kx of w.denseKelp ? [12, 28, 52, 70, 96, 108] : [16, 98]) { ctx.beginPath(); ctx.moveTo(kx, 76); ctx.quadraticCurveTo(kx + 6, 76 - tall / 2, kx - 2, 76 - tall); ctx.stroke(); }
+    if (FLORA[name]) FLORA[name].thumb(w);
+    else for (const kx of w.denseKelp ? [12, 28, 52, 70, 96, 108] : [16, 98]) { ctx.beginPath(); ctx.moveTo(kx, 76); ctx.quadraticCurveTo(kx + 6, 76 - tall / 2, kx - 2, 76 - tall); ctx.stroke(); }
     if (w.glow) { ctx.fillStyle = "rgba(120,240,255,0.8)"; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc((i * 37) % TW, (i * 23) % 60 + 6, 1, 0, TAU); ctx.fill(); } }
     if (w.surface) { ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 8); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 8 + Math.sin(x * 0.12) * 1.5); ctx.stroke(); }
     if (w.ice) { ctx.fillStyle = "rgba(240,250,255,0.95)"; ctx.fillRect(18, 0, 40, 9); ctx.fillRect(74, 0, 28, 7); }
@@ -64,12 +65,13 @@
         ctx.closePath(); ctx.fill();
       }
     }
+    if (w.sargasso) return; // a sea without a floor to see
     ctx.fillStyle = w.sand[0];
     ctx.beginPath(); ctx.moveTo(0, TH); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 74 + Math.sin(x * 0.05) * 2); ctx.lineTo(TW, TH); ctx.fill();
   }
 
   const THUMBS = {
-    wreck: () => drawWreck({ x: 62, y0: 78, w: 100, tilt: -0.04, dir: 1, mastBroken: false, moray: null }),
+    wreck: () => drawWreck({ x: 62, y0: 78, w: 100, tilt: -0.04, dir: 1, mastBroken: false, moray: null, look: "rif" }),
     plane: () => drawPlane({ x: 60, w: 110, tilt: -0.05, dir: 1 }),
     chest: () => drawChest({ x: 60, s: 30, mimic: false, opened: true, open: 1, revealed: true, sparkles: [[-0.6, -1.2, 0], [0.5, -1.4, 1], [0, -1.0, 2]] }),
     mimic: () => drawMimicOctopus(66, sandY(66) - 8, 26, 1, 1, 1),
@@ -78,10 +80,10 @@
       ctx.strokeStyle = "#e0453a"; ctx.lineWidth = 3; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(18, 72); ctx.lineTo(30, 82); ctx.moveTo(30, 72); ctx.lineTo(18, 82); ctx.stroke();
     },
-    anchor: () => drawAnchor({ x: 50, s: 52, tilt: 0.25, dir: 1 }),
+    anchor: () => drawAnchor({ x: 50, s: 52, tilt: 0.25, dir: 1, look: "noordzee" }),
     cannon: () => drawCannon({ x: 68, s: 56, tilt: -0.05, dir: 1 }),
     ruins: () => drawRuins({ x: 56, s: 32, broken: 0.5 }),
-    statue: () => drawStatue({ x: 52, s: 25, dir: 1 }),
+    statue: () => drawStatue({ x: 60, s: 20, dir: 1, look: "rif" }),
     city: () => drawCity({ x: 60, w: 112, s: 13, houses: [{ dx: 22, w: 24, h: 24, tilt: 0 }, { dx: 50, w: 20, h: 32, tilt: 0.04 }, { dx: 74, w: 14, h: 20, tilt: -0.05 }] }),
     arch: () => drawArch({ x: 58, s: 32, eyes: true }),
     helmet: () => drawHelmet({ x: 60, s: 24, crab: true, e: 1 }),
@@ -101,15 +103,11 @@
       drawSand();
     },
     eels: () => drawGardenEels({ x: 60, e: 1, eels: [{ dx: -24, h: 34, ph: 0 }, { dx: -6, h: 44, ph: 1 }, { dx: 12, h: 36, ph: 2 }, { dx: 28, h: 26, ph: 3 }] }),
-    fish: () => drawFishShape(60, 42, 0.1, 26, "#f2b134", "#8a5810", 0.5, false),
-    lantern: () => {
-      drawFishShape(60, 42, 0, 26, "#1c2633", "#0b1119", 0.5, false);
-      ctx.fillStyle = "rgba(140,230,255,0.95)";
-      for (const o of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.arc(60 + 26 * o, 47, 2.2, 0, TAU); ctx.fill(); }
-    },
-    jelly: () => { scene.jellies = [{ x: 60, y: 30, r: 20, ph: 1.2, sp: 0, drift: 0, col: "255,196,224", tl: 2 }]; updateAndDrawJellies(0); },
+    fish: () => drawFishShape(62, 42, 0.05, 28, "#f2b134", "#8a5810", 0.5, false, FISH_FORMS.rif),
+    lantern: () => drawFishShape(62, 42, 0, 30, "#1c2633", "#0b1119", 0.5, false, FISH_FORMS.diepzee),
+    jelly: () => { scene.jellies = [{ x: 60, y: 30, r: 20, ph: 1.2, sp: 0, drift: 0, col: "255,196,224", tl: 2, climate: "cold" }]; updateAndDrawJellies(0); },
     crab: () => drawCrab({ x: 60, dir: 1, s: 26, speed: 0, pause: 9, leg: 0, color: "#d9543b" }, 0),
-    starfish: () => drawStarfish({ x: 60, s: 22, rot: 0.25, color: "#e8743b" }),
+    starfish: () => drawStarfish({ x: 60, s: 18, rot: 0.25, color: "#e8743b" }),
     urchin: () => drawUrchin({ x: 60, s: 15, color: "#6a3a78" }),
     octopus: () => drawOctopus({ x: 60, dir: 1, s: 30, hue: 18, cool: 1e9, dash: 0, scare: 0 }, 0),
     ray: () => drawRay({ x: 66, dir: 1, s: 58, speed: 0, ph: 0, lift: 26 }, 0),
@@ -371,7 +369,7 @@
     c.width = Math.ceil(L * 1.5); c.height = Math.ceil(L * 1.0);
     const saved = ctx;
     ctx = c.getContext("2d");
-    drawWreck({ x: c.width / 2, y0: c.height * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null });
+    drawWreck({ x: c.width / 2, y0: c.height * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif" });
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = "rgba(150,255,215,0.85)";
     ctx.fillRect(0, 0, c.width, c.height);

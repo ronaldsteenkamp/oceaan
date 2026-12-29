@@ -118,10 +118,13 @@
   const range = (a, b) => a + rng() * (b - a);
   const chance = p => rng() < p;
   // The creatures only react to the diver, never to the mouse or a finger.
+  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX is where it came from.
+  let danger = null, nearX = 0;
   const near = (x, y, R) => {
-    if (!diverMode) return 0;
-    const d = Math.hypot(x - diver.x, y - diver.y);
-    return d < R ? 1 - d / R : 0;
+    let n = 0;
+    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) nearX = diver.x; }
+    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; } }
+    return n;
   };
 
   // Mix every landmark colour a little towards the water, so deep scenes stay dim.
@@ -142,6 +145,7 @@
   function sandY(x) {
     const s = scene.sand;
     let y = H * (1 - s.frac) + Math.sin(x * 0.006 + s.o1) * 8 * u + Math.sin(x * 0.017 + s.o2) * 3 * u;
+    if (scene.decor && scene.decor.dip) y += scene.decor.dip(x); // between the mountain tops of the Sargasso Sea
     const c = scene.canyon;
     if (c) {
       const d = (x - c.x0) * c.side;
@@ -149,6 +153,9 @@
     }
     return y;
   }
+
+  // Where crabs walk: over the floor, or (in the Sargasso Sea) through the floating weed.
+  const crabY = x => scene.decor && scene.decor.crabY ? scene.decor.crabY(x) : sandY(x);
 
   // ---- scene -------------------------------------------------------------
   function buildCoral(w) {
@@ -545,6 +552,8 @@
     sub("ground:w12", () => addWave12Ground(s, P));
     // and then the things to play with of the thirteenth round
     sub("ground:w13", () => addWave13Ground(s, P));
+    // what grows here and the hidden seahorses in it, now that every find has its spot (14-decor.js)
+    buildDecor(s);
 
     s.snow = sub("snow", () => Array.from({ length: Math.round((80 + 80 * density) * (s.season === "herfst" ? 2.2 : s.season === "lente" ? 1.7 : 1)) }, () => ({
       x: rng() * W, y: rng() * H, r: range(0.4, 1.6) * u, a: range(0.15, 0.55),
@@ -571,7 +580,11 @@
     s.watch = [];
     // the water itself is logged as soon as the diver goes in
     watch("w:" + water.name, () => diverMode ? [diver.x, diver.y] : null);
-    for (const g of s.ground) watch(g.kind, () => [g.x, sandY(g.x) - (g.s || 20 * u) * 0.5], Math.min(g.w * 0.35, 120 * u));
+    // scenery that looks like a find (a coral on the reef wall) counts too, if this ocean has that find
+    for (const g of s.ground) watch(g.kind, () => {
+      const at = [g.x, sandY(g.x) - (g.s || 20 * u) * 0.5], more = s.decor && s.decor.also[g.kind];
+      return more ? [at, ...more] : at;
+    }, Math.min(g.w * 0.35, 120 * u));
     if (s.canyon) watch("canyon", () => { const x = s.canyon.x0 + s.canyon.side * 150 * u; return [x, sandY(x) - 60 * u]; }, 80 * u);
     const clownHome = s.ground.find(g => g.kind === "anemone" && g.clown);
     if (clownHome) watch("clown", () => [clownHome.x, sandY(clownHome.x) - clownHome.s], clownHome.s);

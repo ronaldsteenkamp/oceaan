@@ -796,9 +796,10 @@
   // ---- hidden seahorses, the treasure map and digging --------------------
   function drawHidden(k) {
     for (const h of scene.hidden) {
-      const kp = scene.kelpBack[h.k];
-      if (!kp || !kp.pts) continue;
-      const p = kp.pts[Math.min(h.seg, kp.pts.length - 1)];
+      // on the scenery of this water (14-decor.js), or on a stalk of the leafy plant
+      const kp = h.perch || scene.kelpBack[h.k];
+      if (!kp || !(h.perch || kp.pts)) continue;
+      const p = h.perch ? kp.at() : kp.pts[Math.min(h.seg, kp.pts.length - 1)];
       h.x = p[0] + 4 * u * h.dir; h.y = p[1];
       ctx.globalAlpha = h.found ? 1 : 0.8;
       drawSeahorse({ px: h.x, py: h.y, s: 10 * u, dir: h.dir, ph: h.k, color: h.found ? "#f2b134" : kp.color });

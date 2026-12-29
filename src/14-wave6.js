@@ -193,7 +193,7 @@
   const HAWK_HIND = "M 0 0 C -2 6 -8 10 -14 10 C -10 6 -6 2 -4 -1 Z";
   function drawHawksbill(f) {
     const s = f.s, stroke = Math.sin(f.ph * 1.6);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.8) * 0.04);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.8) * 0.04 + (f.tilt || 0));
     const skin = sh("#6a4a2a"), yellow = sh("#e8b048"), shell = sh("#b8783a"), dark = sh("#4a2a14");
     ctx.save(); ctx.translate(14, 2); ctx.rotate(-0.3 + stroke * 0.5); fillWith(P(HAWK_FRONT), dark); ctx.restore();
     ctx.save(); ctx.translate(-36, 3); ctx.rotate(0.2 - stroke * 0.25); fillWith(P(HAWK_HIND), dark); ctx.restore();
@@ -231,11 +231,14 @@
   function drawHorseshoe(f) {
     const s = f.s;
     if (Math.random() < 0.01 * frameK && f.cy !== undefined && f.dir) puff(f.x - f.dir * s * 0.2, f.cy, 1);
+    const roll = f.roll || 0, legs = 3 + roll * 10;
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.04); ctx.scale(faceOf(f) * s / 100, s / 100);
+    // on its back: the dome on the sand, the legs in the air, rocking
+    if (roll > 0.01) { const up = 1 - 2 * roll; ctx.translate(0, -19 * roll - 10 * Math.sin(roll * Math.PI)); ctx.rotate(Math.sin(roll * Math.PI) * 0.7 + Math.sin(f.ph * 2.2) * 0.12 * roll); ctx.scale(1, Math.abs(up) < 0.15 ? 0.15 * (up < 0 ? -1 : 1) : up); }
     const shell = sh("#7a6a3a"), dark = sh("#4a3e22"), hi = sh("#a8946a");
     ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.lineCap = "round";
-    ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = Math.sin(f.ph * 4 + i * 1.3); ctx.moveTo(30 - i * 8, -2); ctx.lineTo(28 - i * 8 + a * 3, 3); } ctx.stroke();
-    ctx.save(); ctx.translate(-34, -3); ctx.rotate(-0.06 + Math.sin(f.ph * 0.7) * 0.05); fillWith(P(HSC_TELSON), dark); ctx.restore();
+    ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = Math.sin(f.ph * 4 + i * 1.3); ctx.moveTo(30 - i * 8, -2); ctx.lineTo(28 - i * 8 + a * legs, legs); } ctx.stroke();
+    ctx.save(); ctx.translate(-34, -3); ctx.rotate(-0.06 + Math.sin(f.ph * 0.7) * 0.05 + roll * (0.35 + 0.35 * Math.sin(f.ph * 2.2))); fillWith(P(HSC_TELSON), dark); ctx.restore();
     fillWith(P(HSC_OPI), shell);
     ctx.fillStyle = dark;
     for (let i = 0; i < 5; i++) { const x = -8 - i * 5.5, y = -11.6 + i * 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 1.5, y - 4); ctx.lineTo(x - 3, y + 0.4); ctx.fill(); }
@@ -254,13 +257,16 @@
   const DUG_FLIP = "M 0 0 C -2 6 -6 10 -10 11 C -8 6 -5 2 -3 -1 Z";
   function drawDugong(f) {
     const s = f.s, sw = Math.sin(f.ph * 1.5);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(0.06 + Math.sin(f.ph * 0.6) * 0.03);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(0.06 + Math.sin(f.ph * 0.6) * 0.03 + (f.tilt || 0));
     const skin = sh("#8a7a6e"), pale = sh("#b8aca0"), dark = sh("#6a5c52");
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(sw * 0.2); fillWith(P(DUG_FLUKE), dark); ctx.restore();
     fillWith(P(DUG_BODY), skin);
     paintInside(P(DUG_BODY), pale, P("M -60 4 C -20 10 20 12 60 6 L 60 20 L -60 20 Z"));
-    fillWith(P(DUG_SNOUT), pale);
+    // the snout works through the grass
+    const munch = (f.feed || 0) * Math.sin(f.ph * 10);
+    ctx.save(); ctx.translate(0, munch * 0.9); fillWith(P(DUG_SNOUT), pale);
     ctx.fillStyle = dark; for (const [x, y] of [[46, 4], [48, 7], [44, 8], [50, 4]]) { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.save(); ctx.translate(24, 8); ctx.rotate(0.3 + sw * 0.3); fillWith(P(DUG_FLIP), dark); ctx.restore();
     eye(36, -5, 1.3, "#141210");
     ctx.restore();
@@ -290,9 +296,9 @@
       if (f.hop >= 1) { f.hop = 0; f.wait = rnd6(0.8, 3.5); puff(f.x, sandY(f.x) + 4 * u, 2); }
     } else {
       const scared = near(f.x, sandY(f.x), 110 * u) > 0;
-      if ((f.wait -= dt) <= 0 || scared) {
+      if ((f.wait -= dt * (1 - 0.95 * (f.nap || 0))) <= 0 || scared) {
         f.hop = 0.001;
-        if (scared) f.dir = Math.sign(f.x - diver.x) || 1;
+        if (scared) f.dir = Math.sign(f.x - nearX) || 1;
         else if (Math.random() < 0.12) f.dir *= -1;
         if (f.x < scene.floorL + edge) f.dir = 1;
         if (f.x > scene.floorR - edge) f.dir = -1;
@@ -327,12 +333,16 @@
     const black = sh("#1a1c20"), white = sh("#f2f0ea"), orange = sh("#f0602a");
     if (under < 0.12) {
       ctx.save(); ctx.translate(-4, 3); ctx.rotate(Math.sin(f.ph * 2) * 0.5); fillUnder(P("M -3 0 L 3 0 L 6 10 L -6 10 Z"), orange); ctx.restore();
+      const beat = f.beat || 0;
+      const wing = turn => { ctx.save(); ctx.translate(2, -16); ctx.rotate(turn + Math.sin(f.ph * 9) * 0.55 * beat); ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(-20, 0, 22 * beat, 6, 0, 0, TAU); ctx.fill(); ctx.restore(); };
+      if (beat > 0.05) wing(1.9);
       fillWith(P(PUF_BODY), black);
       paintInside(P(PUF_BODY), white, P("M 20 -22 C 30 -20 40 -10 40 0 L 40 10 L 4 10 C 12 0 16 -10 20 -22 Z"));
       fillWith(P(PUF_FACE), white);
       puffinBill(45, -31, 0, fish, f.ph);
       eye(39.5, -32, 1.8, "#101010");
       ctx.strokeStyle = sh("#e05040"); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(39.5, -32, 2.6, 0, TAU); ctx.stroke();
+      if (beat > 0.05) wing(0.75);
       underVeil(P(PUF_BODY));
       ripple(-34, 30, f.ph);
     } else {
@@ -428,7 +438,7 @@
       if (f.x < 30 * u) f.dir = 1;
       if (f.x > W - 30 * u) f.dir = -1;
       f.cy = f.y = waveY(f.x);
-      if ((f.tm -= dt) <= 0) { f.st = "fly"; f.vx = f.dir * 0.6 * u; f.vy = 0; }
+      if ((f.tm -= f.nap > 0.3 ? 0 : dt) <= 0) { f.st = "fly"; f.vx = f.dir * 0.6 * u; f.vy = 0; }
     } else if (f.st === "fly") {
       f.vx += (f.dir * 2.6 * u - f.vx) * 0.03 * k;
       f.vy = Math.max(-1.4 * u, f.vy - 0.025 * u * k);
@@ -459,7 +469,7 @@
     ctx.restore();
   }
   function shyPorpoise(f, F, k) {
-    if (near(f.x, f.cy || 0, 170 * u) > 0) { f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + Math.sign(f.x - diver.x || 1) * 300 * u)); f.vx = (f.vx || 0) * 1.03; }
+    if (near(f.x, f.cy || 0, 170 * u) > 0) { f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + Math.sign(f.x - nearX || 1) * 300 * u)); f.vx = (f.vx || 0) * 1.03; }
   }
 
   // Plaice lie buried in the sand with only their eyes showing. Now and then, or when the diver comes close,
@@ -505,11 +515,11 @@
       f.lift = Math.max(0, f.lift - 0.4 * u * k);
       if (f.settle && f.lift === 0) { f.settle = false; puff(f.x, sandY(f.x) + 4 * u, 6); }
       if (f.lift === 0) f.bury = Math.min(1, f.bury + 0.008 * k);
-      f.rest -= dt;
+      f.rest -= dt * (f.pace || 1);
       const scared = near(f.x, sandY(f.x), 90 * u) > 0;
       if ((scared && f.bury > 0.3) || f.rest <= 0) {
         f.go = rnd6(1.8, 3.2); f.rest = rnd6(12, 28);
-        if (scared) f.dir = Math.sign(f.x - diver.x) || 1;
+        if (scared) f.dir = Math.sign(f.x - nearX) || 1;
         puff(f.x, sandY(f.x) + 4 * u, 5);
       }
     }
@@ -547,7 +557,7 @@
   const WOLF_DORSAL = "M 22 -21 C 4 -27 -22 -19 -52 -9 L -52 -5 C -24 -13 2 -19 22 -18 Z";
   const WOLF_TAIL = "M 0 -6 C -6 -10 -12 -8 -12 -3 C -12 0 -6 1 0 0 Z";
   function drawWolffish(f) {
-    const s = f.s, gape = Math.max(0, Math.sin(f.ph * 0.4)) * 3;
+    const s = f.s, gape = f.shell === undefined ? Math.max(0, Math.sin(f.ph * 0.4)) * 3 : f.threat * 6 + (1 - f.threat) * (f.shell > 0.05 ? Math.abs(Math.sin(f.ph * 4)) * 4 * f.shell : Math.max(0, Math.sin(f.ph * 0.4)) * 2);
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.02); ctx.scale(faceOf(f) * s / 100, s / 100);
     const skin = sh("#6a7480"), band = sh("#3a424c"), fin = sh("#5a646e");
     ctx.save(); ctx.translate(-52, -2); ctx.rotate(Math.sin(f.ph * 1.5) * 0.15); fillWith(P(WOLF_TAIL), fin); ctx.restore();
@@ -635,7 +645,7 @@
   const MOW_CREST = "M -30 -12 C -27 -19 -21 -20 -17 -15 C -13 -22 -6 -23 -2 -16 C 2 -24 10 -25 14 -18 C 18 -26 27 -28 30 -21 C 34 -28 42 -30 40 -20 Z";
   function drawManowar(f) {
     const s = f.s, tl = f.tl || 320;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 1.3) * 0.06);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 1.3) * 0.06 + (f.heel || 0));
     // tentacles first, hanging deep below
     ctx.lineCap = "round";
     for (let i = 0; i < 7; i++) {
@@ -650,9 +660,13 @@
     ctx.fillStyle = sh("#6a5ad8");
     for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(-24 + i * 6, 6 + (i % 3) * 2, 3.4, 4.6, 0, 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 0.85; fillWith(P(MOW_FLOAT), sh("#8a9ae8")); ctx.globalAlpha = 1;
+    // the crest is its sail: it stands up higher when the wind gets up
+    const sail = f.sail === undefined ? 1 : f.sail;
+    ctx.save(); ctx.translate(0, -15); ctx.scale(1, sail); ctx.translate(0, 15);
     fillWith(P(MOW_CREST), sh("#b8a8f0"));
     ctx.strokeStyle = sh("#e87ab0"); ctx.lineWidth = 1.6; ctx.stroke(P(MOW_CREST));
     ctx.strokeStyle = sh("#d8c8f8"); ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(-22 + i * 13, -17 - i * 1.6); ctx.lineTo(-21 + i * 13, -12 - i * 1.4); } ctx.stroke();
+    ctx.restore();
     underVeil(P(MOW_FLOAT));
     ripple(-40, 40, f.ph);
     ctx.restore();
@@ -660,7 +674,7 @@
   // A blue dragon (Glaucus): a tiny blue sea slug that floats upside down at the surface, with fans of fingers.
   function drawGlaucus(f) {
     const s = f.s;
-    ctx.save(); ctx.translate(f.x, f.cy + s * 0.12); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph) * 0.05);
+    ctx.save(); ctx.translate(f.x, f.cy + s * 0.12); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph) * 0.05 + (f.nibble || 0) * (0.12 + Math.sin(f.ph * 4) * 0.07));
     const deep = sh("#1a3ad8"), pale = sh("#8ab8f0"), tip = sh("#2a5ae8");
     ctx.lineCap = "round";
     const tips = [];
@@ -724,6 +738,15 @@
     for (const [x, y, r] of [[20, -4, 1.6], [8, -6, 2], [-4, -3, 1.6], [-16, -4, 1.8], [-28, -2, 1.4], [14, 4, 1.4], [0, 5, 1.6], [-12, 4, 1.4], [28, 3, 1.2], [-36, 1, 1.2]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
     ctx.restore();
     ctx.strokeStyle = spot; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(50, 0); ctx.quadraticCurveTo(44, 4, 34, 0); ctx.stroke();
+    if (f.yawn > 0.02) {
+      // a yawn: the lower jaw drops and shows a pink mouth full of teeth
+      const a = f.yawn * 0.85, tip = (x, y) => [33 + Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
+      ctx.fillStyle = sh("#c8707a"); ctx.beginPath(); ctx.moveTo(32, -0.6); ctx.lineTo(50, -0.6); ctx.lineTo(...tip(16, 1)); ctx.lineTo(...tip(-1, 3)); ctx.fill();
+      ctx.save(); ctx.translate(33, 0); ctx.rotate(a); fillWith(P("M -3 0.5 L 15 0.5 C 17 2.4 14 4.6 8 5.4 C 3 6 -2 7 -5 6 Z"), belly);
+      ctx.fillStyle = sh("#f2ece0"); for (const x of [6, 9.5, 13]) { ctx.beginPath(); ctx.moveTo(x - 0.9, 0.8); ctx.lineTo(x, -2.4); ctx.lineTo(x + 0.9, 0.8); ctx.fill(); } ctx.restore();
+      ctx.beginPath(); for (const x of [40, 44, 48]) { ctx.moveTo(x - 0.9, -0.8); ctx.lineTo(x, 2.4); ctx.lineTo(x + 0.9, -0.8); } ctx.fill();
+      ctx.fillStyle = spot;
+    }
     eye(39, -6.5, 1.8, "#101214");
     ctx.beginPath(); ctx.arc(49, -3, 0.8, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(20, 6); ctx.rotate(0.2 - sw * 0.25); fillWith(P(LEO_FLIP), back); ctx.restore();
@@ -736,6 +759,7 @@
     ctx.save(); ctx.translate(f.x, f.cy);
     ctx.strokeStyle = sh("#e86a5a"); ctx.lineWidth = Math.max(1, l * 0.32); ctx.lineCap = "round";
     const pts = KRILL.map(([ox, oy, p]) => [ox * s * 0.5 + Math.sin(f.ph * 0.7 + p) * s * 0.05, oy * s * 0.5 + Math.cos(f.ph * 0.9 + p) * s * 0.04]);
+    if (f.shun) pts.forEach((q, i) => { const [mx, my] = krillDodge(f, i, q[0], q[1]); q[0] += mx; q[1] += my; });
     ctx.beginPath();
     for (const [x, y] of pts) { ctx.moveTo(x + d * l * 0.5, y); ctx.quadraticCurveTo(x, y - l * 0.25, x - d * l * 0.5, y + l * 0.15); }
     ctx.stroke();
@@ -745,17 +769,32 @@
     ctx.restore();
   }
   // A Greenland shark: slow, grey-brown and ancient, with small fins. It can live for four hundred years.
+  // It is a sluggish cigar: as thick at the chest as near the tail, a blunt round head, and fins that look too small for it.
+  const GREEN_BODY = "M 49 1 C 50 -6 44 -11 34 -12 C 14 -14 -12 -13.5 -28 -8 C -33 -6 -36 -4.4 -40 -4 L -40 3.4 C -35 4 -32 6 -26 7.6 C -10 12.5 16 14 34 11.6 C 44 10 49 6.5 49 1 Z";
+  const GREEN_BELLY = "M 49 3 C 36 8 -10 7 -40 1.6 L -40 3.4 C -35 4 -32 6 -26 7.6 C -10 12.5 16 14 34 11.6 C 43 10 48 7.5 49 3 Z";
+  const GREEN_TAIL = "M 3 -4 C -3 -6 -9 -11 -15 -14 C -14 -8 -12 -3 -11 0 C -12 4 -12 7 -13 11 C -8 9 -2 6 3 3.4 Z";
   function drawGreenland(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
-    ctx.save(); ctx.scale(1, 1.2);
-    sharkForm(L, sh("#4e4a44"), sh("#7a766c"), { upper: 0.12, fin: 0.45 });
-    ctx.fillStyle = sh("#36322e");
-    for (const [sx, sy] of [[0.25, -0.04], [0.12, -0.05], [0.0, -0.03], [-0.12, -0.04], [-0.22, -0.02], [0.18, -0.01], [0.05, 0.0], [-0.06, -0.01]]) { ctx.beginPath(); ctx.arc(L * sx, L * sy, L * 0.008, 0, TAU); ctx.fill(); }
+    const skin = sh("#4e4a44"), pale = sh("#7a766c"), mark = sh("#36322e");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.02);
+    ctx.fillStyle = skin;
+    ctx.save(); ctx.translate(-39, 0); ctx.rotate(Math.sin(ph * 1.6) * 0.16); ctx.fill(P(GREEN_TAIL)); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-2, -13); ctx.quadraticCurveTo(-6, -17, -12, -17.4); ctx.lineTo(-12, -11.6); ctx.moveTo(-23, -9.4); ctx.quadraticCurveTo(-26, -12.4, -30, -12.4); ctx.lineTo(-30, -6.4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-18, 9); ctx.lineTo(-25, 13); ctx.lineTo(-26, 7); ctx.fill();
+    ctx.fill(P(GREEN_BODY));
+    ctx.fillStyle = pale; ctx.fill(P(GREEN_BELLY));
+    ctx.save(); ctx.clip(P(GREEN_BODY));
+    ctx.fillStyle = "rgba(220,235,240,0.14)"; ctx.beginPath(); ctx.ellipse(6, -11, 34, 3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = mark; ctx.beginPath();
+    for (const [px, py, r] of [[24, -6, 1], [14, -8, 1.3], [4, -4, 0.9], [-8, -7, 1.4], [-18, -3, 1], [18, -1, 0.9], [6, 2, 1.1], [-6, 0, 0.9], [-26, -4, 1.1], [-14, 3, 0.8], [32, -8, 0.8]]) { ctx.moveTo(px + r * 1.5, py); ctx.ellipse(px, py, r * 1.5, r, 0, 0, TAU); } ctx.fill();
     ctx.restore();
+    ctx.strokeStyle = mark; ctx.lineWidth = 0.7; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { ctx.moveTo(26 - i * 1.9, -2); ctx.lineTo(25.4 - i * 1.9, 3); }
+    ctx.moveTo(45, 6.4); ctx.quadraticCurveTo(39, 5.2, 35, 7.4); ctx.stroke();
+    ctx.save(); ctx.translate(18, 8); ctx.rotate(0.15 + Math.sin(ph) * 0.1); ctx.fillStyle = mark; ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-2, 6, -9, 8); ctx.quadraticCurveTo(-7, 3, -6, 0); ctx.fill(); ctx.restore();
+    eye(40, -3, 1.1, "#0b0f12");
     // a pale copepod hangs from its eye, as on many real Greenland sharks
-    ctx.strokeStyle = sh("#e8e0b0"); ctx.lineWidth = Math.max(1, L * 0.006); ctx.lineCap = "round";
-    const ex = L * 0.4, ey = -L * 0.03;
-    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(ex - L * 0.02, ey + Math.sin(ph * 2) * L * 0.01, ex - L * 0.045, ey + L * 0.006); ctx.stroke();
+    ctx.strokeStyle = sh("#e8e0b0"); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(40, -3); ctx.quadraticCurveTo(38, -3 + Math.sin(ph * 2), 35, -2); ctx.stroke();
     ctx.restore();
   }
 
@@ -765,7 +804,7 @@
   const VAMP_MANTLE = "M 44 0 C 44 -12 32 -18 16 -18 C 4 -18 -4 -14 -8 -8 L -8 8 C -4 14 4 18 16 18 C 32 18 44 12 44 0 Z";
   const VAMP_FIN = "M 30 -15 C 34 -26 26 -30 20 -24 C 18 -21 20 -17 24 -16 Z";
   function drawVampire(f) {
-    const s = f.s, cloak = Math.max(0, Math.min(1, (Math.sin(f.ph * 0.12) - 0.55) / 0.35));
+    const s = f.s, cloak = f.cloak || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(-1.15 + Math.sin(f.ph * 0.6) * 0.06);
     const body = sh("#5a1424"), web = sh("#2a0810"), spine = sh("#e8c8d0");
     const flap = Math.sin(f.ph * 2) * 0.25;
@@ -803,10 +842,12 @@
   const DUMBO_EAR = "M 0 0 C 8 -10 22 -12 26 -4 C 28 2 18 6 0 4 Z";
   const DUMBO_SKIRT = "M -24 -6 C -32 10 -34 24 -28 34 C -20 28 -12 34 -6 30 C 0 36 6 30 12 34 C 18 30 26 34 30 30 C 34 22 30 8 24 -6 Z";
   function drawDumbo(f) {
-    const s = f.s, flap = Math.sin(f.ph * 3);
-    ctx.save(); ctx.translate(f.x, f.cy + Math.sin(f.ph * 0.6) * 5 * u); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(0.25 + Math.sin(f.ph * 0.5) * 0.05);
+    const s = f.s, para = f.para || 0, down = f.down || 0, sat = f.landed ? 1 : 0;
+    // sinking, it holds its ears still and its skirt wide, like a parachute
+    const flap = Math.sin(f.ph * 3) * (1 - 0.9 * Math.max(para, sat)) - para * 0.9;
+    ctx.save(); ctx.translate(f.x, f.cy + Math.sin(f.ph * 0.6) * 5 * u * (1 - down)); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate((0.25 + Math.sin(f.ph * 0.5) * 0.05) * (1 - Math.max(para, down)) + Math.sin(f.ph * 0.5) * 0.08 * para);
     const skin = sh("#f0a888"), dark = sh("#d8806a");
-    ctx.save(); ctx.translate(0, 2); ctx.scale(1 - flap * 0.06, 1 + flap * 0.08); fillWith(P(DUMBO_SKIRT), dark); ctx.restore();
+    ctx.save(); ctx.translate(0, 2); ctx.scale((1 - flap * 0.06) * (1 + para * 0.45), (1 + flap * 0.08) * (1 - para * 0.25)); fillWith(P(DUMBO_SKIRT), dark); ctx.restore();
     ctx.save(); ctx.translate(-18, -30); ctx.scale(-1, 1); ctx.rotate(-flap * 0.4); fillWith(P(DUMBO_EAR), dark); ctx.restore();
     fillWith(P(DUMBO_HEAD), skin);
     ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.beginPath(); ctx.ellipse(6, -34, 9, 6, -0.4, 0, TAU); ctx.fill();
@@ -826,12 +867,23 @@
     fillWith(P(VIP_BODY), body);
     ctx.save(); ctx.clip(P(VIP_BODY)); ctx.fillStyle = sheen; ctx.beginPath(); ctx.ellipse(4, -4, 40, 3, 0, 0, TAU); ctx.fill(); ctx.restore();
     // the long fin ray arches forward with a light at its tip
-    ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(22, -11); ctx.quadraticCurveTo(34, -30 + Math.sin(f.ph) * 2, 52, -22); ctx.stroke();
-    ctx.fillStyle = sca("#7ad8ff", 0.35); ctx.beginPath(); ctx.arc(52, -22, 4, 0, TAU); ctx.fill();
-    ctx.fillStyle = sc("#bdf2ff"); ctx.beginPath(); ctx.arc(52, -22, 1.6, 0, TAU); ctx.fill();
+    // (luring, it holds the light right in front of its teeth and lets it flicker)
+    const lure = f.lure || 0, open = f.snap || 0, lx = 52 + lure * 3 + Math.sin(f.ph * 3) * 1.6 * lure, ly = -22 + lure * 17 + Math.sin(f.ph * 4.3) * 2 * lure;
+    ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(22, -11); ctx.quadraticCurveTo(34 + lure * 10, -30 + Math.sin(f.ph) * 2, lx, ly); ctx.stroke();
+    ctx.fillStyle = sca("#7ad8ff", 0.35); ctx.beginPath(); ctx.arc(lx, ly, 4 + lure * (3 + Math.sin(f.ph * 6) * 2), 0, TAU); ctx.fill();
+    ctx.fillStyle = sc("#bdf2ff"); ctx.beginPath(); ctx.arc(lx, ly, 1.6 + lure * 0.6, 0, TAU); ctx.fill();
     // fangs that do not fit in its mouth
     ctx.strokeStyle = sh("#e8eef0"); ctx.lineWidth = 1.1; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(36, -2); ctx.quadraticCurveTo(39, 4, 37, 10); ctx.moveTo(32, -1); ctx.quadraticCurveTo(34, 4, 32, 8); ctx.moveTo(39, 5); ctx.quadraticCurveTo(42, -2, 40, -9); ctx.moveTo(34, 6); ctx.quadraticCurveTo(36, 0, 35, -6); ctx.stroke();
+    if (open > 0.02) {
+      // snapping: the lower jaw swings down with its own fangs
+      const a = open * 0.95, jx = 24 + Math.cos(a) * 17, jy = 1 + Math.sin(a) * 17;
+      ctx.fillStyle = sh("#5a2030"); ctx.beginPath(); ctx.moveTo(23, 0); ctx.lineTo(40, -2); ctx.lineTo(jx, jy); ctx.lineTo(22, 7); ctx.fill();
+      ctx.save(); ctx.translate(24, 1); ctx.rotate(a); fillWith(P("M -3 1 L 17 0 C 17 4 10 6.5 -4 7 Z"), body);
+      ctx.beginPath(); ctx.moveTo(15, 2); ctx.quadraticCurveTo(18, -5, 16, -11); ctx.moveTo(10, 3); ctx.quadraticCurveTo(12, -3, 11, -8); ctx.stroke(); ctx.restore();
+    }
+    ctx.beginPath(); ctx.moveTo(36, -2); ctx.quadraticCurveTo(39, 4, 37, 10); ctx.moveTo(32, -1); ctx.quadraticCurveTo(34, 4, 32, 8);
+    if (open <= 0.02) { ctx.moveTo(39, 5); ctx.quadraticCurveTo(42, -2, 40, -9); ctx.moveTo(34, 6); ctx.quadraticCurveTo(36, 0, 35, -6); }
+    ctx.stroke();
     ctx.fillStyle = sca("#6ad8ff", 0.9);
     for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(26 - i * 7, 6 - i * 0.45, 1.1, 0, TAU); ctx.fill(); }
     ctx.fillStyle = sh("#9aa8b0"); ctx.beginPath(); ctx.arc(30, -5, 3.6, 0, TAU); ctx.fill();
@@ -841,7 +893,7 @@
   // A pelican eel (gulper): a huge loose mouth that opens like a bag, a tiny eye, and a whip of a tail
   // with a pink light at its tip.
   function drawGulper(f) {
-    const s = f.s, open = Math.max(0, Math.sin(f.ph * 0.35)) ** 2, swim = f.ph * 2.5;
+    const s = f.s, open = f.gape === undefined ? 0.12 : f.gape, swim = f.ph * 2.5;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const body = sh("#16141a"), pouch = sh("#2a1a24"), rim = sh("#5a4a5a");
     // the whip tail, as a tapering wave behind the head
@@ -856,15 +908,15 @@
     ctx.fillStyle = sc("#ff8ab0"); ctx.beginPath(); ctx.arc(tx, ty, 1.8, 0, TAU); ctx.fill();
     // the head, then the long jaws from a hinge just behind the eye
     ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(10, -1, 9, 6, 0, 0, TAU); ctx.fill();
-    const hx = 12, hy = -2, up = -0.04 - open * 0.22, jaw = 36;
-    const ux = hx + Math.cos(up) * jaw, uy = hy + Math.sin(up) * jaw, lx = hx + jaw * 0.98, ly = hy + 4 + open * 6;
+    const hx = 12, hy = -2, up = -0.04 - open * 0.75, jaw = 36, down = 0.12 + open * 0.8;
+    const ux = hx + Math.cos(up) * jaw, uy = hy + Math.sin(up) * jaw, lx = hx + Math.cos(down) * jaw * 0.98, ly = hy + Math.sin(down) * jaw;
     // the pouch hangs between the jaws like a pelican's, and swells as it gulps
     ctx.fillStyle = pouch; ctx.beginPath(); ctx.moveTo(hx, hy);
     ctx.lineTo(ux, uy); ctx.lineTo(lx, ly);
-    ctx.quadraticCurveTo(hx + jaw * 0.55, ly + 6 + open * 8, hx - 2, hy + 5); ctx.closePath(); ctx.fill();
+    ctx.quadraticCurveTo(hx + jaw * (0.5 - open * 0.25), ly + 6 + open * 16, hx - 2, hy + 5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = sh("#4a2a3a"); ctx.beginPath(); ctx.moveTo(hx + 3, hy + 0.5); ctx.lineTo(ux - 3, uy + 1.2); ctx.lineTo(lx - 3, ly - 1.2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = rim; ctx.lineWidth = 1.2; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(hx + jaw * 0.55, ly + 6 + open * 8, hx - 2, hy + 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(hx + jaw * (0.5 - open * 0.25), ly + 6 + open * 16, hx - 2, hy + 5); ctx.stroke();
     ctx.fillStyle = sh("#d8d0c8");
     for (let i = 1; i < 8; i++) { const f2 = i / 8, tx2 = hx + (ux - hx) * f2, ty2 = hy + (uy - hy) * f2; ctx.beginPath(); ctx.moveTo(tx2 - 0.8, ty2 + 1); ctx.lineTo(tx2, ty2 + 2.6); ctx.lineTo(tx2 + 0.8, ty2 + 1); ctx.fill(); }
     ctx.strokeStyle = body; ctx.lineWidth = 2.6; ctx.lineCap = "round";
@@ -1018,7 +1070,7 @@
   // ---- reacting to the diver -----------------------------------------------------------
   // most fish swim out of the way of the diver
   function shyFish(f) {
-    if (near(f.x, f.cy || 0, 110 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - diver.x) || 1) * 170 * u));
+    if (near(f.x, f.cy || 0, 110 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 170 * u));
   }
   // a garibaldi defends its patch of kelp: it swims right up to the diver and hangs there, facing it
   function boldFish(f) {
@@ -1026,7 +1078,7 @@
   }
   // a brittle star wriggles away over the sand
   function crawlAway(f, F, k) {
-    if (near(f.x, f.cy || 0, 100 * u) > 0) { f.dir = Math.sign(f.x - diver.x) || f.dir; f.x = Math.max(scene.floorL + 30 * u, Math.min(scene.floorR - 30 * u, f.x + f.dir * 0.35 * u * k)); }
+    if (near(f.x, f.cy || 0, 100 * u) > 0) { f.dir = Math.sign(f.x - nearX) || f.dir; f.x = Math.max(scene.floorL + 30 * u, Math.min(scene.floorR - 30 * u, f.x + f.dir * 0.35 * u * k)); }
   }
 
   // ---- the table of new animals -------------------------------------------------------
@@ -1085,7 +1137,7 @@
   THUMBS.krill = () => drawKrill({ x: 60, cy: 42, dir: 1, s: 100, ph: 1.2 });
   THUMBS.flatfish = () => drawFlatfish({ x: 60, cy: sandY(60) - 16, dir: 1, s: 70, ph: 1, bury: 0, view: 0.75 });
   THUMBS.hatchet = () => drawHatchet({ x: 58, cy: 40, dir: 1, s: 96, ph: 1 });
-  THUMBS.gulper = () => drawGulper({ x: 54, cy: 40, dir: 1, s: 96, ph: 2 });
+  THUMBS.gulper = () => drawGulper({ x: 50, cy: 38, dir: 1, s: 96, ph: 2, gape: 0.7 });
 
   // ---- moments ---------------------------------------------------------------------
   function buildWave6(s) {

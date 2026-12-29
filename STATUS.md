@@ -1,8 +1,8 @@
 ---
-status: bezig
+status: klaar
 laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Fase 2 van 'levende wateren' staat op branch levende-wateren: alle tien wateren hebben nu een eigen landschap (nog niet online).
-Volgende stap: Fase 3: dieren laten reageren op elkaar, op hun omgeving en op dag en nacht.
-Wacht op: Akkoord op fase 2
+Laatste resultaat: 'Levende wateren' staat online: elk water heeft een eigen landschap, dieren jagen, vluchten, slapen en hebben eigen gewoonten, en de startpagina heeft nieuwe foto's.
+Volgende stap: De nieuwe oceaan op een echte telefoon bekijken.
+Wacht op: Nog bepalen

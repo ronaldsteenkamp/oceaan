@@ -9,8 +9,8 @@
         const g = sources[Math.floor(Math.random() * sources.length)];
         x = g.x + (g.kind === "wreck" ? g.dir * 0.13 * g.w : 0);
       } else {
-        const kp = scene.kelpBack[Math.floor(Math.random() * scene.kelpBack.length)];
-        x = kp ? kp.x : Math.random() * W;
+        const from = scene.decor ? scene.decor.bubbles : scene.kelpBack.map(kp => kp.x);
+        x = from.length ? from[Math.floor(Math.random() * from.length)] : Math.random() * W;
       }
       const n = 1 + Math.floor(Math.random() * 4);
       for (let i = 0; i < n; i++) bubbles.push({ x: x + (Math.random() - 0.5) * 10 * u, y: sandY(x) - 10 * u - i * 8 * u, r: (1 + Math.random() * 3) * u, ph: Math.random() * TAU });
@@ -62,7 +62,7 @@
   function lifePoints(S) {
     const fy = x => sandY(x) + 2 * u, one = o => o ? [o] : null;
     return Object.assign({
-      crab: () => S.crabs.map(c => [c.x, fy(c.x) - c.s * 0.4]), starfish: () => S.starfish.map(f => [f.x, fy(f.x)]),
+      crab: () => S.crabs.map(c => [c.x, crabY(c.x) + 2 * u - c.s * 0.4]), starfish: () => S.starfish.map(f => [f.x, fy(f.x)]),
       urchin: () => S.urchins.map(o => [o.x, fy(o.x)]), octopus: () => S.octopus && [S.octopus.x, fy(S.octopus.x) - 20 * u],
       ray: () => S.ray && [S.ray.x, fy(S.ray.x) - S.ray.lift], eels: () => S.ground.filter(g => g.kind === "eels").map(g => [g.x, fy(g.x) - 30 * u]),
       seahorse: () => S.seahorses.map(h => [h.x, fy(h.x) - h.lift]), puffer: () => S.puffer && [S.puffer.x, S.puffer.y],
@@ -243,57 +243,6 @@
     ctx.beginPath(); ctx.arc(mx - s * 0.35, my - s * 0.35, s * 0.35, 0, TAU); ctx.fill();
   }
 
-  function drawStatue(g) {
-    const s = g.s, x = g.x, y = sandY(x) + 6 * u;
-    const stone = sh("#a8a493"), shade = sh("#6f6c5f"), moss = sh("#4f7a45", 0.05), gold = sh("#c9a24a", 0.1);
-    // a temple gate on three steps
-    const gx = x + g.dir * s * 0.7;
-    ctx.fillStyle = shade;
-    for (let i = 0; i < 3; i++) ctx.fillRect(gx - s * (1.0 - i * 0.12), y - s * 0.12 * (i + 1), s * (2.0 - i * 0.24), s * 0.12);
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = stone;
-      ctx.fillRect(gx + side * s * 0.6 - s * 0.13, y - s * 1.95, s * 0.26, s * 1.6);
-      ctx.strokeStyle = shade; ctx.lineWidth = Math.max(1, s * 0.015);
-      ctx.beginPath(); ctx.moveTo(gx + side * s * 0.6, y - s * 1.9); ctx.lineTo(gx + side * s * 0.6, y - s * 0.4); ctx.stroke();
-    }
-    ctx.fillStyle = stone;
-    ctx.fillRect(gx - s * 0.85, y - s * 2.1, s * 1.7, s * 0.18);
-    ctx.beginPath();
-    ctx.moveTo(gx - s * 0.85, y - s * 2.1); ctx.lineTo(gx - s * 0.1, y - s * 2.55); ctx.lineTo(gx, y - s * 2.42);
-    ctx.lineTo(gx + s * 0.12, y - s * 2.5); ctx.lineTo(gx + s * 0.85, y - s * 2.1);
-    ctx.fill();
-    ctx.fillStyle = gold;
-    ctx.beginPath(); ctx.arc(gx, y - s * 2.24, s * 0.08, 0, TAU); ctx.fill();
-    const tiles = ["#2f6fb0", "#d9a441", "#b45a3c", "#e8e2d0"];
-    for (let i = 0; i < 12; i++) { ctx.fillStyle = sh(tiles[i % 4], 0.1); ctx.fillRect(gx - s * 0.72 + i * s * 0.12, y - s * 0.36, s * 0.1, s * 0.1); }
-    // a fallen stone head, half sunk in the sand
-    ctx.save();
-    ctx.translate(x - g.dir * s * 0.55, y + s * 0.1);
-    ctx.scale(faceOf(g), 1);
-    ctx.rotate(-0.2);
-    ctx.fillStyle = stone;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.6, 0);
-    ctx.bezierCurveTo(-s * 0.7, -s * 1.1, s * 0.1, -s * 1.5, s * 0.45, -s * 1.0);
-    ctx.lineTo(s * 0.5, -s * 0.78); ctx.lineTo(s * 0.68, -s * 0.55); ctx.lineTo(s * 0.5, -s * 0.48);
-    ctx.lineTo(s * 0.55, -s * 0.36); ctx.lineTo(s * 0.48, -s * 0.3); ctx.lineTo(s * 0.52, -s * 0.2);
-    ctx.quadraticCurveTo(s * 0.4, 0, s * 0.2, s * 0.05);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = shade;
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(-s * 0.45 + i * s * 0.13, -s * 1.12 - Math.sin(i / 6 * Math.PI) * s * 0.18, s * 0.11, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = shade; ctx.lineWidth = Math.max(1, s * 0.03); ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(s * 0.18, -s * 0.72); ctx.quadraticCurveTo(s * 0.3, -s * 0.66, s * 0.4, -s * 0.72);
-    ctx.moveTo(s * 0.25, -s * 0.85); ctx.quadraticCurveTo(s * 0.33, -s * 0.9, s * 0.43, -s * 0.86);
-    ctx.moveTo(-s * 0.1, -s * 0.6); ctx.quadraticCurveTo(-s * 0.2, -s * 0.4, -s * 0.05, -s * 0.3);
-    ctx.moveTo(-s * 0.3, -s * 0.9); ctx.lineTo(-s * 0.15, -s * 0.55); ctx.lineTo(-s * 0.22, -s * 0.3);
-    ctx.stroke();
-    ctx.fillStyle = moss;
-    for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(-s * 0.5 + ((i * 37) % 90) / 100 * s, -s * 0.2 - ((i * 23) % 60) / 100 * s, s * 0.05, 0, TAU); ctx.fill(); }
-    ctx.restore();
-  }
-
   function drawArch(g) {
     const s = g.s, x = g.x, y = sandY(x) + 8 * u;
     const rock = sh(water.name === "rif" ? "#7a7262" : "#5c625a", 0.05);
@@ -321,7 +270,7 @@
     ctx.fillStyle = "#06090c";
     ctx.beginPath(); ctx.ellipse(cx, cy, s * 0.2, s * 0.28, 0.1, 0, TAU); ctx.fill();
     g.eyeX = cx; g.eyeY = cy - s * 0.04;
-    const tufts = water.name === "rif" ? ["#ff7f6b", "#c77dff", "#ffb347"] : water.kelp;
+    const tufts = water.name === "rif" ? ["#ff7f6b", "#c77dff", "#ffb347"] : water.name === "diepzee" ? PEN_COLORS : water.kelp;
     ctx.lineCap = "round";
     for (let i = 0; i < 5; i++) {
       const tx = x - s * 0.6 + i * s * 0.3, ty = y - s * 1.82;
@@ -380,7 +329,7 @@
     const s = h.s;
     const threat = near(h.x, sandY(h.x) - s, 90 * u);
     h.hide += ((threat ? 1 : 0) - h.hide) * (threat ? 0.25 : 0.02);
-    if (h.hide < 0.3) { h.x += h.dir * 0.15 * u * k; h.leg += 0.2 * k; }
+    if (h.hide < 0.3) { h.x += h.dir * 0.15 * u * k * nightPace(); h.leg += 0.2 * k * nightPace(); }
     if (h.x < scene.floorL + 15) h.dir = 1;
     if (h.x > scene.floorR - 15) h.dir = -1;
     if (Math.random() < 0.002 * k) h.dir *= -1;
@@ -518,8 +467,13 @@
   }
 
   function drawSeal(se, k) {
+    // an orca or a great white: it turns away and swims for its life
+    const foe = se.y === undefined ? null : hunterNear(se.x, se.y, true, se);
+    se.alarm = (se.alarm || 0) + ((foe ? 1 : 0) - (se.alarm || 0)) * Math.min(1, (foe ? 0.12 : 0.012) * k);
+    if (foe) { se.dir = Math.sign(se.x - foe.x) || se.dir; se.y0 += ((foe.y > H * 0.42 ? H * 0.2 : H * 0.62) - se.y0) * 0.01 * k; }
+    const rush = 1 + 1.6 * se.alarm;
     se.ph += 0.018 * k;
-    se.x += se.dir * 1.1 * u * k;
+    se.x += se.dir * 1.1 * u * k * rush;
     const turnAt = se.shiny ? -se.s * 0.4 : se.s; // a shiny seal turns before it leaves the screen
     if ((se.dir > 0 && se.x > W + turnAt) || (se.dir < 0 && se.x < -turnAt)) {
       // a seal that has swum off comes back as a different seal
@@ -575,13 +529,17 @@
       p.ph += 0.012 * p.sp * k;
       const cyc = p.ph % TAU;
       const depthF = Math.max(0, Math.sin(cyc * 0.5)); // 0 at the surface, 1 at the deepest point of the dive
-      const vx = (1.2 + depthF * 0.8) * u;
+      // away from an orca or a leopard seal
+      const foe = hunters().find(o => (o.big || o.who.key === "leopardseal") && Math.hypot(p.x - o.x, p.y0 - o.y) < o.r + 60 * u);
+      p.alarm = (p.alarm || 0) + ((foe ? 1 : 0) - (p.alarm || 0)) * Math.min(1, (foe ? 0.12 : 0.012) * k);
+      if (foe) p.dir = Math.sign(p.x - foe.x) || p.dir;
+      const vx = (1.2 + depthF * 0.8) * u * (1 + 1.2 * p.alarm);
       p.x += p.dir * vx * k;
       const pgGet = () => [p.x, waveY(p.x) + 6 * u + Math.max(0, Math.sin((p.ph % TAU) * 0.5)) * p.depth];
       if (p.shiny) { if ((p.dir < 0 && p.x < 30 * u) || (p.dir > 0 && p.x > W - 30 * u)) p.dir *= -1; }
       else if (p.x < -40) { p.x = W + 30; maybeShiny("penguins", p, p.s * 0.7, pgGet); }
       else if (p.x > W + 40) { p.x = -30; maybeShiny("penguins", p, p.s * 0.7, pgGet); }
-      const y = waveY(p.x) + 6 * u + depthF * p.depth;
+      const y = p.y0 = waveY(p.x) + 6 * u + depthF * p.depth;
       const vy = Math.cos(cyc * 0.5) * 0.5 * p.depth * 0.012 * p.sp;
       const s = p.s;
       const recolor = p.shiny && beginShiny(p.shiny);

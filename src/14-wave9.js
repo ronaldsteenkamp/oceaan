@@ -94,7 +94,7 @@
     f.fast = (f.fast || 0) - k / 60;
     if (near(f.x, f.cy, 110 * u) > 0) {
       f.fast = 2;
-      f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - diver.x) || 1) * 160 * u));
+      f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 160 * u));
       f.x += (Math.sign(f.tx - f.x) || 0) * 0.6 * u * k;
     }
   }

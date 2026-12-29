@@ -14,6 +14,7 @@ Online zetten gaat met publish.py, of met de Action in ci/pages.yml (zodra die i
 """
 import base64
 import hashlib
+import re
 import json
 import os
 import shutil
@@ -52,6 +53,11 @@ def assemble_page():
     def read(name):
         return (SRC / name).read_text(encoding="utf-8")
     scripts = sorted(SRC.glob("[0-9][0-9]-*.js"))
+    # twee functies met dezelfde naam: de laatste wint stil, en dan tekent er iets anders dan je denkt
+    names = [n for p in scripts for n in re.findall(r"^  function (\w+)", p.read_text(encoding="utf-8"), re.M)]
+    double = sorted({n for n in names if names.count(n) > 1})
+    if double:
+        raise SystemExit("Dubbele functienaam in src/: " + ", ".join(double))
     page = (read("head.html") + "<style>\n" + font_css(embed=True) + read("styles.css") + "</style>\n" + read("body.html")
             + "<script>\n(() => {\n" + "".join(p.read_text(encoding="utf-8") for p in scripts) + "})();\n</script>\n")
     DIST.mkdir(exist_ok=True)

@@ -165,7 +165,7 @@
   // A yellow-bellied sea snake: black on top, yellow underneath, with a flat paddle tail.
   function drawSeaSnake(f) {
     const s = f.s, pts = snakePoints(s, f.ph);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate(f.tilt || 0);
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     for (const [col, off, w] of [[sh("#f2c830"), s * 0.02, 0.08], [sh("#1a1a1a"), -s * 0.012, 0.06]]) {
       ctx.strokeStyle = col; ctx.lineWidth = s * w;
@@ -181,16 +181,21 @@
 
   // A sea krait: blue with black rings and a yellow snout.
   function drawKrait(f) {
-    const s = f.s, pts = snakePoints(s, f.ph + 1);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
+    const s = f.s, coil = f.coil || 0;
+    // by day it lies rolled up in a low heap, its head on top
+    const pts = snakePoints(s, f.ph + 1).map(([x, y], i) => {
+      const fr = i / 16, a = 0.5 + fr * TAU * 1.9, r = s * (0.05 + 0.24 * fr);
+      return [x + (Math.cos(a) * r - x) * coil, y + (Math.sin(a) * r * 0.36 - s * 0.15 * (1 - fr) - y) * coil];
+    }), [hx, hy] = pts[0];
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate((f.tilt || 0) * (1 - coil));
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.strokeStyle = sh("#6a9ad8"); ctx.lineWidth = s * 0.075;
     ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
     ctx.strokeStyle = sh("#141820"); ctx.lineWidth = s * 0.08; ctx.lineCap = "butt";
     for (let i = 1; i < pts.length - 1; i += 2) { const [x, y] = pts[i], [x2, y2] = pts[i + 1]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x2 - x) * 0.45, y + (y2 - y) * 0.45); ctx.stroke(); }
-    ctx.fillStyle = sh("#6a9ad8"); ctx.beginPath(); ctx.ellipse(s * 0.52, pts[0][1], s * 0.05, s * 0.035, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(s * 0.56, pts[0][1] + s * 0.005, s * 0.025, s * 0.02, 0, 0, TAU); ctx.fill();
-    eye(s * 0.53, pts[0][1] - s * 0.012, s * 0.009, "#101010");
+    ctx.fillStyle = sh("#6a9ad8"); ctx.beginPath(); ctx.ellipse(hx + s * 0.02, hy, s * 0.05, s * 0.035, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(hx + s * 0.06, hy + s * 0.005, s * 0.025, s * 0.02, 0, 0, TAU); ctx.fill();
+    eye(hx + s * 0.03, hy - s * 0.012, s * 0.009, "#101010");
     ctx.restore();
   }
 
@@ -258,30 +263,37 @@
   const IGU_LEG = "M 0 0 C 3 3 3 7 0 9 L -4 10 L -1 11 L 3 10.5 L 4 8.5 C 6 6 5 2 3 -1 Z";
   function drawIguana(f) {
     const s = f.s;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.tilt || 0);
+    const grazing = f.feed || 0, bob = grazing * (0.16 + 0.12 * Math.sin(f.ph * 9));
     const skin = sh("#3a4040"), dark = sh("#262c2c"), crest = sh("#6a7068");
-    const swim = f.ph * 3;
+    const swim = f.ph * 3 * (1 - grazing * 0.8);
     ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(10, 3); ctx.rotate(0.6 + Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
+    ctx.save(); ctx.translate(10, 3); ctx.rotate(0.6 + Math.sin(swim) * 0.3 * (1 - grazing)); ctx.fill(P(IGU_LEG)); ctx.restore();
     ctx.save(); ctx.translate(-16, 3); ctx.rotate(0.9 + Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
     // the flat tail waves like an eel
     const tail = [];
-    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr, 3.6 * (1 - fr * 0.85)]); }
+    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr * (1 - grazing * 0.6) + grazing * 5 * fr, 3.6 * (1 - fr * 0.85)]); }
     ctx.fillStyle = skin; ctx.beginPath();
     tail.forEach(([x, y, w], i) => i ? ctx.lineTo(x, y - w) : ctx.moveTo(x, y - w));
     for (let i = tail.length - 1; i >= 0; i--) ctx.lineTo(tail[i][0], tail[i][1] + tail[i][2]);
     ctx.closePath(); ctx.fill();
-    ctx.fill(P(IGU_BODY)); ctx.fill(P(IGU_HEAD));
+    ctx.fill(P(IGU_BODY));
+    // the head nods down to scrape at the algae
+    ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3); ctx.fill(P(IGU_HEAD)); ctx.restore();
     // crest spikes from the head down the back and onto the tail
     ctx.fillStyle = crest;
     for (let i = 0; i < 10; i++) { const x = 22 - i * 4.6, h = i < 2 ? 3 : 4.4; ctx.beginPath(); ctx.moveTo(x - 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x, -8.8 - h + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x + 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.fill(); }
     for (let i = 1; i < 9; i++) { const [x, y, w] = tail[i]; ctx.beginPath(); ctx.moveTo(x - 1.2, y - w); ctx.lineTo(x, y - w - 2.6 * (1 - i / 10)); ctx.lineTo(x + 1.2, y - w); ctx.fill(); }
     // pale salt crust on the head, and a red eye
-    ctx.fillStyle = "rgba(220,220,210,0.35)"; ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(220,220,210,0.35)"; 
+    ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3);
+    ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
+    if (asleep) { ctx.strokeStyle = "#8a9088"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(27.4, -5.2); ctx.lineTo(30.6, -5.2); ctx.stroke(); }
+    else { ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.fillStyle = skin;
     ctx.save(); ctx.translate(14, 4); ctx.rotate(0.4 - Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
     ctx.save(); ctx.translate(-12, 4); ctx.rotate(0.7 - Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
-    ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -410,15 +422,22 @@
 
   // A feather star: ten feathery arms that wave in the current.
   function drawFeather(f) {
-    const s = f.s;
+    const s = f.s, curl = f.curl || 0, fly = f.fly || 0;
     ctx.save(); ctx.translate(f.x, f.cy);
-    ctx.fillStyle = sh("#6a6458"); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.45, s * 0.25, 0, Math.PI, TAU); ctx.fill();
+    // its stone stays behind when it swims off; then only the small cup of its body shows
+    ctx.fillStyle = sh("#6a6458"); ctx.beginPath();
+    if (fly) ctx.ellipse(f.home - f.x, sandY(f.home) + 4 * u - f.cy, s * 0.45, s * 0.25, 0, Math.PI, TAU); else ctx.ellipse(0, 0, s * 0.45, s * 0.25, 0, Math.PI, TAU);
+    ctx.fill();
+    if (fly) { ctx.fillStyle = sh("#e8603a"); ctx.beginPath(); ctx.ellipse(0, -s * 0.18, s * 0.13, s * 0.1, 0, 0, TAU); ctx.fill(); }
     ctx.lineCap = "round";
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + (i - 4.5) * 0.28 + Math.sin(f.ph * 0.8 + i) * 0.12, len = s * (1.0 + (i % 3) * 0.15);
       const col = sh(i % 2 ? "#f2c030" : "#e8603a");
       // the feathery arms rise from the small body and curl outwards and down at the tips, like a fountain
-      const cx = Math.cos(a) * len * 0.45 + Math.sin(f.ph + i) * s * 0.08, cy = -s * 0.2 + Math.sin(a) * len * 1.0, ex = Math.cos(a) * len * 1.15, ey = -s * 0.2 + Math.sin(a) * len * 0.5 + s * 0.05;
+      let cx = Math.cos(a) * len * 0.45 + Math.sin(f.ph + i) * s * 0.08, cy = -s * 0.2 + Math.sin(a) * len * 1.0, ex = Math.cos(a) * len * 1.15, ey = -s * 0.2 + Math.sin(a) * len * 0.5 + s * 0.05;
+      // rolled up the tips come back in; swimming, the odd arms stroke down while the even ones go up
+      if (curl) { cx += (Math.cos(a) * len * 0.95 - cx) * curl; cy += (-s * 0.55 - cy) * curl; ex += (Math.cos(a) * len * 0.12 - ex) * curl; ey += (-s * (0.62 + 0.03 * (i % 3)) - ey) * curl; }
+      if (fly) { const beat = Math.sin(f.ph * 2 + (i % 2) * Math.PI) * s * fly; ey += beat * 0.75; cy += beat * 0.3; }
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, s * 0.05);
       ctx.beginPath(); ctx.moveTo(0, -s * 0.2); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
       ctx.lineWidth = Math.max(0.5, s * 0.02);
@@ -434,23 +453,23 @@
   const ALB_BILL = "M 55 -41 C 64 -41 73 -39 77 -37 C 80 -36 80 -32 77 -33 C 70 -34 62 -35 55 -35 Z";
   const ALB_LONGWING = "M 0 0 C 20 -7 50 -11 86 -7 C 50 -2 20 2 0 5 Z";
   function drawAlbatross(f) {
-    const s = f.s, spread = Math.max(0, Math.sin(f.ph * 0.12) - 0.85) / 0.15;
+    if (f.hab === "away") return; // out of sight, high in the air
+    const s = f.s, wing1 = f.wing || 0, flap = Math.sin(f.ph * 5) * 0.35 * wing1, spread = f.wing === undefined ? Math.max(0, Math.sin(f.ph * 0.12) - 0.85) / 0.15 : wing1;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const white = sh("#f6f6f2"), wing = sh("#3a3a42");
-    if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI + 0.3 + spread * 0.5); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), sh("#2a2a30")); ctx.restore(); }
+    if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI + 0.2 + spread * 0.25 + flap); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), sh("#2a2a30")); ctx.restore(); }
     fillWith(P(ALB_BODY), white);
     // a pale grey back, then the folded wing or a raised one
     paintInside(P(ALB_BODY), sh("#d8dadc"), P("M -60 -40 L 20 -40 L 20 -16 C 0 -16 -30 -14 -60 -6 Z"));
-    if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI - 0.3 - spread * 0.6); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), wing); ctx.restore(); }
+    if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI + 0.02 + spread * 0.08 + flap * 0.8); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), wing); ctx.restore(); }
     else fillWith(P(ALB_WING), wing);
     fillWith(P(ALB_BILL), sh("#f0b0a0"));
     ctx.fillStyle = sh("#d88a78"); ctx.beginPath(); ctx.arc(77, -34.5, 2.2, 0, TAU); ctx.fill();
     ctx.fillStyle = "rgba(90,90,100,0.45)"; ctx.beginPath(); ctx.ellipse(48, -41, 5, 2.4, -0.2, 0, TAU); ctx.fill();
     eye(49, -40.5, 1.8, "#101010");
     // a pink foot paddles under the water
-    ctx.save(); ctx.translate(-6, 4); ctx.rotate(Math.sin(f.ph * 2) * 0.5); fillUnder(P("M -3 0 L 3 0 L 6 12 L -6 12 Z"), sh("#f0b8a0")); ctx.restore();
-    underVeil(P(ALB_BODY));
-    ripple(-44, 34, f.ph);
+    ctx.save(); ctx.translate(-6, 4); ctx.rotate(Math.sin(f.ph * (wing1 > 0.3 ? 7 : 2)) * (0.5 + 0.5 * wing1)); fillUnder(P("M -3 0 L 3 0 L 6 12 L -6 12 Z"), sh("#f0b8a0")); ctx.restore();
+    if (!(f.high > 0)) { underVeil(P(ALB_BODY)); ripple(-44, 34, f.ph); }
     ctx.restore();
   }
   // A white pelican on the water: S-shaped neck, a long orange bill with a pouch. Now and then it scoops.
@@ -460,17 +479,23 @@
   const PEL_POUCH = "M 2 4 C 16 10 30 14 38 15 C 28 22 14 20 2 10 Z";
   const PEL_WING = "M 22 -20 C 0 -27 -30 -21 -52 -10 C -38 -7 -10 -9 22 -14 Z";
   function drawPelican(f) {
-    const s = f.s, dip = Math.max(0, Math.sin(f.ph * 0.2) - 0.9) / 0.1;
+    const s = f.s, dip = f.dip === undefined ? Math.max(0, Math.sin(f.ph * 0.2) - 0.9) / 0.1 : f.dip, full = f.full || 0, gulp = f.lift1 || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const white = sh("#f4f0e4");
     fillWith(P(PEL_BODY), white);
     fillWith(P(PEL_WING), sh("#c8c4b8"));
     paintInside(P(PEL_WING), sh("#2a2a2a"), P("M -60 -30 L -30 -30 L -30 0 L -60 0 Z"));
     // the head and bill swing down into the water when it scoops
-    ctx.save(); ctx.translate(26, -24); ctx.rotate(dip * 1.1); ctx.translate(-26, 24);
+    ctx.save(); ctx.translate(26, -24); ctx.rotate(dip * 1.1 - gulp * 0.3); ctx.translate(-26, 24);
     fillWith(P(PEL_NECK), white);
-    ctx.save(); ctx.translate(42, -52); ctx.rotate(0.1 + dip * 0.5);
-    fillWith(P(PEL_POUCH), sh("#f2c878")); fillWith(P(PEL_BILL), sh("#e89838"));
+    ctx.save(); ctx.translate(42, -52); ctx.rotate(0.1 + dip * 0.5 - gulp * 0.6);
+    // a full pouch hangs down, and the water runs out along the edge of the bill
+    ctx.save(); ctx.translate(0, 8); ctx.scale(1, 1 + full * 1.5); ctx.translate(0, -8); fillWith(P(PEL_POUCH), sh("#f2c878")); ctx.restore();
+    if (full > 0.08 && f.hab === "drain") {
+      ctx.fillStyle = "rgba(205,235,250,0.85)"; ctx.beginPath();
+      for (let i = 0; i < 7; i++) { const p = ((f.drip || 0) * 1.3 + i * 0.37) % 1, x = 20 + (i * 11) % 24; ctx.moveTo(x + 1.6, 16 + p * 32); ctx.ellipse(x, 16 + p * 32, 1.5, 2.6, 0, 0, TAU); } ctx.fill();
+    }
+    fillWith(P(PEL_BILL), sh("#e89838"));
     ctx.restore();
     ctx.fillStyle = sh("#f2d8a8"); ctx.beginPath(); ctx.arc(37, -53, 3, 0, TAU); ctx.fill();
     eye(37.5, -53, 1.5, "#101010");
@@ -485,10 +510,12 @@
   const WALRUS_TAIL = "M 0 0 C -10 -10 -20 -12 -24 -8 C -20 -2 -20 4 -24 10 C -18 14 -8 10 0 4 Z";
   function drawWalrus(f) {
     const s = f.s, swing = Math.sin(f.ph * 2);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    // down on the floor it is under water as a whole: no water line across its body
+    const deep = f.under > 0.5, part = deep ? fillWith : fillUnder;
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.tilt || 0);
     const skin = sh("#b4806a"), dark = sh("#8a5a48"), pad = sh("#d4a48c");
-    ctx.save(); ctx.translate(20, 22); ctx.rotate(-0.3 - swing * 0.35); fillUnder(P(WALRUS_FLIP), dark); ctx.restore();
-    ctx.save(); ctx.translate(-66, 14); ctx.rotate(swing * 0.25); fillUnder(P(WALRUS_TAIL), dark); ctx.restore();
+    ctx.save(); ctx.translate(20, 22); ctx.rotate(-0.3 - swing * 0.35); part(P(WALRUS_FLIP), dark); ctx.restore();
+    ctx.save(); ctx.translate(-66, 14); ctx.rotate(swing * 0.25); part(P(WALRUS_TAIL), dark); ctx.restore();
     ctx.fillStyle = skin; ctx.fill(P(WALRUS_BODY));
     ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.stroke(P(WALRUS_FOLDS));
     // the tusks hang down from the moustache
@@ -503,8 +530,7 @@
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(68, -3 + i * 2); ctx.lineTo(75, -6 + i * 3.2); ctx.stroke(); }
     // small eye high on the head
     eye(49, -14, 1.8, "#1a1210");
-    underVeil(P(WALRUS_BODY));
-    ripple(30, 70, f.ph);
+    if (!deep) { underVeil(P(WALRUS_BODY)); ripple(30, 70, f.ph); }
     ctx.restore();
   }
 
@@ -531,23 +557,31 @@
     ctx.restore();
   }
 
+  const CORM_WING = "M 4 2 C 0 -20 -16 -38 -48 -40 C -58 -40 -62 -34 -60 -28 L -54 -24 L -57 -14 L -48 -15 L -48 -5 L -39 -8 L -36 2 L -27 -3 L -20 5 Z";
   // A cormorant floats, then dives after fish and comes back up.
   function drawCormorant(f) {
     const s = f.s, under = f.under || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
     const black = sh("#1e2226"), sheen = sh("#2e4a3a");
     if (under < 0.15) {
+      const dry = f.dry || 0;
+      // after a dive it holds out its wings to dry, the far one behind its neck
+      const wing = (side, col) => { ctx.save(); ctx.translate(s * 0.08, -s * 0.08); ctx.scale(side * s / 100 * (0.35 + 0.75 * dry), s / 100 * dry * 0.6); ctx.rotate(Math.sin(f.ph * 1.7) * 0.05); fillWith(P(CORM_WING), col); paintInside(P(CORM_WING), sheen, P("M 0 0 L -6 -22 C -22 -38 -34 -40 -48 -38 L -36 -24 Z")); ctx.restore(); };
+      if (dry > 0.03) wing(-1, sh("#1e2226"));
       ctx.fillStyle = black;
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, TAU); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, TAU); ctx.clip();
       ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-s, 0, s * 2, s); ctx.restore();
       ctx.save(); ctx.scale(s / 100, s / 100); ripple(-36, 30, f.ph); ctx.restore();
+      if (dry > 0.03) wing(1, black);
       ctx.fillStyle = black;
+      ctx.save(); ctx.translate(0, s * 0.22 * dry); // it draws in its neck
       ctx.strokeStyle = black; ctx.lineWidth = s * 0.1; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.06); ctx.quadraticCurveTo(s * 0.42, -s * 0.45, s * 0.36, -s * 0.55); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.06 - s * 0.1 * dry); ctx.quadraticCurveTo(s * 0.42, -s * 0.45, s * 0.36, -s * 0.55); ctx.stroke();
       ctx.fillStyle = black; ctx.beginPath(); ctx.arc(s * 0.38, -s * 0.57, s * 0.08, 0, TAU); ctx.fill();
       ctx.fillStyle = sh("#e8b040"); ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.6); ctx.lineTo(s * 0.66, -s * 0.55); ctx.quadraticCurveTo(s * 0.7, -s * 0.5, s * 0.64, -s * 0.5); ctx.lineTo(s * 0.44, -s * 0.53); ctx.fill();
       ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(s * 0.41, -s * 0.59, s * 0.02, 0, TAU); ctx.fill();
+      ctx.restore();
     } else {
       // streamlined under water, wings tucked, feet kicking
       ctx.rotate(Math.sin(f.ph) * 0.15 + (f.diveDir || 0) * 0.5);
@@ -576,15 +610,33 @@
   // A whitetip reef shark: slim and grey with a blunt snout, ordinary fins, and bright white tips on the first dorsal fin and the tail.
   function drawWhitetip(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.save(); ctx.scale(1, 0.85); sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), { upper: 0.22, tip: "#f4f4f4" }); ctx.restore();
+    ctx.save(); ctx.scale(1, 0.7); sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), { upper: 0.22, tip: "#f4f4f4" }); ctx.restore();
     ctx.restore();
   }
+  // The great white is a barrel of muscle: a heavy cone of a snout, a deep chest, a big upright fin, long pointed flippers,
+  // and a crescent tail with two lobes that are almost equal. The dark back meets the white belly in a ragged line.
+  const GW_BODY = "M 50 0 C 45 -5 38 -9.5 27 -12.5 C 12 -15.5 -8 -12.5 -24 -6 C -30 -3.6 -34 -2.4 -38 -2 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 50 0 Z";
+  const GW_BELLY = "M 49 2 C 43 3 40 2 35 4 L 31 2.5 L 26 5 L 20 3 L 12 5.5 L 4 3.5 L -6 5 L -14 3 L -24 3.4 L -38 1 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 49 2 Z";
+  const GW_TAIL = "M 3 -2 C -3 -5 -9 -13 -15 -22 C -13 -13 -9 -5 -8 0 C -9 5 -11 11 -14 18 C -8 12 -3 5 3 2 Z";
+  const GW_FIN = "M 14 -13 C 9 -20 4 -27 -4 -31 C -3 -24 -3 -18 -5 -11 Z";
+  const GW_PEC = "M 0 0 C -4 8 -13 18 -24 23 C -20 14 -15 6 -11 -1 Z";
   function drawGreatWhite(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
-    ctx.save(); ctx.scale(1, 1.25); sharkForm(L, sh("#5e6870"), sh("#f2f2ee"), { upper: 0.2, jagged: true }); ctx.restore();
-    // a row of teeth in the slightly open mouth
-    ctx.fillStyle = "#3a1a1a"; ctx.beginPath(); ctx.moveTo(L * 0.44, L * 0.025); ctx.quadraticCurveTo(L * 0.38, L * 0.06, L * 0.3, L * 0.04); ctx.lineTo(L * 0.42, L * 0.02); ctx.fill();
-    ctx.fillStyle = "#f8f8f0"; for (let i = 0; i < 5; i++) { const tx = L * (0.42 - i * 0.022); ctx.beginPath(); ctx.moveTo(tx, L * 0.026); ctx.lineTo(tx - L * 0.006, L * 0.04); ctx.lineTo(tx - L * 0.012, L * 0.027); ctx.fill(); }
+    const back = sh("#5e6870"), belly = sh("#f2f2ee");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.015);
+    ctx.fillStyle = back;
+    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(ph * 2) * 0.12); ctx.fill(P(GW_TAIL)); ctx.restore();
+    ctx.fill(P(GW_FIN));
+    ctx.beginPath(); ctx.moveTo(-22, -6.5); ctx.lineTo(-27, -9.5); ctx.lineTo(-27.5, -4.6); ctx.moveTo(-20, 6); ctx.lineTo(-26, 10); ctx.lineTo(-27, 4.6); ctx.fill();
+    ctx.fill(P(GW_BODY));
+    ctx.fillStyle = belly; ctx.fill(P(GW_BELLY));
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.ellipse(12, -10, 20, 2.4, 0.03, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.7; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const gx = 26 - i * 2.4; ctx.moveTo(gx + 0.6, -5.5); ctx.quadraticCurveTo(gx - 1, -1, gx, 4); } ctx.stroke();
+    // the slightly open mouth, with a row of teeth
+    ctx.fillStyle = sc("#3a1a1a"); ctx.beginPath(); ctx.moveTo(45, 4); ctx.quadraticCurveTo(39, 5, 32, 7.6); ctx.quadraticCurveTo(38, 8.2, 44, 5.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f8f8f0"; ctx.beginPath(); for (let i = 0; i < 6; i++) { const tx = 43.6 - i * 1.8, ty = 4.4 + i * 0.46; ctx.moveTo(tx, ty); ctx.lineTo(tx - 0.7, ty + 1.6); ctx.lineTo(tx - 1.5, ty + 0.3); } ctx.fill();
+    ctx.save(); ctx.translate(20, 6.5); ctx.rotate(Math.sin(ph * 1.3) * 0.05); ctx.fillStyle = back; ctx.fill(P(GW_PEC)); ctx.restore();
+    eye(38, -2.6, 1.3, "#0b0f12");
     ctx.restore();
   }
   // A blue marlin: a strong body with a tall front dorsal fin that runs low towards the tail,
@@ -735,15 +787,21 @@
   const PILOT_FIN = "M 18 -13 C 14 -22 4 -26 -6 -24 C -2 -20 0 -15 -2 -10 Z";
   const PILOT_FLIP = "M 0 0 C -2 6 -8 12 -16 14 C -10 8 -5 3 -2 -1 Z";
   const WHALE_FLUKE = "M 2 0 C -4 -4 -10 -8 -16 -11 C -13 -5 -13 5 -16 11 C -10 8 -4 4 2 0 Z";
+  // Dark animals in dark water: the light from above catches their back, so they stand out against the blue.
+  function backLight(body, col, shape) { ctx.save(); ctx.clip(P(body)); ctx.fillStyle = col; ctx.fill(P(shape)); ctx.restore(); }
   function drawPilot(x, y, dir, L, ph) {
-    const black = sh("#3a4248");
+    const black = sh("#3a4248"), lit = sh("#7d8f9c"), pale = sh("#c4ced4");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(PILOT_FIN), black);
+    fillWith(P(PILOT_FIN), lit);
     fillWith(P(PILOT_BODY), black);
     // a pale grey saddle behind the fin and a pale anchor mark on the throat
-    ctx.fillStyle = "rgba(200,205,210,0.22)"; ctx.beginPath(); ctx.ellipse(-12, -8, 10, 3, -0.1, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(28, 8, 8, 2, 0, 0, TAU); ctx.fill();
+    backLight(PILOT_BODY, lit, "M 48 -20 L 47 -6 C 42 -11 30 -11.4 18 -10.4 C 4 -9 -20 -5.6 -46 1 L -50 -20 Z");
+    ctx.save(); ctx.clip(P(PILOT_BODY)); ctx.fillStyle = pale;
+    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.quadraticCurveTo(-16, -2, -27, -4); ctx.quadraticCurveTo(-20, -7, -17, -12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(40, 7.4); ctx.quadraticCurveTo(28, 5, 20, 8); ctx.quadraticCurveTo(4, 7, -10, 12); ctx.lineTo(40, 12); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(31, -6, 3.4, 0.9, -0.5, 0, TAU); ctx.fill();
+    ctx.restore();
     ctx.save(); ctx.translate(26, 6); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(PILOT_FLIP), black); ctx.restore();
     eye(36, -3, 1.2, "#050505");
     ctx.restore();
@@ -752,12 +810,14 @@
   const FALSE_FIN = "M 4 -10 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -14 -14 -9 Z";
   const FALSE_FLIP = "M 0 0 C -1 3 -2 5 -5 6 C -8 9 -12 12 -16 13 C -11 8 -6 4 -2 -1 Z";
   function drawFalseOne(x, y, dir, L, ph) {
-    const black = sh("#33383e");
+    const black = sh("#33383e"), lit = sh("#74838f"), pale = sh("#aab6be");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(FALSE_FIN), black);
+    fillWith(P(FALSE_FIN), lit);
     fillWith(P(FALSE_BODY), black);
-    ctx.fillStyle = "rgba(200,205,210,0.18)"; ctx.beginPath(); ctx.ellipse(30, 6, 9, 1.8, 0, 0, TAU); ctx.fill();
+    backLight(FALSE_BODY, lit, "M 54 -14 L 51 -3 C 44 -7 32 -7.6 18 -7.4 C 0 -7 -24 -4 -48 1 L -52 -16 Z");
+    ctx.save(); ctx.clip(P(FALSE_BODY)); ctx.fillStyle = pale; ctx.beginPath(); ctx.moveTo(44, 4.6); ctx.quadraticCurveTo(30, 3.4, 14, 6); ctx.lineTo(4, 10); ctx.lineTo(44, 10); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(49, 1.2); ctx.quadraticCurveTo(44, 2.6, 39, 1.4); ctx.stroke();
     ctx.save(); ctx.translate(28, 5); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(FALSE_FLIP), black); ctx.restore();
     eye(40, -2, 1.1, "#050505");
     ctx.restore();
@@ -879,13 +939,18 @@
   }
 
   function moveFauna(f, F, k) {
-    if (F.move) { F.move(f, F, k); return; }
-    if (F.react) F.react(f, F, k);
-    f.ph += 0.05 * k;
+    feelWater(f, F, k);
+    if (F.move) F.move(f, F, k); else moveAbout(f, F, k);
+    if (F.after) F.after(f, F, k);
+  }
+  // the ordinary way to get about, for every kind of animal
+  function moveAbout(f, F, k) {
+    if (F.react && (!danger || F.kind === "floor" || OWN_HIDING.has(f.key))) F.react(f, F, k);
+    f.ph += 0.05 * k * (1 - 0.6 * f.nap) * (1 + 0.8 * f.alarm);
     const edge = 30 * u;
     if (F.kind === "floor") {
       if (F.crawl) {
-        f.x += f.dir * F.crawl * u * k;
+        f.x += f.dir * F.crawl * u * k * f.pace * (1 + f.alarm);
         if (f.x < scene.floorL + edge) f.dir = 1;
         if (f.x > scene.floorR - edge) f.dir = -1;
       }
@@ -894,20 +959,23 @@
     }
     if (F.kind === "surface" || F.kind === "dive") {
       // paddles gently: speeds up and slows down instead of jumping to full speed
-      f.vx = (f.vx || 0) + (f.dir * F.speed * u - (f.vx || 0)) * Math.min(1, 0.03 * k);
+      f.vx = (f.vx || 0) + (f.dir * F.speed * f.pace * u - (f.vx || 0)) * Math.min(1, 0.03 * k);
       f.x += f.vx * k;
       if (f.x < edge) f.dir = 1;
       if (f.x > W - edge) f.dir = -1;
       if (F.kind === "dive") {
         // a slow cycle of floating, diving down and coming back up
         const cyc = Math.sin(f.ph * 0.08);
+        // a sleeping bird stays up: the dive waits for the morning
+        if (f.nap > 0.3 && cyc <= 0) f.ph -= 0.05 * k * (1 - 0.6 * f.nap);
         f.under = Math.max(0, cyc);
         f.diveDir = Math.cos(f.ph * 0.08) > 0 ? 1 : -1;
         f.cy = waveY(f.x) + f.under * H * 0.3;
       } else f.cy = waveY(f.x);
       return;
     }
-    // swimmers and gliders wander between spots
+    // swimmers and gliders wander between spots, unless a hunter or the night sends them somewhere
+    const speed = F.speed * fleeOrRest(f, F, k);
     if (Math.abs(f.tx - f.x) < 12 * u) {
       const way = Math.random() < 0.75 ? f.dir : -f.dir, dist = (120 + Math.random() * 280) * u;
       let nx = f.x + way * dist;
@@ -916,13 +984,16 @@
     }
     const dx = f.tx - f.x;
     // swim towards the next spot: pick up speed, and slow down when nearly there
-    const want = Math.sign(dx) * F.speed * u * Math.min(1, Math.abs(dx) / (50 * u) + 0.25);
+    const want = Math.sign(dx) * speed * u * Math.min(1, Math.abs(dx) / (50 * u) + 0.25);
     f.vx = (f.vx || 0) + (want - (f.vx || 0)) * Math.min(1, 0.04 * k);
     f.x += f.vx * k;
-    if (Math.abs(f.vx) > F.speed * u * 0.15) f.dir = Math.sign(f.vx);
+    // however hard it lunges, it stops at the side of the screen
+    if ((f.x < edge * 0.4 && f.vx < 0) || (f.x > W - edge * 0.4 && f.vx > 0)) { f.vx = 0; f.x = Math.max(edge * 0.4, Math.min(W - edge * 0.4, f.x)); }
+    if (Math.abs(f.vx) > Math.max(speed, F.speed * 0.4) * u * 0.15) f.dir = Math.sign(f.vx);
     if (F.kind === "glide") f.cy = sandY(f.x) - f.lift + Math.sin(f.ph * 0.4) * 4 * u;
     else {
       let y = H * f.band + Math.sin(f.ph * 0.35) * 10 * u;
+      y = hideDepth(f, y, k);
       if (water.surface) y = Math.max(y, waveY(f.x) + f.s * 0.4);
       f.cy = y;
     }
@@ -933,8 +1004,11 @@
       const F = FAUNA[f.key];
       if (F.layer !== layer) continue;
       moveFauna(f, F, k);
+      asleep = f.nap > 0.6 && LIDS.has(f.key);
       shinyDraw(f, () => F.draw(f));
+      asleep = false; danger = null;
     }
+    if (layer === "floor") { drawCrumbs(k); growGrass(k); }
   }
 
   // ---- logbook pictures -------------------------------------------------------

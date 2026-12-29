@@ -12,11 +12,18 @@
       const saved = ctx;
       ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (name === "back") { drawSand(); for (const g of S.ground) if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0); }
-      else drawSandLip();
+      if (name === "far") decorDo("far");
+      else if (name === "back") { decorDo("back"); if (decorHas("sand")) decorDo("sand"); else drawSand(); 
+        // Atlantis first: it is the widest, and the other finds must stay in front of it
+        for (const g of [...S.ground].sort((a, b) => (b.kind === "statue") - (a.kind === "statue"))) {
+          if (STATIC.has(g.kind) && !g.shiny && !g.live) GROUND_DRAW[g.kind](g, 0);
+          else if (g.kind === "wreck" && !g.shiny && wreckHere(g)) { drawWreckHull(g); g.layered = true; } // its sails and nets still move, on top
+        }
+      }
+      else { if (!decorHas("sand")) drawSandLip(); decorDo("front"); }
       ctx = saved;
       // only the part with something on it is copied each frame: from the top of its content down (the rest is empty)
-      c.top = layerTop(c);
+      c.top = name === "far" ? 0 : layerTop(c);
       S.layers[name] = c;
     }
     if (c.top >= c.height) return;
@@ -161,8 +168,8 @@
     updateWave6(k, dtSec);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+    if (S.decor) staticLayer("far"); // the water with its silhouettes in the distance
+    else { ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H); }
     drawRays();
 
     updateVisitor(k, dtSec);
@@ -173,6 +180,7 @@
 
     drawSnow(k);
     drawKelp(S.kelpBack, 0.7);
+    decorDo("live", k);
     drawMangrove();
     drawHidden(k);
     drawAbyss(k);
@@ -231,6 +239,7 @@
     drawRings(k);
     drawCoralSpawn(k);
     drawKelp(S.kelpFront, 1);
+    decorDo("top", k);
     updateAndDrawBubbles(k);
     drawStreaks(k);
     drawWave2Top(k);
@@ -251,8 +260,8 @@
     // The night does not lay a grey veil over the water but multiplies it with deep night blue: the water gets darker,
     // while colours and contrast stay, so what gives light (the lamp, jellies, glowing specks) stands out clearly.
     // Murky or crowded water never goes as dark, so there is always something to see.
-    const darkRaw = night * (water.glow ? 0.55 : 1) + stormLevel() * 0.3;
-    const dark = Math.min(water.denseKelp || S.season === "herfst" ? 0.72 : 1, darkRaw);
+    const darkRaw = night * (water.noSun ? 0.3 : water.glow ? 0.55 : 1) + stormLevel() * 0.3;
+    const dark = Math.min(water.denseKelp || water.mangrove || water.name === "wadden" || S.season === "herfst" ? 0.72 : 1, darkRaw);
     if (dark > 0.01) {
       ctx.globalCompositeOperation = "multiply";
       ctx.fillStyle = `rgb(${NIGHT_BLUE.map(c => Math.round(255 + (c - 255) * dark)).join(",")})`;

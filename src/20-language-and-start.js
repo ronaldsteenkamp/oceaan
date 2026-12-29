@@ -7,6 +7,8 @@
       next: [L("Nieuwe oceaan (R)", "New ocean (R)"), L("Nieuw", "New")],
       diver: [L("Duiker (D)", "Diver (D)"), L("Duiker", "Diver")],
       sonar: [L("Sonar (Q): zoek naar iets zeldzaams", "Sonar (Q): search for something rare"), L("Sonar", "Sonar")],
+      callVisitor: [L("Roep een bezoeker (B)", "Call a visitor (B)"), L("Bezoeker", "Visitor")],
+      callMoment: [L("Roep een moment op (M)", "Call a moment (M)"), L("Moment", "Moment")],
       photo: [L("Foto maken (F)", "Take a photo (F)"), L("Foto", "Photo")],
       book: [L("Logboek (L)", "Logbook (L)"), L("Logboek", "Logbook")],
       menu: [L("Maken en delen", "Create and share"), L("Menu", "Menu")],
@@ -61,6 +63,11 @@
     aquarium = null; // a fresh browser starts in the first dives; the test oceans are ordinary ones
     checkRegistry(errors);
     checkSameOcean(errors);
+    checkDecor(errors);
+    checkBehaviour(errors);
+    checkHabits(errors);
+    checkForms(errors);
+    checkFinds(errors);
     checkIntro(errors);
     let prints = {};
     try { prints = seedPrints(); } catch (e) { errors.push("zaden: " + e.message); }
@@ -266,6 +273,36 @@
   ${c}`); break; }
       }
     } finally { ({ W, H, u, rng, scene, water, seed } = keep); }
+  }
+
+  // Every water with a landscape of its own (FLORA in 14-decor.js): the three hidden seahorses sit on it where they can be
+  // found (on the screen, above the floor, apart from each other, not behind a find), and nothing in front of the sand
+  // reaches the line where the animals walk. On a computer, a phone and a phone on its side.
+  function checkDecor(errors) {
+    const keep = { W, H, u, rng, scene, water, seed }, bad = new Map();
+    const say = (what, sd) => { const k = `${water.name} (${W}×${H}): ${what}`; if (!bad.has(k)) bad.set(k, sd); };
+    try {
+      for (const F of Object.values(FLORA)) for (const f of ["build", "more", "far", "live", "thumb"]) if (typeof F[f] !== "function") errors.push(`decor: ${f} ontbreekt in FLORA`);
+      for (let sd = 1; sd <= 90; sd++) for (const [w, h] of [[1440, 900], [390, 844], [844, 390]]) {
+        W = w; H = h; u = uFor(W, H); seed = sd; rng = mulberry32(sd); buildScene();
+        const d = scene.decor;
+        if (!d) continue;
+        if (scene.hidden.length !== 3) { say(`${scene.hidden.length} verstopte zeepaardjes in plaats van 3`, sd); continue; }
+        const at = scene.hidden.map(o => o.perch.at());
+        at.forEach(([x, y], i) => {
+          if (!(x > 5 * u && x < W - 5 * u && y > 20 * u && y < sandY(x) - 5 * u)) say("verstopt zeepaardje buiten beeld of in het zand", sd);
+          else if (hardToSee(scene, [x, y])) say("verstopt zeepaardje achter een vondst", sd);
+          if (at.some(([x2, y2], j) => j < i && Math.hypot(x - x2, y - y2) < 12 * u)) say("twee zeepaardjes op dezelfde plek", sd);
+        });
+        for (const o of [...(d.mounds || []), ...(d.rocks || []), ...(d.pens || []), ...(d.fans || []), ...(d.tufts || []), ...(d.kelp || []), ...(d.mites || []), ...(d.posts || []), ...(d.pegs || []), ...(d.beds || [])]) if ((scene.floorL > 0 && o.x < scene.floorL) || (scene.floorR < W && o.x > scene.floorR)) say("decor hangt boven de afgrond", sd);
+        // in the Sargasso Sea every find on the floor, the treasure and the octopus stand on a mountain top
+        if (d.dip) for (const o of [...scene.ground.filter(g => g.w > 0 && !W12_FLOAT.has(g.kind) && !W13_FLOAT.has(g.kind)), scene.treasure, scene.octopus]) if (o && d.dip(o.x) > 0) say(`${o.kind || "schat of octopus"} zweeft naast de rots`, sd);
+        if (d.dip) for (const c of scene.crabs) if (!(crabY(c.x) > 0 && crabY(c.x) < H * 0.4)) say("krab zit niet in het wier", sd);
+        for (const o of Array.isArray(d.front) ? d.front : []) if (o.y - o.size < sandY(o.x) + 8 * u) say("decor op de voorgrond komt boven de bodem uit", sd);
+      }
+    } catch (e) { errors.push(`decor: oceaan ${seed}: ${e.message}`); }
+    finally { ({ W, H, u, rng, scene, water, seed } = keep); }
+    for (const [k, sd] of bad) errors.push(`decor ${k}, oceaan ${sd}`);
   }
 
   // A fingerprint of 35 fixed oceans (seeds 1 to 30 and five Wadden Sea seeds), for check.py: it compares them with zaden.json, so you see when

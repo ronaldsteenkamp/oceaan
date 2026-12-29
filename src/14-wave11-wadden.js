@@ -159,8 +159,8 @@
   const GSL_FLIP = "M 0 0 C 4 6 2 15 -5 20 C -8 21 -9 18 -7 14 C -4 9 -4 4 -4 0 Z";
   const GSL_HIND = "M 0 -1 C -6 -6 -12 -8 -16 -6 C -12 -2 -12 2 -16 6 C -12 8 -6 6 0 1 Z";
   function drawGreySeal(f) {
-    const s = f.s, sw = Math.sin(f.ph * 1.8);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.9) * 0.03);
+    const s = f.s, sw = Math.sin(f.ph * 1.8) * (1 - 0.8 * (f.upright || 0));
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.9) * 0.03 - (f.upright || 0) * Math.PI / 2);
     const body = sh("#6a6c70"), dark = sh("#3a3c40"), belly = sh("#b8b6ae"), blot = sh("#2a2c30");
     ctx.save(); ctx.translate(-51, 1); ctx.rotate(sw * 0.3); fillWith(P(GSL_HIND), dark); ctx.restore();
     ctx.save(); ctx.translate(14, 6); ctx.rotate(0.4 + sw * 0.2); fillWith(P(GSL_FLIP), dark); ctx.restore();
@@ -178,7 +178,7 @@
     for (const a of [-0.3, 0, 0.3]) { ctx.moveTo(48, 2); ctx.lineTo(57, 2 + a * 8); }
     ctx.stroke();
     ctx.fillStyle = "#101214"; ctx.beginPath(); ctx.arc(51, 0.5, 1.2, 0, TAU); ctx.fill();
-    eye(33, -6, 2, "#101214");
+    const awake = asleep; asleep = awake || !!f.doze; eye(33, -6, 2, "#101214"); asleep = awake;
     ctx.save(); ctx.translate(18, 7); ctx.rotate(0.2 - sw * 0.25); fillWith(P(GSL_FLIP), body); ctx.restore();
     ctx.restore();
   }

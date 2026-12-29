@@ -1,6 +1,6 @@
 # Oceaan
 
-Een levende onderwaterwereld die elke keer anders is, in tien wateren van koraalrif en lagune tot Sargassozee, mangrove, onderwatergrot en Waddenzee: scholen vissen, kwallen, krabben, een octopus, walvissen, orka's en haaien, gezonken piratenschepen, auto's en amforen, schatkisten, Atlantis en heel zeldzaam de Kraken, een spookschip, een zeemeermin, een zeeslang, een megalodon, de witte potvis of een spookduiker. Met dag en nacht, seizoenen, onweer, een duiker, een logboek met plaatjes, shiny dieren en een fotoalbum. In het Nederlands en het Engels.
+Een levende onderwaterwereld die elke keer anders is, in tien wateren van koraalrif en lagune tot Sargassozee, mangrove, onderwatergrot en Waddenzee: scholen vissen, kwallen, krabben, een octopus, walvissen, orka's en haaien, gezonken schepen, auto's en amforen, schatkisten, Atlantis en heel zeldzaam de Kraken, een spookschip, een zeemeermin, een zeeslang, een megalodon, de witte potvis of een spookduiker. Met dag en nacht, seizoenen, onweer, een duiker, een logboek met plaatjes, shiny dieren en een fotoalbum. In het Nederlands en het Engels.
 
 Speel online op **https://ronaldsteenkamp.github.io/oceaan/** (een startpagina; de oceaan zelf staat op `spelen.html`). Op je telefoon kun je hem als app op je beginscherm zetten; daarna werkt hij ook zonder internet.
 
@@ -32,12 +32,16 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `01-basis.js` | wateren, vondsten, momenten, logboekvolgorde, mijlpalen, meldingen |
 | `02-scene.js` | een oceaan opbouwen uit een seed (met zijstromen, zodat de seed niet van het scherm afhangt) |
 | `03` tot en met `08` | water en bodem, de eerste dieren en bezoekers, logboekplaatjes, oppervlak en licht, geluid |
+| `03-wrecks-and-growth.js` | het scheepswrak per water (`SHIPS`; in warm water het piratenschip uit `03-water-and-landmarks.js`), wat er op anker, scheepsroer, wrak en ruïne groeit (`GROWTH`), de ruïne van Atlantis en de test `checkFinds`, die ook nakijkt of elke knop in het Engels vertaald is. De romp van een wrak staat in de vaste laag, alleen zeilen en netten bewegen |
+| `04-creature-forms.js` | dezelfde dieren in de bouw van hun water: een schoolvis per water (`FISH_FORMS`), en krab, zeester en kwal voor warm, koud en diep water (`CLIMATE`), plus de vormentest `checkForms`. Het toeval en de logboeksleutels blijven gelijk, alleen de tekening verschilt |
 | `06-stickers.js` | de eigen plaatjes van de stickers die je met mijlpalen verdient |
 | `09-moments-and-diver.js` | vulkaan, stad, bait-ball, onweer, vliegende vissen, de duiker, schatkaart |
 | `10-shiny.js` | shiny's: kansen, kleurenschema's en het tekenen ervan |
 | `11-mangrove-and-cave.js` | mangrove, grot en de tweede ronde dieren, bezoekers en momenten |
 | `12-lagoon-and-sargasso.js` | lagune, Sargassozee, de derde ronde, noorderlicht en de sonar |
 | `13-fauna-system.js` | het systeem dat dieren laat zwemmen, kruipen en drijven (`FAUNA`, `FAUNA_VIS`) en de vierde ronde |
+| `14-decor.js` | het landschap per water (`FLORA`): verte, begroeiing, licht en de plek van de verstopte zeepaardjes. Met het koraalrif en de diepzee |
+| `14-decor2-waters.js` | het landschap van de andere acht wateren, met gedeelde hulpjes voor gras en riemwier (`rollTuft`), keien (`rollBoulder`), drijvend wier (`rollWeed`) en de verte (`farHills`) |
 | `14-wave6.js` | de zesde ronde: dertig dieren, de klimmende ijsbeer, zes momenten en twee legendes |
 | `14-wave7-wadden.js` | de zevende ronde: de Waddenzee met wadpier, kokkel, garnalen en eidereend |
 | `14-wave8.js` | de achtste ronde: zandspieringen, kompaskwal, jonge onechte karetschildpad, blinde grotvis, driepootvis en poolkabeljauw |
@@ -48,6 +52,8 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `14-wave13-play.js` | dingen om mee te spelen: de bel luiden, de telefooncel opnemen, het roer omdraaien (stroming keert), een krabbetje uit de helm, de zeemijn losknippen, het gouden beeldje oppakken, de kreeft uit de fuik laten, en negen nieuwe vondsten (sloep met kapiteinsbrieven, schildpad in een net, zeeslot met tegelpuzzel, fles met briefje naar een andere oceaan, oude duikcamera, luik in de bodem, kokosnoot, drie amforen, scheepslantaarn). `checkPlay` speelt ze allemaal één keer in de zelftest |
 | `14-wave9.js` | de negende ronde: Californische schapenkop, remipede, yetikrab, sargassumnaaktslak en weddellzeehond |
 | `14-z-apotheek.js` | de Apotheek van de zee: de apothekerskast in het logboek met een kaart per dier (`PHARMA`, `PHARMA_EN`), de quiz voor een gouden etiket, de gevaarkaart van de kogelvis (kijken, niet aanraken), de gouden vijzel voor het aquarium, en de zeehaas en de zakpijp |
+| `14-z-behaviour.js` | het gedrag: wie er jaagt en wie er wegvlucht (`HUNTERS`, `HOME_HUNTERS`, `FEARLESS`, `BIG_PREY`), wie er 's nachts slaapt of juist wakker wordt (`BY_DAY`, `BY_NIGHT`), eten zoeken en ademhalen (`forage` met `F.job`: doejong, zeeleguaan, walrus), de cape van de vampierinktvis en de bek van de pelikaanaal, en de gedragstest `checkBehaviour` |
+| `14-z-habits.js` | eigen gewoonten van 22 dieren: rondes van standen (`HABITS`, `f.hab`), met `F.react` vóór, `F.after` ná of `F.move` in plaats van de gewone beweging (slapende zeehond, zeewolf in zijn hol, opstijgende albatros, landende dumbo), hun holen, sporen en bleke plekken, en de test `checkHabits` die per dier controleert of het gebeurt (`SHOWS`) |
 | `15-frame.js` | de animatielus, automatische kwaliteit en het meetscherm |
 | `16-controls.js` | aanraken, toetsen, duiker, nieuwe oceaan, reservekopie |
 | `17-logbook-and-menu.js` | weetjes van de rest, detailkaarten, album en "Maken en delen" |
@@ -64,7 +70,7 @@ python build.py
 
 Dit bouwt `dist/` (de pagina `oceaan.html`, die ook als claude.ai-artifact wordt gepubliceerd, de startpagina `index.html` met `img/`, en de app: `spelen.html`, `sw.js`, manifest en iconen), draait de zelftest in een onzichtbare Chrome en maakt schermafbeeldingen in `checks/`. Vindt de zelftest een fout, dan wordt er niets gebouwd. Chrome wordt vanzelf gevonden; anders zet je het pad in `CHROME`. `python check.py` controleert alleen.
 
-De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt.
+De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of de drie verstopte zeepaardjes in elk eigen landschap te vinden zijn en geen decor over de dieren op de bodem valt (`checkDecor`), of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt. Een aparte gedragstest laat elk dier in elk water een dag en een nacht leven: het moet vindbaar blijven, dagdieren moeten slapen, de eters moeten ook echt eten en ademen, en prooien moeten van een orka wegzwemmen.
 
 **Gedeelde oceanen:** de zelftest vergelijkt 35 vaste oceanen (seeds 1 tot 30 en vijf Waddenzee-seeds) met `zaden.json` (water, seizoen, zeldzaamheid, bodem, dieren en hun plek, shiny's, timers). Verandert er iets, bijvoorbeeld door een nieuw dier of een andere kans, dan meldt de build welke oceanen en welk onderdeel: wie een oude link opent, ziet dan iets anders. Is dat de bedoeling, leg de nieuwe stand dan vast met `python build.py --zaden-vastleggen` en commit `zaden.json` mee.
 
@@ -81,7 +87,20 @@ De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk l
 3. **`python build.py`**: de zelftest zegt precies wat er nog mist ("dier x: mist ...").
 4. **Stijl**: volg de stijlgids bovenaan `src/00-animals.js` (vlakken zonder omtrek, `eye()` voor de ogen, licht van boven, een shiny die echt van kleur verandert) en bekijk het dier op het stijlblad (`#stijlblad` achter het adres, of `checks/stijlblad.png` na een build) naast de andere dieren van zijn familie.
 
-Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide).
+Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide). Kijk ook of het in een van de lijsten van `14-z-behaviour.js` hoort. `near()` voelt de duiker én een jager in de buurt; gebruik `nearX` in plaats van `diver.x` om ervan weg te zwemmen.
+
+## Een water een eigen landschap geven
+
+Zet in `src/14-decor.js` of `src/14-decor2-waters.js` een regel in `FLORA` met de naam van het water; de bovenkant van `14-decor.js` legt elk onderdeel uit. Een water zonder regel houdt de oude bladplant.
+
+- Alle dobbelstenen van het landschap komen uit de zijstroom `sub("decor", ...)`. Gedeelde oceanen houden dus hun dieren en vondsten.
+- Teken wat stilstaat in `far`, `back` of `front`: dat gebeurt één keer, in een laag. Alleen `live` en `lights` kosten elke frame tijd.
+- Het landschap staat achter de vondsten en blijft laag achter de grote (`spreadSpots`). `front` blijft onder de lijn waar de dieren lopen.
+- Geef minstens drie `perches` op voor de verstopte zeepaardjes. Is er te weinig vrije ruimte, dan laat `more` er iets bij groeien.
+- Lijkt decor op een vondst (koraal op de rifwand), zet het dan in `also`. In de lamp telt het dan als die vondst.
+- `top` tekent vóór de dieren (kelp aan de schermranden); houd het vrij van vondsten. Een water zonder gewone zandbodem geeft zelf `sand`, `dip(x)` (hoeveel de bodem daar wegzakt) en `crabY(x)` (waar krabben lopen) op, zoals de Sargassozee.
+- Twee functies met dezelfde naam in `src/`: de build stopt en noemt de naam.
+- Een water met `noSun: true` (`01-basis.js`) krijgt geen zonnestralen en wordt 's nachts maar weinig donkerder.
 
 ## Credits
 
