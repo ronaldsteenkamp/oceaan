@@ -454,12 +454,10 @@
           const fx = -0.75 + row * 0.5;
           for (let band = 0; band < 3; band++) {
             ctx.fillStyle = gold ? `rgba(255,${200 + ((row * 13 + band * 7) % 40)},90,${a.toFixed(2)})` : `hsla(${Math.round(t * 240 + band * 70 + row * 25) % 360} 90% 65% / ${a.toFixed(2)})`;
-            ctx.beginPath();
             for (let d = band * 4; d < band * 4 + 4; d++) {
               const yy = -0.82 + d * 0.15, x = c.x + fx * Math.sqrt(Math.max(0, 1 - yy * yy)) * c.r * 0.6, y = c.y + yy * c.r;
-              ctx.moveTo(x + dot, y); ctx.arc(x, y, dot, 0, TAU);
+              ctx.beginPath(); ctx.arc(x, y, dot, 0, TAU); ctx.fill();
             }
-            ctx.fill();
           }
         }
       }

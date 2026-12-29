@@ -77,7 +77,6 @@
     let best = null, bd = 90 * u;
     for (const p of spots) { const d = Math.hypot(p[0] - diver.x, p[1] - diver.y); if (d < bd) { bd = d; best = p; } }
     if (best) handleTap(best[0], best[1]);
-    else toast(L("Zwem dichter naar iets om mee te spelen, zoals een kist, fles of zeepaardje", "Swim closer to something to play with, such as a chest, bottle or seahorse"));
   }
 
   addEventListener("keydown", e => {

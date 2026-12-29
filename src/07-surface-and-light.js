@@ -235,14 +235,13 @@
     ctx.globalCompositeOperation = "lighter";
     if (glowF > 0.05) {
       ctx.fillStyle = "rgb(120,240,255)";
-      // glowing specks, grouped by brightness so each group is one fill
-      const paths = [];
+      // glowing specks, each a circle of its own (see drawSnow)
       for (let i = 0; i < S.snow.length; i += 2) {
         const p = S.snow[i], lv = Math.round((0.5 + 0.5 * Math.sin(t * 3 + p.ph * 5)) * 5);
-        const path = paths[lv] || (paths[lv] = new Path2D());
-        path.moveTo(p.x + p.r * 1.4, p.y); path.arc(p.x, p.y, p.r * 1.4, 0, TAU);
+        if (!lv) continue;
+        ctx.globalAlpha = glowF * 0.6 * (lv / 5);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.4, 0, TAU); ctx.fill();
       }
-      paths.forEach((path, lv) => { if (path) { ctx.globalAlpha = glowF * 0.6 * (lv / 5); ctx.fill(path); } });
       ctx.globalAlpha = 1;
     }
     if (glowF > 0.1) for (const j of S.jellies) glow(j.x, j.y - j.r * 0.3, j.r * 2.4, j.col, 0.3 * glowF);
@@ -250,12 +249,10 @@
     for (const sp of S.species) {
       if (!sp.lantern) continue;
       ctx.fillStyle = `rgba(140,230,255,${0.45 + 0.5 * glowF})`;
-      ctx.beginPath();
       for (const f of sp.fish) {
         const L = sp.size * u * f.scale, a = f.face === undefined ? Math.atan2(f.vy, f.vx) : fishAngle(f), c = Math.cos(a), s = Math.sin(a), r = Math.max(0.8, L * 0.09);
-        for (const o of [-0.5, 0, 0.5]) { const x = f.x + c * L * o, y = f.y + s * L * o + L * 0.22; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+        for (const o of [-0.5, 0, 0.5]) { const x = f.x + c * L * o, y = f.y + s * L * o + L * 0.22; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
       }
-      ctx.fill();
     }
     if (S.angler && S.angler.lx !== undefined) glow(S.angler.lx, S.angler.ly, S.angler.s * 1.6, "150,255,235", 0.25 + 0.4 * glowF);
     for (const g of S.ground) {

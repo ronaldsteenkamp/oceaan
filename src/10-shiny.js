@@ -1,5 +1,6 @@
   // ---- shiny animals ----------------------------------------------------
   // Creatures that exist when the ocean is built are rolled from the seed, so a shared seed keeps its shinies.
+  // An ocean has at most one shiny: when the seed rolls more, one kind is picked, also from the seed.
   function registerShinies(s) {
     // every kind of animal rolls from its own stream: the third crab is shiny on every screen, even where fewer fish fit
     const streams = {};
@@ -76,7 +77,24 @@
       add("moray", m, 14 * u, () => morayHead(w), () => m.e > 0.3);
     }
     registerWave6Shinies(s, add);
-    s.shinies = list;
+    s.shinies = oneShiny(list);
+    s.hadShiny = s.shinies.length > 0;
+  }
+  const allShiny = () => aquarium && aquarium.shiny; // an aquarium with "Everything shiny" has no limit
+  // The choice goes by kind and not by place in the list, so it is the same on every screen.
+  function oneShiny(list) {
+    if (allShiny() || list.length < 2) return list;
+    const lot = e => hashStr(`${seed}:${e.key}`) >>> 0;
+    const keep = list.reduce((a, b) => lot(b) < lot(a) ? b : a);
+    for (const e of list) if (e !== keep) delete e.obj.shiny;
+    return [keep];
+  }
+  // The roll for whatever turns up later (visitors, moments, animals that come back): only while there was no shiny yet.
+  function laterShiny(key) {
+    if (scene.hadShiny && !allShiny() && !selfTesting) return false;
+    if (Math.random() >= shinyChance(key)) return false;
+    scene.hadShiny = true;
+    return true;
   }
 
   // ---- shiny colour schemes ---------------------------------------------------------
@@ -179,7 +197,7 @@
   function momentShiny(key, holder, r, get, alive) {
     scene.shinies = scene.shinies.filter(e => e.obj !== holder);
     delete holder.shiny;
-    if (selfTesting || Math.random() < shinyChance(key)) { holder.shiny = key; scene.shinies.push({ key, obj: holder, r, get, alive, temp: true }); }
+    if (selfTesting || laterShiny(key)) { holder.shiny = key; scene.shinies.push({ key, obj: holder, r, get, alive, temp: true }); }
     return !!holder.shiny;
   }
   // The colour of the eggs, specks and rings of a moment: its own colour, or the shiny one while a shiny is drawn
@@ -194,7 +212,7 @@
     // only creatures that have really gone are tidied away; a kraken that is resting stays on the list
     scene.shinies = scene.shinies.filter(e => e.obj !== obj && !(e.temp && e.alive && !e.alive()));
     delete obj.shiny;
-    if (Math.random() < shinyChance(key)) { obj.shiny = key; scene.shinies.push({ key, obj, r, get, alive, temp: true }); }
+    if (laterShiny(key)) { obj.shiny = key; scene.shinies.push({ key, obj, r, get, alive, temp: true }); }
   }
 
   // ---- coming and going ----------------------------------------------------

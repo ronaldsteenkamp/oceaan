@@ -239,6 +239,29 @@
     }
     return g;
   }
+  // The bell of a jelly with its soft glow, for the dark waters. Blurring a glow is by far the heaviest thing for a
+  // graphics chip, so it is done once per jelly shape, colour and size, and copied after that. The glow and the bell are
+  // added up inside the picture too, so the result is the same as drawing them straight onto the water.
+  const JELLY_BELLS = new Map();
+  function jellyBell(cl, col, r) {
+    const size = Math.max(1, Math.round(r)), key = `${cl}|${col}|${size}|${dpr}|${u}`;
+    let c = JELLY_BELLS.get(key);
+    if (!c) {
+      if (JELLY_BELLS.size > 60) JELLY_BELLS.clear(); // a long session must not keep every jelly it ever saw
+      const half = size * 1.5 + 40 * u;
+      c = document.createElement("canvas");
+      c.width = c.height = Math.ceil(half * 2 * dpr);
+      const g2 = c.getContext("2d");
+      g2.globalCompositeOperation = "lighter";
+      g2.setTransform(dpr * size, 0, 0, dpr * size * 0.78, c.width / 2, c.height / 2);
+      g2.shadowBlur = 18 * u; g2.shadowColor = `rgba(${col},0.8)`;
+      g2.fillStyle = jellyGradient(col);
+      g2.fill(P(JELLY_FORMS[cl]));
+      c.halfX = c.width / 2 / dpr / size; c.halfY = c.halfX / 0.78; // half its size, counted in bells
+      JELLY_BELLS.set(key, c);
+    }
+    return c;
+  }
   function updateAndDrawJellies(k) {
     if (water.glow) ctx.globalCompositeOperation = "lighter";
     for (const j of scene.jellies) {
@@ -273,12 +296,10 @@
 
       const cl = climateHere(j);
       drawJellyArms(cl, jc, j, bw, j.r * j.tl);
-      if (water.glow) { ctx.shadowBlur = 18 * u; ctx.shadowColor = `rgba(${jc},0.8)`; }
       // the bell is drawn at unit size and stretched, so its colour gradient can be made once and reused
       ctx.save(); ctx.scale(bw, bh);
-      ctx.fillStyle = jellyGradient(jc);
-      ctx.fill(P(JELLY_FORMS[cl]));
-      ctx.shadowBlur = 0;
+      if (water.glow) { const b = jellyBell(cl, jc, j.r); ctx.drawImage(b, -b.halfX, -b.halfY, b.halfX * 2, b.halfY * 2); }
+      else { ctx.fillStyle = jellyGradient(jc); ctx.fill(P(JELLY_FORMS[cl])); }
       drawJellyMarks(cl, jc);
       ctx.restore();
       ctx.restore();
@@ -651,12 +672,12 @@
     const alive = () => scene.visitor === v;
     if (type === "dolphins") {
       for (const d of v.pod) {
-        if (Math.random() < shinyChance("dolphins")) {
+        if (laterShiny("dolphins")) {
           d.shiny = "dolphins";
           scene.shinies.push({ key: "dolphins", temp: true, r: size * d.sc * 0.3, alive, get: () => [v.x + d.dx * v.dir, v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u] });
         }
       }
-    } else if (type !== "sub" && Math.random() < shinyChance(type)) {
+    } else if (type !== "sub" && laterShiny(type)) {
       v.shiny = type;
       scene.shinies.push({ key: type, temp: true, r: size * 0.3, alive, get: () => [v.x, v.y + v.yOff] });
     }
