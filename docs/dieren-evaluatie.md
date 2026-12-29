@@ -107,13 +107,28 @@ Tekentijd, zwaarder: walvishaai van 0,35 naar 0,60 ms (eerst 0,8; daarna vereenv
 
 Tekentijd: blauwe vinvis van 0,20 naar 0,27 ms; de andere negen ongeveer gelijk.
 
+## Ronde 5: rif (fase 3)
+
+- **Zeepaardje**: gebogen hals, ronde buik, geringde romp en een kroontje. De staart loopt dun uit en krult langzaam op en weer af. De verstopte zeepaardjes gebruiken dezelfde tekening.
+- **Koraalduivel**: kop met bek, baardje en een spriet boven het oog; een eigen staart, rug- en aarsvin. Elke stekel en vinstraal wuift apart en ze gaan wijd open als de duiker komt.
+- **Kogelvis**: zwemt met trillende rug-, aars- en borstvinnen; de buik volgt de rand van het lijf.
+- **Lipvis**: halvemaanstaart met roze punten en een ronde staartwortel. Hij roeit met zijn borstvinnen.
+- **Schuttersvis**: eigen vorm in plaats van de gewone schoolvis: vlakke rug, spitse kop met omhoog gerichte bek, rugvin ver naar achteren.
+- **Grondel**: ademt met kieuwdeksels, waaiert met zijn borstvin en kijkt rond terwijl hij stilzit. De slijkspringer en de grondel bij de pistoolgarnaal doen dit ook.
+- **Barracuda**: kop en onderkaak uit één stuk, met tanden; buik-, aars- en borstvinnen erbij, de aarsvin recht onder de tweede rugvin. Het achterlijf slaat mee.
+- **Geep**: rug- en aarsvin ver naar achteren, een borstvin, en een golf door het achterlijf.
+- **Sargassovis**: rafelige omtrek, een staart en handjes die een wiersliert vasthouden; hij schudt af en toe met zijn hengeltje.
+- **Schaapskopvis**: voorhoofd met bult in één lijn, ronde witte kin; de staart zwaait en de borstvinnen roeien.
+
+Tekentijd: koraalduivel van 0,16 naar 0,29 ms (er zwemt er hooguit één per oceaan), barracuda van 0,03 naar 0,08 ms, schuttersvis van 0,08 naar 0,11 ms, zeepaardje van 0,14 naar 0,17 ms; de andere zes hooguit 0,02 ms verschil.
+
 ## Voorstel voor verbeterrondes
 
 1. **Bodem** (gedaan, akkoord): gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
 2. **Zeezoogdieren en vogels** (gedaan, akkoord): `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
 3. **Haaien en roggen** (gedaan, akkoord): gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
-4. **Grote walvissen** (gedaan, wacht op akkoord): gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.
-5. **Rif**: `seahorse`, `lionfish`, `puffer`, `wrasse`, `archer`, `goby`, `barracuda`, `needlefish`, `sargassumfish`, `sheephead`.
+4. **Grote walvissen** (gedaan, akkoord): gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.
+5. **Rif** (gedaan, wacht op akkoord): `seahorse`, `lionfish`, `puffer`, `wrasse`, `archer`, `goby`, `barracuda`, `needlefish`, `sargassumfish`, `sheephead`.
 6. **Koud, donker en overig**: `angler`, `icefish`, `polarcod`, `lantern`, `viperfish`, `nautilus`, `squid`, `sargslug`, `comb`, `iguana`.
 
 ## Alle tekenfouten

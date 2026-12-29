@@ -6,28 +6,27 @@
   // ---- California sheephead ------------------------------------------------------------------------------
   // A big male: a black head with a white chin and a bump on the forehead, a red middle and a black tail. It is
   // curious: when the diver comes close it swims right up to look, and bares its buck teeth.
-  const SHP_BODY = "M 50 3 C 50 -8 42 -18 26 -20 C 8 -22 -18 -18 -36 -8 L -40 0 L -36 8 C -18 16 8 18 26 15 C 42 13 50 10 50 3 Z";
-  const SHP_DORSAL = "M 34 -18 C 14 -28 -20 -24 -40 -8 L -32 0 L 30 -10 Z";
-  const SHP_ANAL = "M 10 15 C -6 22 -26 18 -39 5 L -32 0 L 8 8 Z";
+  const SHP_BODY = "M 50 4 C 50.8 -3 49.8 -10 47 -16 C 44.4 -21.6 40.6 -24 35 -24 C 28 -24 23 -21.6 14 -21.4 C -4 -21 -22 -15.6 -34 -9 C -38 -7 -42 -6.4 -46 -6.4 C -50 -3 -50 3 -46 6.4 C -42 6.4 -38 7 -34 9 C -18 16 8 18 26 16 C 42 14 49.6 10 50 4 Z";
+  const SHP_DORSAL = "M 25 -18 C 20 -27 8 -28.4 -8 -26.4 C -22 -24.4 -33 -19 -41 -11 L -34 -4 Z";
+  const SHP_ANAL = "M 9 13 C 5 22 -8 23.6 -20 21 C -29 18.6 -36 14 -40 9 L -34 3 Z";
   const SHP_TAIL = "M 6 -5 L 0 -5.5 C -7 -11 -14 -14 -18 -12 C -15 -4 -15 4 -18 12 C -14 14 -7 11 0 5.5 L 6 5 Z";
-  const SHP_HEAD = "M 30 -40 L 70 -40 L 70 40 L 26 40 C 31 10 31 -10 30 -40 Z";
-  const SHP_REAR = "M -24 -40 L -80 -40 L -80 40 L -20 40 C -25 10 -25 -10 -24 -40 Z";
+  const SHP_HEAD = "M 24 -40 L 70 -40 L 70 40 L 22 40 C 21 24 31 12 30 -2 C 29 -12 23 -18 24 -40 Z";
+  const SHP_REAR = "M -20 -40 L -80 -40 L -80 40 L -18 40 C -20 22 -28 12 -28 0 C -28 -12 -21 -20 -20 -40 Z";
   const SHP_BACK = "M -30 -40 L 34 -40 L 34 -9 C 10 -11 -10 -7 -30 -3 Z";
-  const SHP_CHIN = "M 36 7 C 42 7 50 6 56 3 L 56 24 L 36 24 Z";
-  const SHP_PEC = "M 0 0 C -4 -5 -14 -6 -18 -2 C -14 3 -5 4 0 0 Z";
+  const SHP_CHIN = "M 53 4 C 47 6 41 5 36 7.6 C 31.6 10 31 15 34 21 L 56 24 Z";
+  const SHP_PEC = "M 3 -4 C -5 -9 -16 -11 -25 -8 C -23 0 -12 7 2 4 C 5 2 5.4 -2 3 -4 Z";
   function drawSheephead(f) {
     const s = f.s, grin = f.grin || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const black = sh("#1e1a1c"), red = sh("#d8503a"), dark = sh("#a83828"), white = sh("#f2f0ea"), fin = sh("#3a3034");
-    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(SHP_TAIL), black); ctx.restore();
-    fillWith(P(SHP_DORSAL), fin); fillWith(P(SHP_ANAL), fin);
-    fillWith(P(SHP_BODY), red);
-    paintInside(P(SHP_BODY), dark, P(SHP_BACK));
-    paintInside(P(SHP_BODY), black, P(SHP_HEAD));
-    paintInside(P(SHP_BODY), black, P(SHP_REAR));
-    paintInside(P(SHP_BODY), white, P(SHP_CHIN));
-    // the bump on the forehead of an old male
-    paintInside(P(SHP_HEAD), black, P("M 48.4 -5 C 47.6 -16 43 -22.5 36 -22.8 C 32 -23 30 -21 29 -18 L 32 -5 Z"));
+    const w = tailSway(f.ph * 2, 6, -45, 3), body = swayP(SHP_BODY, w);
+    fillWith(swayP(SHP_DORSAL, w), fin); fillWith(swayP(SHP_ANAL, w), fin);
+    fillWith(body, red);
+    // the head, the bump on the forehead of an old male included, and the rear are black; the chin is white
+    ctx.save(); ctx.clip(body);
+    fillWith(P(SHP_BACK), dark); fillWith(P(SHP_HEAD), black); fillWith(swayP(SHP_REAR, w), black); fillWith(P(SHP_CHIN), white);
+    ctx.restore();
+    swayTail(P(SHP_TAIL), black, w); // over the black rear, so no seam shows
     // buck teeth that show when it opens its mouth at the diver
     if (grin > 0.05) {
       ctx.save(); ctx.clip(P(SHP_BODY)); ctx.translate(-2, 0);
@@ -36,7 +35,7 @@
       ctx.moveTo(48, 5); ctx.lineTo(52, 5 + grin * 2.5); ctx.lineTo(47, 6 + grin * 2); ctx.closePath();
       ctx.fill(); ctx.restore();
     }
-    ctx.save(); ctx.translate(28, 4); ctx.rotate(Math.sin(f.ph * 3) * 0.25); fillWith(P(SHP_PEC), fin); ctx.restore();
+    rowFin(P(SHP_PEC), fin, 21, 4, -0.35, f.ph * 3);
     eye(41, -6, 2.4, "#4a1212");
     ctx.restore();
   }

@@ -321,7 +321,14 @@
     ctx.restore();
   }
 
-  // A sargassumfish clings to the floating weed, perfectly camouflaged, and gulps at passing prey.
+  // A sargassumfish clings to the floating weed, perfectly camouflaged, and gulps at passing prey. Its breast fins are little hands
+  // that hold on to a strand; its ragged outline looks just like the weed.
+  const FROG_BODY = "M 43 5 C 45 -7 39 -19 29 -25 C 28 -28 27 -31 25 -34 C 22 -33 20 -32 18 -30 C 10 -36 0 -37 -8 -34 C -10 -37 -12 -39 -15 -40 C -17 -37 -18 -34 -19 -31 C -30 -26 -38 -15 -42 -8 L -42 9 C -37 17 -32 23 -26 27 C -27 30 -27 33 -26 36 C -23 35 -20 33 -18 32 C -8 38 6 39 16 35 C 18 37 20 39 23 40 C 25 37 26 34 27 31 C 37 25 42 15 43 5 Z";
+  const FROG_TAIL = "M 8 -8 C -4 -12 -13 -17 -24 -17 C -22 -13 -22 -10 -23 -8 C -26 -8 -28 -7 -30 -5 C -27 -3 -26 -1 -26 1 C -28 3 -29 5 -30 8 C -27 8 -25 9 -23 10 C -23 13 -23 15 -24 18 C -12 18 -4 13 8 9 Z";
+  const FROG_FINS = "M 10 -30 C 6 -45 -2 -51 -10 -48 C -12 -50 -14 -52 -17 -53 C -18 -50 -20 -48 -21 -46 C -24 -47 -27 -47 -30 -46 C -30 -42 -31 -39 -33 -36 C -36 -35 -38 -33 -40 -30 L -36 -14 Z M -6 30 C -7 36 -8 41 -10 46 C -13 44 -16 43 -19 43 C -21 45 -23 46 -26 47 C -27 42 -29 38 -32 34 C -34 32 -36 29 -38 26 L -30 12 Z";
+  const FROG_HAND = "M -7 -6 C -9 5 -6 14 -1 19 C -3 22 -4 25 -4 28 C -1 27 1 26 3 24 C 4 27 6 30 9 32 C 10 29 11 26 11 23 C 14 24 17 24 20 23 C 18 20 16 17 14 15 C 14 6 12 -2 7 -7 Z";
+  const FROG_BLOTCH = "M -30 -8 C -22 -18 -10 -16 -10 -8 C -14 -2 -26 2 -30 -8 Z M -4 -26 C 4 -30 12 -26 10 -20 C 4 -16 -4 -18 -4 -26 Z M -20 12 C -14 6 -2 10 -4 18 C -10 24 -20 22 -20 12 Z M 6 0 C 12 -4 17 0 15 6 C 10 10 4 6 6 0 Z M 12 20 C 18 16 25 18 23 24 C 18 29 11 27 12 20 Z M 27 -17 C 31 -17 35 -13 34 -10 C 31 -10 27 -13 27 -17 Z";
+  const FROG_STRAND = "M -40 54 C -8 64 36 58 56 30 C 68 10 66 -30 58 -64", FROG_LEAVES = [[-34, 56, 2.6], [-14, 60, 1.9], [26, 54, 0.9], [44, 43, 2.3], [60, 18, 0.1], [63, -8, -2.6], [62, -34, -0.5]];
   function drawFrog(f, k) {
     f.ph += 0.03 * k;
     f.cool -= k / 60;
@@ -331,25 +338,26 @@
     f.cx = x; f.cy = y;
     const body = sh("#b8902e"), dark = sh("#6a5218");
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(f.ph * 0.7) * 0.08);
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.45, s * 0.38, 0, 0, TAU); ctx.fill();
-    // frilly skin flaps look just like the weed
-    for (let i = 0; i < 9; i++) {
-      const a = i * TAU / 9 + 0.2;
-      ctx.beginPath(); ctx.ellipse(Math.cos(a) * s * 0.42, Math.sin(a) * s * 0.36, s * 0.12, s * 0.05, a, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = dark;
-    for (const [px, py] of [[-0.2, -0.1], [0.1, 0.15], [-0.05, 0.2], [0.02, -0.18]]) { ctx.beginPath(); ctx.arc(px * s, py * s, s * 0.06, 0, TAU); ctx.fill(); }
-    // arm-like fins grip the weed
-    ctx.strokeStyle = body; ctx.lineWidth = s * 0.08; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.3); ctx.lineTo(-s * 0.25, -s * 0.6); ctx.moveTo(s * 0.15, -s * 0.3); ctx.lineTo(s * 0.3, -s * 0.58); ctx.stroke();
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.8, s * 0.03);
-    // the little fishing rod on its head, with a tuft at the tip
-    ctx.beginPath(); ctx.moveTo(s * 0.28, -s * 0.3); ctx.quadraticCurveTo(s * 0.42, -s * 0.5, s * 0.52, -s * 0.46 + Math.sin(f.ph * 2) * s * 0.03); ctx.stroke();
-    ctx.fillStyle = sh("#e8d070"); ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.46 + Math.sin(f.ph * 2) * s * 0.03, s * 0.05, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#1a1408"; ctx.beginPath(); ctx.ellipse(s * 0.35, s * 0.05, s * 0.06, s * (0.03 + f.gulp * 0.12), 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#f0e8a0"; ctx.beginPath(); ctx.arc(s * 0.22, -s * 0.12, s * 0.06, 0, TAU); ctx.fill();
-    eye(s * 0.23, -s * 0.12, s * 0.03, "#101010");
+    ctx.scale(s / 100, s / 100);
+    // the strand it holds on to
+    ctx.strokeStyle = sh("#7a6a24"); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(P(FROG_STRAND));
+    ctx.fillStyle = sh("#a89030"); for (const [lx, ly, a] of FROG_LEAVES) { ctx.beginPath(); ctx.ellipse(lx + Math.cos(a) * 11, ly + Math.sin(a) * 11, 13, 4.6, a + Math.sin(f.ph + lx) * 0.05, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(-40, 1); ctx.rotate(Math.sin(f.ph * 1.3) * 0.16); ctx.scale(0.92 + 0.08 * Math.cos(f.ph * 1.3), 1); fillWith(P(FROG_TAIL), body); ctx.restore();
+    ctx.save(); ctx.transform(1, 0, Math.sin(f.ph * 1.1) * 0.05, 1, 0, 0); fillWith(P(FROG_FINS), body); fillWith(P(FROG_FINS), "rgba(0,0,0,0.14)"); ctx.restore();
+    // the hands shift their grip one after the other
+    const hand = (x, y, ph, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(0.1 + Math.max(0, Math.sin(f.ph * 0.8 + ph)) ** 3 * -0.35); fillWith(P(FROG_HAND), body); if (far) fillWith(P(FROG_HAND), "rgba(0,0,0,0.2)"); ctx.restore(); };
+    hand(22, 27, 2.4, true);
+    fillWith(P(FROG_BODY), body); fillWith(P(FROG_BLOTCH), dark);
+    ctx.fillStyle = "rgba(255,250,220,0.55)"; ctx.beginPath(); for (const [x, y] of [[-34, 6], [-16, -24], [-2, -6], [2, 27], [20, 12], [16, -12]]) { ctx.moveTo(x + 1.5, y); ctx.arc(x, y, 1.5, 0, TAU); } ctx.fill();
+    // the little fishing rod on its head: it hangs still, then twitches the tuft at its tip
+    const cast = Math.sin(f.ph * 0.9) * 4 + Math.max(0, Math.sin(f.ph * 0.9)) ** 2 * Math.sin(f.ph * 11) * 5, tx = 55 + cast * 0.3, ty = -45 + cast;
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(29, -25); ctx.quadraticCurveTo(40, -50, tx, ty); ctx.stroke();
+    ctx.fillStyle = sh("#e8d070"); ctx.beginPath(); ctx.ellipse(tx, ty, 5, 3.6, 0.4, 0, TAU); ctx.ellipse(tx + 3, ty + 3.4, 3, 2.2, 1.2, 0, TAU); ctx.fill();
+    // the mouth is turned up, and opens wide in a gulp
+    ctx.save(); ctx.translate(39, 5); ctx.rotate(-0.35); ctx.fillStyle = "#1a1408"; ctx.beginPath(); ctx.ellipse(0, 0, 6, 1.8 + f.gulp * 11, 0, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#f0e8a0"; ctx.beginPath(); ctx.arc(24, -10, 5.6, 0, TAU); ctx.fill();
+    eye(25, -10, 3.2, "#101010");
+    hand(-2, 27, 0);
     ctx.restore();
   }
 

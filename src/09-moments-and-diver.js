@@ -251,6 +251,14 @@
     ctx.restore();
   }
 
+  // An archerfish: a pointed head with the mouth turned up, a flat back that runs straight from the snout to the fin far to the rear,
+  // a deep belly and dark saddles. 100 units is a.s, half its length.
+  const ARCH_BODY = "M 91 -14 C 70 -20 38 -28 8 -35 C -18 -40 -46 -27 -70 -10 C -75 -5 -75 5 -70 10 C -50 28 -24 47 8 48 C 44 47 76 26 91 2 C 95 -4 95 -12 91 -14 Z";
+  const ARCH_FINS = "M 6 -28 C 2 -50 -12 -62 -28 -60 C -44 -54 -58 -36 -69 -10 L -44 -12 Z M -6 38 C -14 57 -32 61 -47 54 C -57 48 -64 27 -69 10 L -44 12 Z";
+  const ARCH_TAIL = "M 6 -10 C -12 -14 -28 -27 -46 -34 C -39 -12 -39 12 -46 34 C -28 27 -12 14 6 10 Z";
+  const ARCH_BACK = "M 110 -60 L 104 -9 C 66 -14 34 -21 4 -26 C -18 -28 -46 -18 -76 -5 L -76 -60 Z";
+  const ARCH_BARS = "M 56 -40 L 40 -40 C 38 -16 41 -4 45 6 C 51 -4 56 -18 56 -40 Z M 18 -50 L -4 -50 C -4 -20 0 -4 6 10 C 13 -4 18 -20 18 -50 Z M -22 -50 L -42 -50 C -42 -16 -38 -4 -32 8 C -26 -4 -22 -18 -22 -50 Z M -54 -40 L -68 -40 C -68 -12 -66 -4 -61 5 C -57 -4 -54 -14 -54 -40 Z";
+  const ARCH_BELLY = "M 100 -4 C 66 14 20 24 -20 18 C -40 15 -56 10 -72 5 L -72 60 L 100 60 Z";
   function drawArcher(a, k) {
     const sy = waveY(a.x) + 28 * u;
     if (diverMode && Math.hypot(diver.vx, diver.vy) < 0.25 * u) a.stillT = (a.stillT || 0) + k / 60; else a.stillT = 0;
@@ -275,10 +283,16 @@
     const ang = still ? Math.atan2(diver.y - y, Math.abs(diver.x - a.x)) * 0.5 : 0;
     a.dir = a.face;
     const face = faceOf(a), side = face < 0 ? -1 : 1, sq = Math.abs(face);
-    drawFishShape(a.x, y, side > 0 ? ang : Math.PI - ang, a.s, sh("#d9dfe0"), sh("#2a2e30"), t * 8, false, undefined, sq);
-    ctx.save(); ctx.translate(a.x, y); ctx.scale(side, 1); ctx.rotate(ang); ctx.scale(sq * a.s / 100, a.s / 100); ctx.clip(P(FISH_BODY));
-    ctx.fillStyle = "rgba(30,34,36,0.8)";
-    for (const bx of [-45, -10, 25]) { ctx.beginPath(); ctx.ellipse(bx, -14, 8, 20, 0, 0, TAU); ctx.fill(); }
+    const silver = sh("#d9dfe0"), dark = sh("#2a2e30"), w = tailSway(t * 5, 10, -68, 7), body = swayP(ARCH_BODY, w);
+    ctx.save(); ctx.translate(a.x, y); ctx.scale(side, 1); ctx.rotate(ang); ctx.scale(sq * a.s / 100, a.s / 100);
+    swayTail(P(ARCH_TAIL), dark, w); fillWith(swayP(ARCH_FINS, w), dark);
+    fillWith(body, silver);
+    ctx.save(); ctx.clip(body);
+    fillWith(swayP(ARCH_BACK, w), "rgba(70,72,40,0.3)"); fillWith(swayP(ARCH_BELLY, w), "rgba(255,255,255,0.35)"); fillWith(swayP(ARCH_BARS, w), dark);
+    ctx.restore();
+    ctx.globalAlpha *= 0.6; rowFin(P("M 2 -5 C -8 -13 -26 -15 -38 -8 C -32 4 -14 11 1 7 C 5 4 5 -2 2 -5 Z"), dark, 38, 12, -0.3, t * 5); ctx.globalAlpha /= 0.6;
+    ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(92, -9); ctx.quadraticCurveTo(86, 0, 76, 3); ctx.stroke();
+    ctx.fillStyle = "#f2efe0"; ctx.beginPath(); ctx.arc(62, -9, 10, 0, TAU); ctx.fill(); eye(63.5, -9.4, 6.8, "#111");
     ctx.restore();
   }
 

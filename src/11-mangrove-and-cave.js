@@ -314,7 +314,16 @@
     ctx.restore();
   }
 
-  // Hovers slowly from spot to spot, its venomous spines spread like a fan.
+  // A lionfish hovers slowly from spot to spot. Its venomous spines and the long rays of its breast fins each sway on their own.
+  const LION_BODY = "M 45 3 C 43 -3 36 -9 27 -12 C 13 -16 -8 -14.6 -23 -8 C -29 -5.4 -34 -4.6 -38 -4.4 C -40.6 -2.4 -40.6 2.4 -38 4.4 C -33 5 -27 8 -17 12 C 0 17.4 20 16.6 32 12.6 C 40 10 45 7 45 3 Z";
+  const LION_TAIL = "M 4 -4.4 C -5 -9 -15 -14 -25 -14 C -29 -6 -29 6 -25 14 C -15 14 -5 9 4 4.4 Z";
+  const LION_TAILRINGS = [[-2, -23, -10], [-0.6, -26, -3.4], [0.6, -26, 3.4], [2, -23, 10]].map(([y0, x1, y1]) => [0.25, 0.45, 0.65, 0.85].map(q => `M ${2 + (x1 - 2) * q} ${y0 + (y1 - y0) * q} L ${2 + (x1 - 2) * (q + 0.07)} ${y0 + (y1 - y0) * (q + 0.07)}`).join(" ")).join(" ");
+  const LION_SOFT = "M -14 -9 C -18 -20 -28 -26 -38 -24 C -39 -16 -38 -9 -35 -3 Z M -12 10 C -16 20 -26 26 -36 24 C -38 16 -37 9 -34 3 Z";
+  // the bands end exactly on the edge of the body, so nothing has to be cut off while drawing: LION_EDGE gives that edge above (0) and below (1)
+  const LION_EDGE = [[[45, 3, 43, -3, 36, -9, 27, -12], [27, -12, 13, -16, -8, -14.6, -23, -8], [-23, -8, -29, -5.4, -34, -4.6, -38, -4.4]], [[45, 3, 45, 7, 40, 10, 32, 12.6], [32, 12.6, 20, 16.6, 0, 17.4, -17, 12], [-17, 12, -27, 8, -33, 5, -38, 4.4]]]
+    .map(list => list.flatMap(c => Array.from({ length: 13 }, (_, i) => { const q = i / 12, p = 1 - q, at = m => p * p * p * c[m] + 3 * p * p * q * c[m + 2] + 3 * p * q * q * c[m + 4] + q * q * q * c[m + 6]; return [at(0), at(1)]; })));
+  const lionEdge = (x, low) => { const e = LION_EDGE[low], i = Math.max(1, e.findIndex(p => p[0] <= x)), [x0, y0] = e[i - 1], [x1, y1] = e[i]; return `${x} ${y0 + (y1 - y0) * (x0 - x) / ((x0 - x1) || 1)}`; };
+  const LION_BANDS = [36.5, 30, 24, 18.4, 13, 7.4, 2, -3.6, -9, -14.6, -20, -25.4, -30.6].map((x, i) => { const w = i % 2 ? 0.9 : 2.1, a = x - w, b = x + w; return `M ${lionEdge(a + 1, 0)} Q ${a - 1} 0 ${lionEdge(a + 0.6, 1)} L ${lionEdge(x + 0.6, 1)} L ${lionEdge(b + 0.6, 1)} Q ${b - 0.8} 0 ${lionEdge(b + 1, 0)} L ${lionEdge(x + 1, 0)} Z`; }).join(" ");
   function drawLionfish(f, k) {
     f.ph += 0.05 * k;
     // when the diver comes close it stops, turns to face it and spreads its venomous fins: a warning
@@ -327,27 +336,45 @@
     else if (Math.abs(dx) > 5 * u) f.dir = Math.sign(dx);
     const y = f.y + Math.sin(f.ph * 0.4) * 6 * u, s = f.s, fan = 0.75 + 0.3 * f.flare, spike = 1 + 0.45 * f.flare;
     f.cy = y;
-    ctx.save(); ctx.translate(f.x, y); ctx.scale(faceOf(f), 1);
-    ctx.fillStyle = sca("#dc9678", 0.35);
-    ctx.beginPath(); ctx.moveTo(s * 0.05, s * 0.05);
-    for (let i = 0; i <= 8; i++) { const a = 2.2 - f.flare * 0.3 + i * (0.16 + f.flare * 0.05) + Math.sin(f.ph + i * 0.3) * 0.05; ctx.lineTo(s * 0.05 + Math.cos(a) * s * fan, s * 0.05 + Math.sin(a) * s * fan); }
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = sh("#e8c8b0"); ctx.lineWidth = Math.max(0.6, s * 0.025);
-    for (let i = 0; i < 9; i++) {
-      const a = 2.2 - f.flare * 0.3 + i * (0.16 + f.flare * 0.05) + Math.sin(f.ph + i * 0.3) * 0.05;
-      ctx.beginPath(); ctx.moveTo(s * 0.05, s * 0.05); ctx.lineTo(s * 0.05 + Math.cos(a) * s * fan, s * 0.05 + Math.sin(a) * s * fan); ctx.stroke();
+    ctx.save(); ctx.translate(f.x, y); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const red = sh("#c84a3a"), cream = sh("#f2e6d8"), ray = sh("#b8392c");
+    // banded rays: red, with cream rings (drawn as short pieces: a dashed line takes far more time)
+    const ringed = (rings, x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const a = (i + 0.55) / n, b = a + 0.36 / n; rings.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a); rings.lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b); } };
+    const banded = (path, rings, w) => { ctx.lineWidth = w; ctx.strokeStyle = ray; ctx.stroke(path); if (rings) { ctx.lineCap = "butt"; ctx.strokeStyle = cream; ctx.stroke(rings); ctx.lineCap = "round"; } };
+    // a breast fin hangs down and back, clear of the tail: skin between the rays, with the tips sticking out free
+    const fanFin = (x, y, far) => {
+      const skin = new Path2D(), rays = new Path2D(), rings = far ? null : new Path2D(), from = (far ? 0.95 : 1.3) - f.flare * 0.35, step = 0.15 + f.flare * 0.06;
+      for (let i = 0; i < 9; i++) {
+        const a = from + i * step + Math.sin(f.ph + i * 0.45 + (far ? 1.6 : 0)) * 0.06, r = (40 + Math.sin(i * 0.42) * 14) * fan * 1.25, c = Math.cos(a), d = Math.sin(a);
+        if (i) { const b = a - step / 2; skin.quadraticCurveTo(x + Math.cos(b) * r * 0.62, y + Math.sin(b) * r * 0.62, x + c * r * 0.8, y + d * r * 0.8); } else { skin.moveTo(x + c * 8, y + d * 8); skin.lineTo(x + c * r * 0.8, y + d * r * 0.8); }
+        if (i === 8) skin.lineTo(x + c * 8, y + d * 8);
+        rays.moveTo(x + c * 13, y + d * 13); rays.lineTo(x + c * r, y + d * r); if (rings) ringed(rings, x + c * 13, y + d * 13, x + c * r, y + d * r, 4);
+      }
+      skin.closePath();
+      fillWith(skin, sca("#dc9678", far ? 0.3 : 0.42)); if (far) ctx.globalAlpha *= 0.4; banded(rays, rings, 1.5); if (far) ctx.globalAlpha /= 0.4;
+    };
+    fanFin(20, 5, true);
+    // the soft fins at the back and the tail
+    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(f.ph * 1.4) * 0.12); ctx.scale(0.9 + 0.1 * Math.cos(f.ph * 1.4), 1);
+    fillWith(P(LION_TAIL), sca("#dc9678", 0.6)); banded(P("M 2 -2 L -23 -10 M 2 -0.6 L -26 -3.4 M 2 0.6 L -26 3.4 M 2 2 L -23 10"), P(LION_TAILRINGS), 1); ctx.restore();
+    fillWith(P(LION_SOFT), sca("#dc9678", 0.6));
+    // the row of spines, with a strip of skin along their foot
+    const spines = new Path2D(), rings = new Path2D(), web = new Path2D(); web.moveTo(26, -8);
+    for (let i = 0; i < 11; i++) {
+      const x0 = 24 - i * 4, y0 = -11.4 - Math.sin(i * 0.3) * 1.6, len = (24 + Math.sin(i * 0.33 + 0.3) * 13) * spike, lean = (0.12 + i * 0.045) * (1 - f.flare * 0.7) + Math.sin(f.ph * 0.9 - i * 0.55) * 0.07;
+      const ex = x0 - Math.sin(lean) * len, ey = y0 - Math.cos(lean) * len;
+      spines.moveTo(x0, y0 + 2); spines.lineTo(ex, ey); ringed(rings, x0, y0 + 2, ex, ey, 4); web.lineTo(x0 + (ex - x0) * 0.45, y0 + (ey - y0) * 0.45); web.lineTo(x0 - 2, y0 - len * 0.16);
     }
-    ctx.strokeStyle = sh("#c84a3a");
-    for (let i = 0; i < 9; i++) { const x0 = -s * 0.25 + i * s * 0.07; ctx.beginPath(); ctx.moveTo(x0, -s * 0.12); ctx.lineTo(x0 - s * 0.08 * (1 - f.flare * 0.6), -s * (0.45 + Math.sin(i * 1.7) * 0.08) * spike); ctx.stroke(); }
-    ctx.fillStyle = sca("#dc9678", 0.5);
-    ctx.beginPath(); ctx.moveTo(-s * 0.38, 0); ctx.lineTo(-s * 0.62, -s * 0.13); ctx.lineTo(-s * 0.62, s * 0.13); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = sh("#f2e6d8");
-    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.16, 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = sh("#b8392c");
-    for (let i = -5; i <= 5; i++) { ctx.beginPath(); ctx.ellipse(i * s * 0.09, 0, s * 0.025, s * 0.2, 0.15, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    eye(s * 0.3, -s * 0.03, s * 0.035, "#1a1010");
+    web.lineTo(-20, -6); web.closePath(); fillWith(web, sca("#dc9678", 0.5)); banded(spines, rings, 1.7);
+    // the head: a feeler over each eye and a beard of skin flaps under the mouth
+    const sway = Math.sin(f.ph * 1.3) * 1.4;
+    fillWith(P("M 27 -10 C 27 -16 29 -21 33 -24 C 33 -19 33 -14 31.4 -9 Z"), red);
+    ctx.strokeStyle = red; ctx.lineWidth = 1.5; ctx.beginPath(); for (const [x, y, l] of [[41, 8, 6], [37, 10, 7.4], [32.6, 11.6, 6]]) { ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 0.6, y + l * 0.6, x - 1 + sway * 0.6, y + l); } ctx.stroke();
+    fillWith(P(LION_BODY), cream);
+    fillWith(P(LION_BANDS), ray);
+    ctx.strokeStyle = "rgba(60,16,12,0.7)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(44.4, 4.4); ctx.quadraticCurveTo(39.6, 7.6, 34.6, 6.4); ctx.stroke();
+    eye(33.6, -4.6, 2.9, "#1a1010");
+    fanFin(12, 6);
     ctx.restore();
   }
 

@@ -481,47 +481,51 @@
     ctx.restore();
   }
 
+  // A seahorse: the head at a right angle to the arched neck, a round belly in front, and a ringed tail that slowly curls up and
+  // lets go again. Drawn where 100 units is h.s.
+  const HORSE_HEAD = "M -11 3 C -15 -8 -11 -19 -1 -20 C 7 -20.4 13 -16 16 -10.6 C 22 -8.6 28 -7.4 34 -7 C 38.6 -7.4 41 -4.6 40.4 -1.4 C 40 1.4 37.4 2 35 1.2 C 28 -0.4 21 -0.6 15 1 C 12 7 8 13 2 15 C -6 15 -10 9 -11 3 Z";
+  const HORSE_CROWN = "M -9.6 -13 C -12.6 -18 -13.6 -23 -13 -27.4 C -10.4 -25.6 -8.4 -23.6 -7 -21.4 C -6.4 -25 -5 -28.4 -2.6 -31 C -0.4 -28 0.6 -25 0.8 -21.8 C 2.6 -24 4.8 -25.4 7.4 -26 C 7.6 -22 6.8 -18 4.6 -14 Z";
+  const HORSE_FIN = "M 2 -39 C -14 -38 -22 -28 -20.6 -15 C -16 -9 -6 -6 2 -4 Z";
+  // the neck and trunk as [x, y, half width], with two extra points in every gap so both the line and the width run on smoothly
+  const HORSE_TRUNK = (list => list.slice(0, -1).flatMap((b, i) => [0, 1 / 3, 2 / 3].map(q => b.map((v, m) => {
+    const a = list[Math.max(0, i - 1)][m], c = list[i + 1][m], d = list[Math.min(list.length - 1, i + 2)][m];
+    return 0.5 * (2 * v + (c - a) * q + (2 * a - 5 * v + 4 * c - d) * q * q + (3 * v - a - 3 * c + d) * q * q * q);
+  }))).concat([list[list.length - 1]]))([[-3, -80, 9.5], [-2, -66, 10.5], [6, -48, 14.6], [12, -28, 18], [10, -6, 15.6], [2, 14, 10.8], [-4, 32, 7.6]]);
   function drawSeahorse(h) {
     const s = h.s;
     const x = h.px !== undefined ? h.px : h.x + Math.sin(t * 0.3 + h.ph) * 10 * u;
     const y = h.py !== undefined ? h.py : sandY(h.x) - h.lift + Math.sin(t * 0.8 + h.ph) * 10 * u;
     const col = sh(h.color);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(faceOf(h), 1);
-    ctx.rotate(Math.sin(t * 0.8 + h.ph) * 0.06);
-    const pts = [[0, -0.85], [0.18, -0.62], [0.27, -0.32], [0.2, 0], [0.02, 0.22], [-0.1, 0.42], [-0.05, 0.57], [0.05, 0.63], [0.15, 0.59], [0.18, 0.5], [0.13, 0.43], [0.06, 0.45]];
-    const widths = [0.3, 0.34, 0.36, 0.32, 0.24, 0.17, 0.12, 0.095, 0.08, 0.065, 0.055, 0.05];
-    // one smooth body from the neck to the curled tip of its tail; its rings and pale belly stay inside it
-    ctx.fillStyle = col;
-    taperPath(pts.map(p => [p[0] * s, p[1] * s]), widths.map(w => w * s / 2), 8); ctx.fill();
-    ctx.save(); ctx.clip(); ctx.lineCap = "round";
-    ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 0.08 * s;
-    ctx.beginPath(); ctx.moveTo(0.3 * s, -0.6 * s); ctx.quadraticCurveTo(0.42 * s, -0.3 * s, 0.25 * s, -0.02 * s); ctx.stroke();
-    ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = Math.max(0.6, 0.03 * s);
-    ctx.beginPath();
-    for (let i = 1; i < 6; i++) { const p = pts[i], w = widths[i] * 0.24; ctx.moveTo((p[0] + w * 0.6) * s, p[1] * s); ctx.lineTo((p[0] + w * 1.5) * s, p[1] * s); }
-    ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.ellipse(0.02 * s, -0.92 * s, 0.17 * s, 0.14 * s, 0.2, 0, TAU); ctx.fill();
-    ctx.lineWidth = 0.08 * s;
-    ctx.beginPath(); ctx.moveTo(0.12 * s, -0.9 * s); ctx.lineTo(0.42 * s, -0.84 * s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-0.05 * s, -1.02 * s); ctx.lineTo(-0.02 * s, -1.14 * s); ctx.lineTo(0.06 * s, -1.03 * s); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.scale(faceOf(h) * s / 100, s / 100); ctx.rotate(Math.sin(t * 0.8 + h.ph) * 0.06);
     // the little dorsal fin flutters on its back
-    const fl = 0.7 + 0.3 * Math.sin(t * 14);
-    ctx.globalAlpha = 0.6;
-    ctx.beginPath(); ctx.moveTo(0.16 * s, -0.5 * s); ctx.quadraticCurveTo(-0.22 * fl * s, -0.32 * s, 0.16 * s, -0.1 * s); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.save(); ctx.clip();
-    ctx.strokeStyle = "rgba(0,0,0,0.15)"; ctx.lineWidth = Math.max(0.5, 0.015 * s);
-    ctx.beginPath(); for (let i = 0; i < 4; i++) { const yy = (-0.42 + i * 0.09) * s; ctx.moveTo(0.07 * s, yy); ctx.lineTo((0.07 - 0.12 * fl) * s, yy + 0.02 * s); } ctx.stroke(); ctx.restore();
-    // a little crown on the head
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(-0.1 * s, -1.0 * s); ctx.lineTo(-0.12 * s, -1.12 * s); ctx.lineTo(-0.02 * s, -1.06 * s); ctx.fill();
-    eye(0.06 * s, -0.95 * s, 0.035 * s, "#111");
-    ctx.restore();
+    ctx.save(); ctx.scale(0.86 + 0.14 * Math.sin(t * 14), 1); ctx.globalAlpha *= 0.6; fillWith(P(HORSE_FIN), col); ctx.globalAlpha /= 0.6;
+    ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 1.4; ctx.stroke(P("M -2 -32 L -15 -31 M -2 -25 L -18.6 -23 M -2 -18 L -18 -15 M -2 -11 L -12 -9")); ctx.restore();
+    // the tail goes on from the trunk, bending more and more; how far it is rolled up changes slowly
+    const pts = HORSE_TRUNK.map(p => [p[0], p[1]]), half = HORSE_TRUNK.map(p => p[2]), curl = 0.92 + 0.14 * Math.sin(t * 0.55 + h.ph);
+    let [px, py] = pts[18], a = 1.88;
+    for (let i = 0; i < 12; i++) { a -= (0.11 + i * 0.054) * curl; const d = 8.2 - i * 0.36; px += Math.cos(a) * d; py += Math.sin(a) * d; pts.push([px, py]); half.push(7.1 - i * 0.45); }
+    ctx.fillStyle = col; taperPath(pts, half, 3); ctx.fill();
+    // a paler belly, and the rings of its armour
+    ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.fill(P("M 10 -76 C 18 -62 13 -46 21 -28 C 25 -10 14 4 6 20 L 50 20 L 50 -76 Z")); ctx.restore();
+    ctx.strokeStyle = "rgba(0,0,0,0.13)"; ctx.lineWidth = 1.9; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 3; i < 27; i += i < 18 ? 1.5 : 1) {
+      const j = Math.floor(i), q = i - j, [x0, y0] = pts[j], [x1, y1] = pts[j + 1], l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / l, ny = (x1 - x0) / l, w = (half[j] + (half[j + 1] - half[j]) * q) * 0.7, cx = x0 + (x1 - x0) * q, cy = y0 + (y1 - y0) * q;
+      ctx.moveTo(cx - nx * w, cy - ny * w); ctx.quadraticCurveTo(cx + (x1 - x0) / l * w * 0.3, cy + (y1 - y0) / l * w * 0.3, cx + nx * w, cy + ny * w);
+    }
+    ctx.stroke();
+    // the head nods a little; a crown on top, and a small fin that flutters behind the cheek
+    ctx.save(); ctx.translate(-1, -82); ctx.rotate(0.16 + Math.sin(t * 0.7 + h.ph * 2) * 0.07);
+    fillWith(P(HORSE_CROWN), col); fillWith(P(HORSE_HEAD), col);
+    ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.ellipse(4, 1, 7, 6, 0.3, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(-4, 7); ctx.scale(0.75 + 0.25 * Math.sin(t * 16), 1); ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(-3, 0, 4, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+    eye(4, -9.4, 3.6, "#111");
+    ctx.restore(); ctx.restore();
   }
 
+  const PUF_TAIL = "M 14 -13 C -4 -14 -20 -25 -40 -28 C -47 -12 -47 12 -40 28 C -20 25 -4 14 14 13 Z";
+  const PUF_FIN = "M 16 12 C 10 -10 -4 -30 -22 -34 C -31 -24 -28 -4 -16 14 Z";
+  const PUF_PEC = "M 3 -7 C -8 -17 -27 -18 -33 -5 C -34 6 -25 17 -9 14 C -3 12 1 9 3 6 C 6 2 6 -3 3 -7 Z";
+  const PUF_SPOTS = [[-0.62, -0.18, 0.075], [-0.4, -0.42, 0.085], [-0.3, -0.12, 0.065], [-0.08, -0.52, 0.075], [0.02, -0.2, 0.07], [0.22, -0.56, 0.06], [0.24, 0.02, 0.055], [-0.74, 0.06, 0.055]];
   function drawPuffer(p, k) {
     const threat = near(p.x, p.y, 140 * u);
     p.inflate += ((threat ? 1 : 0) - p.inflate) * (threat ? 0.12 : 0.015);
@@ -536,25 +540,24 @@
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.scale(faceOf(p), 1);
-    ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(-r * 0.95, 0); ctx.rotate(Math.sin(t * 6) * 0.3);
-    ctx.beginPath(); ctx.moveTo(r * 0.1, 0); ctx.lineTo(-r * 0.45, -r * 0.35); ctx.lineTo(-r * 0.45, r * 0.35); ctx.fill();
-    ctx.restore();
+    // it swims with trembling fins on its back and belly and at its sides; the tail only steers
+    const ry = r * (0.75 + p.inflate * 0.17), flap = Math.sin(t * 13 + p.ph), m = r / 100;
+    ctx.save(); ctx.translate(-r * 0.93, 0); ctx.scale(m * (0.8 + 0.2 * Math.cos(t * 3)), m); ctx.rotate(Math.sin(t * 3) * 0.12); fillWith(P(PUF_TAIL), dark); ctx.restore();
+    for (const side of [1, -1]) { ctx.save(); ctx.translate(-r * 0.56, -side * ry * 0.76); ctx.scale(m, m * side); ctx.rotate(flap * 0.3 * side - 0.1); fillWith(P(PUF_FIN), dark); ctx.restore(); }
     if (p.inflate > 0.1) {
       ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.8, r * 0.05);
       ctx.beginPath();
-      for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU; const ry = r * (0.75 + p.inflate * 0.17), l = 1 + 0.22 * p.inflate; ctx.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * ry * 0.9); ctx.lineTo(Math.cos(a) * r * l, Math.sin(a) * ry * l); }
+      for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU, l = 1 + 0.22 * p.inflate; ctx.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * ry * 0.9); ctx.lineTo(Math.cos(a) * r * l, Math.sin(a) * ry * l); }
       ctx.stroke();
     }
     ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.75 + p.inflate * 0.17), 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0, TAU); ctx.fill();
+    // the belly has the outline of the body as its lower edge
     ctx.fillStyle = sh("#f6efd8");
-    ctx.beginPath(); ctx.ellipse(0, r * 0.3, r * 0.8, r * 0.4, 0, 0, Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0.2, Math.PI - 0.2); ctx.quadraticCurveTo(-r * 0.1, ry * 0.56, r * 0.98, ry * 0.2); ctx.fill();
     ctx.fillStyle = dark;
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(((i * 41) % 100 - 55) / 100 * r, ((i * 29) % 60 - 45) / 100 * r, r * 0.07, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = 0.6;
-    ctx.beginPath(); ctx.ellipse(r * 0.1, r * 0.1, r * 0.2 * (0.6 + 0.4 * Math.sin(t * 12)), r * 0.12, 0.5, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 1;
+    for (const [x, y, q] of PUF_SPOTS) { ctx.beginPath(); ctx.arc(x * r, y * ry / 0.75, q * r, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(r * 0.16, r * 0.24); ctx.scale(m * (0.8 - 0.2 * flap), m); ctx.globalAlpha *= 0.65; fillWith(P(PUF_PEC), dark); ctx.restore();
     ctx.fillStyle = "#fbfbf6";
     ctx.beginPath(); ctx.arc(r * 0.5, -r * 0.2, r * 0.2, 0, TAU); ctx.fill();
     eye(r * 0.55, -r * 0.2, r * 0.1, "#111");

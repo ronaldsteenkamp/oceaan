@@ -82,15 +82,18 @@
     ctx.restore();
   }
   // A moon wrasse: a slender green torpedo with pink markings and a yellow crescent tail.
-  const WRASSE_BODY = "M 50 1 C 46 -8 32 -14 12 -15 C -10 -15 -28 -10 -40 -4 L -40 4 C -28 10 -10 15 12 14 C 32 13 46 8 50 1 Z";
-  const WRASSE_FIN = "M 30 -12 C 10 -20 -20 -17 -40 -5 L -34 0 L 26 -5 Z";
-  const WRASSE_TAIL = "M 6 -3.5 L 0 -4.5 C -6 -8 -12 -13 -18 -16 C -14 -6 -14 6 -18 16 C -12 13 -6 8 0 4.5 L 6 3.5 Z";
+  // It rows with its breast fins and hardly uses its tail: a yellow half moon with pink tips.
+  const WRASSE_BODY = "M 50 1 C 46 -8 32 -14 12 -15 C -8 -15.4 -24 -11 -35 -6.6 C -39 -5 -42 -4.6 -46 -4.8 C -49.5 -2.4 -49.5 2.4 -46 4.8 C -42 4.6 -39 5 -35 6.6 C -24 11 -8 14.6 12 14 C 32 13 46 8 50 1 Z";
+  const WRASSE_FIN = "M 29 -9 C 26 -18 15 -20 4 -20.4 C -12 -20.8 -26 -17.6 -36 -11 L -33 -4 Z M 3 11 C -1 18.6 -14 19 -24 16.4 C -30 14.6 -34 12 -36 10 L -33 4 Z";
+  const WRASSE_TAIL = "M 4 -4.7 C -4 -7 -13 -13 -26 -20 C -18 -11 -13.4 -5 -13.4 0 C -13.4 5 -18 11 -26 20 C -13 13 -4 7 4 4.7 Z";
+  const WRASSE_TIPS = "M 0 -5.6 C -6 -7.8 -14 -13.4 -26 -20 C -19 -12.4 -13 -8 -3 -3.8 Z M 0 5.6 C -6 7.8 -14 13.4 -26 20 C -19 12.4 -13 8 -3 3.8 Z";
+  const WRASSE_PEC = "M 3 -3.4 C -5 -8 -17 -10 -27 -7 C -24 0 -13 6 2 3.6 Z", WRASSE_PEC2 = "M -4 -2.6 C -10 -5.6 -17 -7 -23.4 -5.8 C -20 -1.8 -12 1 -4 0.8 Z";
   function drawWrasse(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
-    ctx.save(); ctx.translate(-40, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.3); fillWith(P(WRASSE_TAIL), sh("#f2c840")); ctx.restore();
+    const row = f.ph * 3; ctx.translate(0, Math.sin(row - 0.8) * 0.8); // every stroke lifts it a little
+    ctx.save(); ctx.translate(-45, 0); ctx.rotate(Math.sin(f.ph) * 0.12); fillWith(P(WRASSE_TAIL), sh("#f2c840")); fillWith(P(WRASSE_TIPS), sh("#e8609a")); ctx.restore();
     fillWith(P(WRASSE_FIN), sh("#e8609a"));
-    ctx.save(); ctx.scale(1, -1); fillWith(P(WRASSE_FIN), sh("#e8609a")); ctx.restore();
     fillWith(P(WRASSE_BODY), sh("#3fbf8a"));
     ctx.save(); ctx.clip(P(WRASSE_BODY));
     ctx.strokeStyle = sh("#f070b0"); ctx.lineWidth = 2; ctx.lineJoin = "round";
@@ -100,7 +103,7 @@
     ctx.fillStyle = sh("#2fa0b0"); ctx.beginPath(); ctx.ellipse(40, 0, 14, 16, 0, 0, TAU); ctx.fill();
     for (const a of [-0.5, 0.1, 0.6]) { ctx.beginPath(); ctx.moveTo(38, 0); ctx.lineTo(38 + Math.cos(a + Math.PI) * 14, Math.sin(a + Math.PI) * 14); ctx.stroke(); }
     ctx.restore();
-    ctx.fillStyle = "rgba(240,180,210,0.75)"; ctx.beginPath(); ctx.ellipse(22, 5, 6, 2.6, 0.5 + Math.sin(f.ph * 5) * 0.3, 0, TAU); ctx.fill();
+    rowFin(P(WRASSE_PEC), sh("#2fa0b0"), 21, 3, -0.35, row); rowFin(P(WRASSE_PEC2), sh("#f070b0"), 21, 3, -0.35, row);
     eye(38, -3, 2.6, "#101010");
     ctx.restore();
   }
@@ -150,16 +153,19 @@
     eye(29, -8, 3.6, "#101010");
     ctx.restore();
   }
+  // A needlefish: a silver rod with a green back and a beak full of teeth, its fins far to the back. A wave runs through its rear half.
+  const NEED_BODY = "M 88 -0.5 C 72 -1 57 -1.8 46 -3.2 C 32 -5 10 -5.6 -10 -5.2 C -28 -4.8 -42 -3.4 -54 -1.9 C -56 -0.8 -56 0.8 -54 1.9 C -42 3.6 -28 5.2 -10 5.6 C 10 6 30 5.2 44 3 C 58 1.9 74 1.3 90 0.7 C 90.6 0.1 89.6 -0.4 88 -0.5 Z";
+  const NEED_BACK = "M 60 -1.6 C 55 -2 50 -2.7 46 -3.2 C 32 -5 10 -5.6 -10 -5.2 C -28 -4.8 -42 -3.4 -54 -1.9 C -54.8 -1.5 -55.2 -1 -55.4 -0.5 C -42 -1.2 -28 -1.9 -10 -2 C 10 -2.1 34 -2 46 -1.6 C 51 -1.4 55 -1.4 60 -1.6 Z";
+  const NEED_FINS = "M -26 -3.4 C -28 -8 -30 -11.4 -34.6 -13 C -36 -8.4 -42 -5.4 -50 -2.6 L -47 -0.8 Z M -28 3.6 C -30 8 -32 11 -36.4 12.6 C -37.6 8.4 -43 5.4 -50 2.8 L -47 0.8 Z";
+  const NEED_TAIL = "M 5 -1.9 C -2 -3 -7 -7.6 -13 -11.6 C -10.4 -5 -9.6 -2 -9.8 1 C -10.4 6 -12.6 11 -15.6 15 C -8 11 -2 3.6 5 1.9 Z";
   function drawNeedle(f) {
-    const s = f.s;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate(Math.sin(f.ph) * 0.03);
-    ctx.fillStyle = sh("#c8d8e0");
-    ctx.beginPath(); ctx.moveTo(-s * 0.4, -s * 0.03); ctx.quadraticCurveTo(-s * 0.54, -s * 0.03, -s * 0.62, -s * 0.12); ctx.lineTo(-s * 0.6, 0); ctx.lineTo(-s * 0.62, s * 0.12); ctx.quadraticCurveTo(-s * 0.54, s * 0.03, -s * 0.4, s * 0.03); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.024); ctx.lineTo(s * 0.88, 0); ctx.lineTo(s * 0.44, s * 0.026); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.52, s * 0.055, 0, 0, TAU); ctx.fill();
-    // the green stripe along its back stays inside the body
-    ctx.save(); ctx.clip(); ctx.fillStyle = sh("#3a8a7a"); ctx.fillRect(-s * 0.55, -s * 0.06, s * 1.1, s * 0.035); ctx.restore();
-    eye(s * 0.44, -s * 0.01, s * 0.02, "#101010");
+    const s = f.s, w = tailSway(f.ph * 2, 16, -54, 6), skin = sh("#c8d8e0"), green = sh("#3a8a7a");
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph) * 0.02);
+    swayTail(P(NEED_TAIL), green, w); fillWith(swayP(NEED_FINS, w), green);
+    fillWith(swayP(NEED_BODY, w), skin); fillWith(swayP(NEED_BACK, w), green);
+    ctx.strokeStyle = "rgba(20,40,50,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(89, 0.1); ctx.lineTo(48, 0.8); ctx.stroke();
+    rowFin(P("M 1 -1.2 C -3 -2.4 -8 -1.8 -11 0.4 C -8 2 -3 2 1 1 Z"), green, 33, 1.4, -0.15, f.ph * 3);
+    eye(43.6, -0.8, 2, "#101010");
     ctx.restore();
   }
 
@@ -386,10 +392,13 @@
   const GOBY_ANAL = "M -6 9 C -12 15 -28 12 -36 6 L -34 0 L -6 4 Z";
   const GOBY_TAIL = "M 2 -5.5 C -10 -12 -19 -9.5 -19 0 C -19 9.5 -10 12 2 5.5 Z";
   const GOBY_PEC = "M 0 0 C 5 4 5 11 -2 13 C -7 11 -6 4 0 0 Z";
+  const GOBY_GILL = "M 28 -6 C 21 -4 20 4 25 8 C 24.6 3 25.4 -2 28 -6 Z";
   function drawGobyShape(main, dark, spot, ph, sail) {
+    // sitting still it keeps breathing: the gill covers open and close, its breast fin fans along and its eyes look around
+    const breath = 0.5 + 0.5 * Math.sin(t * 3.2 + ph * 0.5), look = Math.max(-1, Math.min(1, Math.sin(t * 0.8 + ph * 0.3) * 3)) * 0.8;
     ctx.fillStyle = dark;
     ctx.save(); ctx.translate(-40, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); ctx.fill(P(GOBY_TAIL)); ctx.restore();
-    ctx.globalAlpha *= 0.85; ctx.fill(P(GOBY_FIRST)); ctx.fill(P(GOBY_SECOND)); ctx.fill(P(GOBY_ANAL)); ctx.globalAlpha /= 0.85;
+    ctx.globalAlpha *= 0.85; ctx.save(); ctx.translate(8, -10); ctx.transform(1, 0, -0.12 * breath, 0.92 + 0.12 * breath, 0, 0); ctx.translate(-8, 10); ctx.fill(P(GOBY_FIRST)); ctx.restore(); ctx.fill(P(GOBY_SECOND)); ctx.fill(P(GOBY_ANAL)); ctx.globalAlpha /= 0.85;
     if (sail) sail(); // a fin that it raises stands in front of the small one
     ctx.fillStyle = main; ctx.fill(P(GOBY_BODY));
     ctx.save(); ctx.clip(P(GOBY_BODY));
@@ -397,12 +406,13 @@
     ctx.fillStyle = spot;
     ctx.beginPath(); for (const [x, y, r] of [[36, -4, 1.8], [30, 2, 1.5], [22, -6, 1.7], [14, 2, 1.6], [4, -5, 1.8], [-6, 2, 1.5], [-16, -4, 1.6], [-26, 1, 1.4], [42, 3, 1.3], [26, -9, 1.3]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill();
     ctx.restore();
-    ctx.save(); ctx.translate(22, 4); ctx.rotate(-0.2 + Math.sin(ph * 3) * 0.25); ctx.fillStyle = dark; ctx.globalAlpha *= 0.8; ctx.fill(P(GOBY_PEC)); ctx.restore();
-    ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(48, 3.5); ctx.quadraticCurveTo(44, 5.5, 39, 4.5); ctx.stroke();
+    ctx.save(); ctx.translate(28, 0); ctx.scale(0.35 + 0.65 * breath, 1); ctx.translate(-28, 0); ctx.globalAlpha *= 0.55; fillWith(P(GOBY_GILL), dark); ctx.restore();
+    ctx.save(); ctx.translate(21, 4); ctx.rotate(-0.1 + Math.sin(ph * 3) * 0.25 + breath * 0.3); ctx.scale(1.1 + 0.25 * breath, 1); ctx.globalAlpha *= 0.8; fillWith(P(GOBY_PEC), dark); ctx.restore();
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(48, 3.5); ctx.quadraticCurveTo(44, 5.5 + breath, 39, 4.5); ctx.stroke();
     // the eyes bulge up out of the top of the head
     ctx.fillStyle = main; ctx.beginPath(); ctx.arc(33, -12, 5, 0, TAU); ctx.fill();
     ctx.fillStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(33.5, -12.5, 3.8, 0, TAU); ctx.fill();
-    eye(34.3, -12.5, 2.3, "#101010");
+    eye(33.6 + look, -12.5, 2.3, "#101010");
   }
   function drawGoby(f) {
     const s = f.s;
@@ -775,20 +785,25 @@
       ctx.restore();
     }
   }
+  // A great barracuda: a silver spear. The lower jaw juts out past the upper one, with fangs in between; the second fin on its
+  // back stands right above the one under its belly.
+  const BARR_BODY = "M 51 -1 C 45 -3 38 -4.6 32 -5.2 C 18 -6.6 -6 -6.6 -24 -4.9 C -32 -4 -38 -2.7 -45 -2.1 C -47.4 -1 -47.4 1 -45 2.1 C -38 2.7 -32 4.2 -24 5.2 C -6 7 18 6.8 32 5.6 C 42 4.8 50 3.8 55 2.2 C 56.2 1.5 55.8 0.6 54.8 0.5 C 53 0.7 52 0.6 51 0.4 C 51.8 0 51.8 -0.6 51 -1 Z";
+  const BARR_BELLY = "M 40 3 C 26 2.4 8 2.4 -10 2.4 C -26 2.3 -36 1.7 -46.6 0.6 C -46.4 1.2 -45.8 1.7 -45 2.1 C -38 2.7 -32 4.2 -24 5.2 C -6 7 18 6.8 32 5.6 C 42 4.8 50 3.8 55 2.2 C 50 3 45 3.3 40 3 Z";
+  const BARR_MOUTH = "M 54.8 0.5 C 53 0.7 52 0.6 51 0.4 C 47 0.5 43 0.9 38.6 1.9 C 43 2.5 49 2 54.8 0.5 Z";
+  const BARR_TEETH = "M 50.4 0.4 L 49.4 0.5 L 49.8 1.7 Z M 47.8 0.6 L 46.8 0.7 L 47.2 1.7 Z M 45.4 0.8 L 44.4 1 L 44.8 1.9 Z M 53.4 1 L 52.4 1.3 L 52.8 0 Z M 51.6 1.4 L 50.8 1.6 L 51 0.7 Z";
+  const BARR_FINS = "M 7 -5 C 4 -9 1 -11.4 -3 -12.2 C -2.4 -9.4 -3.4 -6.8 -5 -4.8 Z M -17 -4.4 C -20 -9 -23.6 -11.6 -28.6 -12 C -27.4 -9 -28.6 -6 -31.6 -3 Z M -17 4.6 C -20 9.4 -23.6 11.8 -28.6 12.2 C -27.4 9.2 -28.6 6 -31.6 3 Z M 12 5.6 C 9 8.6 6 9.8 2.4 10 C 4 8.4 5 7 5.4 5.4 Z";
+  const BARR_TAIL = "M 5 -2 C -2 -3 -6.6 -7.4 -12 -10.4 C -9.6 -5 -7.6 -1.8 -7.4 0 C -7.6 1.8 -9.6 5 -12 10.4 C -6.6 7.4 -2 3 5 2 Z";
+  // slanting bars over the back, and a few dark blotches low on the flank
+  const BARR_MARKS = Array.from({ length: 13 }, (_, i) => { const x = 27 - i * 4.4, y = i > 10 ? -4.1 : -5.4; return `M ${x} ${y} L ${x - 1.5} ${y} L ${x - 3.4} -0.6 Z`; }).join(" ") + " " + [[-3, 3.4, 1.3], [-12, 2.4, 1.6], [-20, 3.2, 1.2], [-28, 1.8, 1.4], [6, 4.2, 1]].map(([x, y, r]) => `M ${x - r} ${y} Q ${x} ${y - r * 1.1} ${x + r} ${y} Q ${x} ${y + r * 1.1} ${x - r} ${y} Z`).join(" ");
   function drawBarracuda(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
-    const body = sh("#b8c4cc"), dark = sh("#4a5862");
-    ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(-L * 0.44, 0); ctx.rotate(Math.sin(ph * 2) * 0.15);
-    ctx.beginPath(); ctx.moveTo(L * 0.02, 0); ctx.lineTo(-L * 0.1, -L * 0.08); ctx.lineTo(-L * 0.06, 0); ctx.lineTo(-L * 0.1, L * 0.08); ctx.closePath(); ctx.fill(); ctx.restore();
-    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.46, L * 0.055, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(L * 0.34, -L * 0.034); ctx.lineTo(L * 0.54, L * 0.0); ctx.lineTo(L * 0.34, L * 0.02); ctx.fill();
-    ctx.fillStyle = sh("#d8e0e4"); ctx.beginPath(); ctx.moveTo(L * 0.36, L * 0.01); ctx.lineTo(L * 0.56, L * 0.016); ctx.lineTo(L * 0.32, L * 0.038); ctx.fill();
-    ctx.fillStyle = dark;
-    ctx.beginPath(); ctx.moveTo(L * 0.05, -L * 0.05); ctx.lineTo(0, -L * 0.1); ctx.lineTo(-L * 0.04, -L * 0.05); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-L * 0.22, -L * 0.045); ctx.lineTo(-L * 0.26, -L * 0.09); ctx.lineTo(-L * 0.3, -L * 0.04); ctx.fill();
-    for (let i = 0; i < 9; i++) { const bx = L * (0.25 - i * 0.065); ctx.beginPath(); ctx.moveTo(bx, -L * 0.05); ctx.lineTo(bx - L * 0.02, -L * 0.01); ctx.lineTo(bx - L * 0.01, -L * 0.05); ctx.fill(); }
-    eye(L * 0.38, -L * 0.01, L * 0.012, "#101010");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100);
+    const dark = sh("#4a5862"), w = tailSway(ph * 2, 4, -45, 3);
+    swayTail(P(BARR_TAIL), dark, w); fillWith(swayP(BARR_FINS, w), dark);
+    fillWith(swayP(BARR_BODY, w), sh("#b8c4cc")); fillWith(swayP(BARR_BELLY, w), sh("#d8e0e4"));
+    fillWith(swayP(BARR_MARKS, w), dark);
+    fillWith(P(BARR_MOUTH), "#3a1c1e"); fillWith(P(BARR_TEETH), "#ffffff");
+    rowFin(P("M 1 -1.4 C -3 -2.6 -7 -2 -10 0.6 C -7 2 -3 2.2 1 1.2 C 2.4 0.6 2.4 -0.8 1 -1.4 Z"), dark, 23, 1.6, -0.3, ph * 1.5);
+    eye(39, -1.6, 1.6, "#101010");
     ctx.restore();
   }
   // The coelacanth: a living fossil, steel-blue with white blotches, with fleshy lobed fins that move like legs.
