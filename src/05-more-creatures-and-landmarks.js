@@ -368,6 +368,11 @@
     ctx.restore();
   }
 
+  // a squid, where 100 units is its size: the mantle with its collar, and the head clear of it
+  const SQD_MANTLE = "M 90 0 C 76 -7 54 -16 26 -17 C 8 -17.4 -6 -15 -14 -12 C -11 -5 -11 5 -14 12 C -6 15 8 17.4 26 17 C 54 16 76 7 90 0 Z";
+  const SQD_COLLAR = "M -14 -12 C -11 -5 -11 5 -14 12 L -7 14 C -4 6 -4 -6 -7 -14 Z";
+  const SQD_HEAD = "M -8 -7 C -14 -9 -20 -12.6 -28 -11.6 C -36 -9 -38 -5 -38 0 C -38 5 -36 9 -28 11.6 C -20 12.6 -14 9 -8 7 Z";
+  const SQD_SPOTS = spotPath([[72, -2, 2.4], [58, 6, 3], [46, -7, 3], [32, 5, 3.4], [20, -7, 3.2], [8, 6, 3], [2, -5, 2.6], [58, -5, 2]]);
   function updateAndDrawSquids(k) {
     const sq = scene.squids;
     if (!sq.length) return;
@@ -405,7 +410,7 @@
       ctx.translate(q.x, q.y);
       ctx.scale(face, 1);
       ctx.rotate(q.tilt);
-      const col = shinyPal && shinyPal.body ? rgbaOf(shinyPal.body, 0.95) : `hsla(${q.hue % 360} 55% ${68 - water.tintK * 30}% / 0.95)`;
+      const col = shinyPal && shinyPal.body ? rgbaOf(shinyPal.body, 1) : `hsl(${q.hue % 360} 55% ${68 - water.tintK * 30}%)`;
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, s * 0.06); ctx.lineCap = "round";
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
@@ -424,12 +429,16 @@
       ctx.stroke();
       ctx.fillStyle = col;
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-s * 1.45, sd * s * 0.12 + Math.sin(t * 2.5 + sd) * s * 0.06, s * 0.09, s * 0.04, 0, 0, TAU); ctx.fill(); }
-      ctx.beginPath(); ctx.ellipse(s * 0.25, 0, s * 0.6, s * 0.16, 0, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-s * 0.28, 0, s * 0.12, s * 0.1, 0, 0, TAU); ctx.fill();
-      const flap = Math.sin(t * 6) * s * 0.04;
-      ctx.beginPath(); ctx.moveTo(s * 0.85, 0); ctx.lineTo(s * 0.6, -s * 0.22 - flap); ctx.lineTo(s * 0.55, 0); ctx.lineTo(s * 0.6, s * 0.22 + flap); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "rgba(120,30,40,0.35)";
-      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(s * i * 0.12, ((i * 7) % 3 - 1) * s * 0.05, s * 0.03, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.scale(s / 100, s / 100);
+      // a wave runs along the two fins at the back
+      ctx.beginPath();
+      for (const sd of [-1, 1]) { ctx.moveTo(28, sd * 8); for (let i = 0; i <= 14; i++) { const v = i / 14; ctx.lineTo(28 + v * 58, sd * (14 * (1 - v) + 2 + Math.sin(Math.PI * v ** 0.85) ** 1.3 * 17) + Math.sin(t * 6 - v * 6) * 3.4 * Math.sin(Math.PI * v)); } ctx.lineTo(88, 0); ctx.closePath(); }
+      ctx.fill();
+      ctx.fill(P(SQD_HEAD)); ctx.fillStyle = "rgba(110,20,50,0.16)"; ctx.fill(P(SQD_HEAD));
+      ctx.fillStyle = col; ctx.fill(P(SQD_MANTLE));
+      ctx.fillStyle = "rgba(110,20,50,0.22)"; ctx.fill(P(SQD_COLLAR));
+      ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fill(P("M 84 1 C 60 7 30 8 -12 6 L -14 12 C -6 15 8 17.4 26 17 C 54 16 74 8 84 1 Z"));
+      ctx.fillStyle = "rgba(120,30,40,0.35)"; ctx.fill(P(SQD_SPOTS)); ctx.restore();
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.beginPath(); ctx.arc(-s * 0.25, -s * 0.03, s * 0.075, 0, TAU); ctx.fill();
       eye(-s * 0.26, -s * 0.03, s * 0.05, "#111");
@@ -449,26 +458,31 @@
         if (c.x > W + 30) c.x = -20;
         ctx.fillStyle = "rgba(220,240,255,0.12)";
         ctx.strokeStyle = "rgba(220,240,255,0.35)";
-        ctx.lineWidth = 1;
+        ctx.lineCap = "round";
         shinyDraw(c, () => {
           if (shinyPal && shinyPal.body) { ctx.fillStyle = rgbaOf(shinyPal.body, 0.2); ctx.strokeStyle = rgbaOf(shinyPal.body, 0.6); }
-          ctx.beginPath(); ctx.ellipse(c.x, c.y, c.r * 0.65, c.r, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          const r = c.r, breath = Math.sin(c.ph * 3 + c.drift);
+          ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.sin(c.ph * 0.7 + c.drift) * 0.16); ctx.scale(1 + breath * 0.035, 1 - breath * 0.025);
+          // two fishing lines with fine side threads trail below, and slowly get longer and shorter
+          const long = r * (1.9 + 0.5 * Math.sin(c.ph * 0.9 + c.drift)), at = (sd, q) => [sd * r * (0.3 + 0.35 * q) + Math.sin(t * 1.1 - q * 3 + sd) * r * 0.2 * q, r * 0.35 + long * q];
+          ctx.lineWidth = Math.max(0.6, r * 0.035); ctx.beginPath();
+          for (const sd of [-1, 1]) { ctx.moveTo(...at(sd, 0)); for (let i = 1; i <= 6; i++) ctx.lineTo(...at(sd, i / 6)); }
+          ctx.stroke(); ctx.lineWidth = Math.max(0.4, r * 0.018); ctx.beginPath();
+          for (const sd of [-1, 1]) for (let i = 2; i <= 6; i++) { const [x, y] = at(sd, i / 6); ctx.moveTo(x, y); ctx.lineTo(x + r * 0.13 + Math.sin(t * 1.6 + i) * r * 0.05, y + r * 0.2); }
+          ctx.stroke();
+          ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.65, r, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 0.16, r * 0.5, 0, 0, TAU); ctx.fill(); // its gullet shines through
+          ctx.restore();
         });
       } else {
         // eight rows of beating cilia run from top to bottom (four on the side we see) and scatter light into rainbows;
-        // the colour runs down each row, so a row is drawn as a few fills of one colour each
-        const a = 0.55 + 0.35 * Math.sin(t * 2 + c.ph), dot = Math.max(0.7, 1.1 * u), gold = c.shiny || (shinyPal && shinyPal.body);
-        for (let row = 0; row < 4; row++) {
-          const fx = -0.75 + row * 0.5;
-          for (let band = 0; band < 3; band++) {
-            ctx.fillStyle = gold ? `rgba(255,${200 + ((row * 13 + band * 7) % 40)},90,${a.toFixed(2)})` : `hsla(${Math.round(t * 240 + band * 70 + row * 25) % 360} 90% 65% / ${a.toFixed(2)})`;
-            ctx.beginPath();
-            for (let d = band * 4; d < band * 4 + 4; d++) {
-              const yy = -0.82 + d * 0.15, x = c.x + fx * Math.sqrt(Math.max(0, 1 - yy * yy)) * c.r * 0.6, y = c.y + yy * c.r;
-              ctx.moveTo(x + dot, y); ctx.arc(x, y, dot, 0, TAU);
-            }
-            ctx.fill();
-          }
+        // the colour and a wave of light run smoothly down the rows, so every height has one colour (dots one by one: cheaper than one wide path)
+        const dot = Math.max(0.7, 1.1 * u), gold = c.shiny || (shinyPal && shinyPal.body), breath = Math.sin(c.ph * 3 + c.drift);
+        const tilt = Math.sin(c.ph * 0.7 + c.drift) * 0.16, co = Math.cos(tilt), si = Math.sin(tilt), sx = 1 + breath * 0.035, sy = 1 - breath * 0.025;
+        for (let d = 0; d < 13; d++) {
+          const yy = -0.84 + d * 0.14, wide = Math.sqrt(1 - yy * yy) * c.r * 0.6, a = (0.34 + 0.56 * (0.5 + 0.5 * Math.sin(t * 3.4 - d * 0.62 + c.ph)) ** 2).toFixed(2);
+          ctx.fillStyle = gold ? `rgba(255,${200 + ((d * 7) % 40)},90,${a})` : `hsla(${((Math.round(t * 60 - d * 21) % 360) + 360) % 360} 90% 65% / ${a})`;
+          for (const fx of [-0.86, -0.36, 0.36, 0.86]) { const px = fx * wide * sx, py = yy * c.r * sy, x = c.x + px * co - py * si, y = c.y + px * si + py * co; ctx.beginPath(); ctx.arc(x, y, dot, 0, TAU); ctx.fill(); }
         }
       }
     }

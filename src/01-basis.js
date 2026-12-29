@@ -693,6 +693,8 @@
     const c = Math.cos(w.beat - 1.2);
     ctx.save(); ctx.translate(w.to(w.end), w.at(w.end)); ctx.rotate(c * 0.07); ctx.scale(1 - 0.36 * c * c, 1 + 0.06 * Math.sin(w.beat - 0.9)); if (region) paintInside(path, col, region); else fillWith(path, col); ctx.restore();
   }
+  // round spots as one outline made of curves, so that they can bend along with a body: [x, y, r]
+  const spotPath = list => list.map(([x, y, r]) => `M ${x - r} ${y} Q ${x - r} ${y - r} ${x} ${y - r} Q ${x + r} ${y - r} ${x + r} ${y} Q ${x + r} ${y + r} ${x} ${y + r} Q ${x - r} ${y + r} ${x - r} ${y} Z`).join(" ");
   // A breast fin that rows: seen from the side it gets narrower and wider as it swings out and back.
   function rowFin(path, col, x, y, turn, beat) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn + Math.sin(beat) * 0.3); ctx.scale(1, 0.64 + 0.36 * Math.cos(beat)); fillWith(path, col); ctx.restore(); }
   // The water line over a bird that is on its way down or up (q from 0 floating to 1 under water; sink is how deep it is):

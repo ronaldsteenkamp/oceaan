@@ -566,6 +566,16 @@
     ctx.restore();
   }
 
+  // An anglerfish is mostly mouth: a round head with a huge lower jaw that points up, needle teeth on both jaws, small soft fins
+  // far to the back and a light on a rod. Drawn where 100 units is a.s.
+  const ANG_BODY = "M 60 -20 C 52 -44 24 -60 -10 -57 C -44 -54 -68 -30 -88 -10 C -92 -5 -92 5 -88 10 C -68 28 -40 46 -8 51 C 14 53 28 50 36 42 L 18 14 C 32 6 48 -6 60 -20 Z";
+  const ANG_BACK = "M 53 -30 C 42 -47 20 -57 -10 -54 C -42 -51 -64 -29 -82 -11 C -62 -24 -40 -35 -12 -38 C 16 -40 38 -36 53 -30 Z";
+  const ANG_FINS = "M -40 -42 C -50 -62 -66 -70 -78 -64 C -84 -50 -84 -30 -86 -10 L -56 -20 Z M -42 38 C -52 56 -68 62 -78 54 C -84 42 -84 26 -86 10 L -58 18 Z";
+  const ANG_TAIL = "M 10 -10 C -6 -14 -24 -28 -44 -32 C -51 -14 -51 14 -44 30 C -24 27 -6 13 10 10 Z";
+  const ANG_JAW = "M -14 -6 C -2 0 26 -4 49 -25 C 57 -14 53 8 38 22 C 22 36 0 38 -16 34 C -22 22 -20 4 -14 -6 Z"; // from its hinge at (18, 16)
+  const ANG_UPPER = "M 57 -17 L 55 5 L 51 -11 Z M 48 -8.6 L 45 15 L 41.6 -3.4 Z M 39 -1.6 L 36 14 L 33 2.6 Z M 31 3.8 L 28 14 L 25.6 7.4 Z M 53 -13 L 49.6 -2 L 48.6 -9.4 Z";
+  const ANG_LOWER = "M 45.6 -22 L 46 -42 L 39.4 -16.6 Z M 36.6 -14.6 L 33.6 -35 L 30 -10 Z M 27 -8.6 L 23 -25 L 20 -5.6 Z M 17.6 -5 L 13 -17 L 11 -3.6 Z";
+  const ANG_PEC = "M 3 -8 C -8 -13 -22 -14 -28 -6 C -29 5 -20 13 -8 11 C 0 9 4 2 3 -8 Z";
   function drawAngler(a, k) {
     a.ph += 0.01 * k;
     a.x += a.dir * 0.18 * u * k;
@@ -575,34 +585,29 @@
     ctx.save();
     ctx.translate(a.x, y);
     ctx.scale(faceOf(a), 1);
-    const body = sc("#1b1e26");
-    ctx.fillStyle = body;
-    ctx.save(); ctx.translate(-s * 0.85, 0); ctx.rotate(Math.sin(t * 3) * 0.25);
-    ctx.beginPath(); ctx.moveTo(s * 0.1, 0); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(-s * 0.4, s * 0.3); ctx.fill();
+    ctx.save(); ctx.scale(s / 100, s / 100);
+    const body = sc("#1b1e26"), light = sc("#39415a"), tooth = sc("#e9e4d2");
+    // it breathes with its mouth a little open; now and then the jaw drops wide and shuts again
+    const gape = 0.04 + 0.05 * Math.sin(t * 1.6) + 0.5 * Math.max(0, Math.sin(t * 0.45 + 1)) ** 10, w = tailSway(t * 2.2, -40, -88, 3);
+    swayTail(P(ANG_TAIL), light, w); fillWith(swayP(ANG_FINS, w), light);
+    fillWith(P(ANG_BODY), body); fillWith(P(ANG_BACK), light);
+    // the mouth is a dark hole between the two jaws
+    ctx.save(); ctx.translate(18, 16); ctx.rotate(gape); const tipx = 18 + Math.cos(gape) * 49 + Math.sin(gape) * 25, tipy = 16 + Math.sin(gape) * 49 - Math.cos(gape) * 25; ctx.restore();
+    ctx.fillStyle = sc("#070709"); ctx.beginPath(); ctx.moveTo(59, -20); ctx.lineTo(10, 10); ctx.lineTo(18, 34); ctx.lineTo(tipx - 4, tipy + 8); ctx.lineTo(tipx, tipy); ctx.closePath(); ctx.fill();
+    fillWith(P(ANG_UPPER), tooth);
+    ctx.save(); ctx.translate(18, 16); ctx.rotate(gape); fillWith(P(ANG_LOWER), tooth); fillWith(P(ANG_JAW), body);
+    ctx.strokeStyle = light; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.stroke(P("M 48 -24 C 26 -5 0 -1 -10 -5")); ctx.restore();
+    rowFin(P(ANG_PEC), light, -22, 14, -0.15, t * 2.4);
+    ctx.fillStyle = sc("#b8d8e8"); ctx.beginPath(); ctx.arc(31, -29, 6, 0, TAU); ctx.fill(); eye(32, -29, 3.4, "#0a0c10");
     ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(s * 0.6, -s * 0.05);
-    ctx.bezierCurveTo(s * 0.5, -s * 0.7, -s * 0.6, -s * 0.6, -s * 0.85, 0);
-    ctx.bezierCurveTo(-s * 0.6, s * 0.5, s * 0.3, s * 0.6, s * 0.75, s * 0.35);
-    ctx.lineTo(s * 0.6, -s * 0.05);
-    ctx.fill();
-    ctx.fillStyle = sc("#070709");
-    ctx.beginPath(); ctx.moveTo(s * 0.62, -s * 0.03); ctx.lineTo(s * 0.74, s * 0.33); ctx.lineTo(s * 0.2, s * 0.15); ctx.fill();
-    ctx.fillStyle = sc("#e9e4d2");
-    // the teeth stand on the edges of the two jaws and grow with the opening
-    const lip = x => 0.15 - (x - 0.2) * 0.4286, chin = x => 0.15 + (x - 0.2) * 0.3333;
-    for (let i = 0; i < 4; i++) {
-      const x = 0.32 + i * 0.075, m = x + 0.03, e = x + 0.06, long = Math.min(0.13, (chin(m) - lip(m)) * 0.75);
-      ctx.beginPath(); ctx.moveTo(s * x, s * lip(x)); ctx.lineTo(s * m, s * (lip(m) + long)); ctx.lineTo(s * e, s * lip(e)); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(s * (x + 0.05), s * chin(x + 0.05)); ctx.lineTo(s * (m + 0.05), s * (chin(m + 0.05) - long)); ctx.lineTo(s * (e + 0.05), s * chin(e + 0.05)); ctx.fill();
-    }
-    ctx.fillStyle = sc("#b8d8e8");
-    ctx.beginPath(); ctx.arc(s * 0.25, -s * 0.22, s * 0.06, 0, TAU); ctx.fill();
     // lure
     const lx = s * 0.85 + Math.sin(t * 1.2) * s * 0.06, ly = -s * 0.75 + Math.cos(t * 1.5) * s * 0.05;
     a.lx = a.x + a.dir * lx; a.ly = y + ly;
     ctx.strokeStyle = body; ctx.lineWidth = Math.max(1, s * 0.04);
-    ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(s * 0.06, -s * 0.42); ctx.quadraticCurveTo(s * 0.5, -s * 1.05, lx, ly); ctx.stroke();
+    ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(s * 0.24, -s * 0.46); ctx.quadraticCurveTo(s * 0.46, -s * 1.08, lx, ly); ctx.stroke();
+    ctx.strokeStyle = sc("#39415a"); ctx.lineWidth = Math.max(0.7, s * 0.022); ctx.stroke();
+    // the little lamp at the end of the rod
+    ctx.fillStyle = sc("#b8d8e8"); ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.075, s * 0.06, 0.4, 0, TAU); ctx.fill();
     ctx.globalCompositeOperation = "lighter";
     const glow = 0.6 + 0.3 * Math.sin(t * 3);
     const gr = ctx.createRadialGradient(lx, ly, 0, lx, ly, s * 0.7);

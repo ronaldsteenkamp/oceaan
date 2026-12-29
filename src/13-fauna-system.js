@@ -268,8 +268,9 @@
   // A marine iguana: a dark, blunt-headed lizard with a spiky crest, bent legs with claws,
   // and a long flat tail that it swims with.
   const IGU_BODY = "M 20 -4 C 18 -9 8 -10.5 -4 -9.5 C -14 -8.5 -20 -6.5 -24 -3.5 L -24 3 C -18 6 -8 7 4 6.5 C 12 6 18 3 20 -1 Z";
-  const IGU_HEAD = "M 17 -5.5 C 21 -10.5 30 -11.5 35 -8.5 C 38.5 -6.5 38.5 -2 36 0 C 32 2.5 24 3 17 2 Z";
-  const IGU_LEG = "M -2 -2 C 3 2 3 6 0.5 8.4 C -1 9.2 -3 9.4 -4.6 10.4 C -4.4 11.6 -2 11.4 -0.6 11.2 C 1 11.4 3 11 4 9 C 6 6 6 1 3.5 -3 C 1.5 -4.5 -1 -4 -2 -2 Z";
+  const IGU_HEAD = "M 14 -6 C 19 -11 26 -13.4 32 -12.4 C 37 -11.6 40.6 -8 40.8 -4 C 41 0.6 37.6 3 32 3.2 C 26 3.8 20 4.4 14 3.6 Z";
+  // a bent leg with long toes; the claws point ahead when it stands and trail behind when it swims
+  const IGU_LEG = "M -5 -4 C 0 -7 6 -4 5.4 1 C 4.8 4.6 1.6 6 0 8 C 0.6 9.6 2 10.6 4 10.8 L 9.6 9.6 L 10.2 10.6 L 5.6 12.2 L 11 13 L 10.8 14.2 L 5 14.2 L 8.4 16.6 L 7.4 17.4 L 2 15.2 C -2 14.2 -5.6 12 -6.8 8.8 C -7.6 6 -6.4 2 -5 -4 Z";
   const IGU_CREST = [[16.6, -6.3], [11.8, -8.2], [7.2, -8.9], [2.6, -9.2], [-2, -9], [-6.6, -8.6], [-11.2, -7.8], [-15.8, -6.6], [-20.2, -5]]; // the feet of the spikes, along the line of the back
   function drawIguana(f) {
     const s = f.s;
@@ -278,11 +279,12 @@
     const skin = sh("#3a4040"), dark = sh("#262c2c"), crest = sh("#6a7068");
     const swim = f.ph * 3 * (1 - grazing * 0.8);
     ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(10, 3); ctx.rotate(0.6 + Math.sin(swim) * 0.3 * (1 - grazing)); ctx.fill(P(IGU_LEG)); ctx.restore();
-    ctx.save(); ctx.translate(-16, 3); ctx.rotate(0.9 + Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
+    // the limbs: on the stone it stands on them and shuffles, swimming it folds them back
+    const limb = (x, y, back, beat) => { ctx.save(); ctx.translate(x, y); ctx.rotate(back * (1 - grazing) + Math.sin(beat) * (0.22 - grazing * 0.12) - grazing * 0.1); ctx.scale(0.8, 0.8); ctx.fill(P(IGU_LEG)); ctx.restore(); };
+    limb(7, 1, 0.9, swim); limb(-16, 0.4, 1.1, swim + 1.4);
     // the flat tail waves like an eel
     const tail = [];
-    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr * (1 - grazing * 0.6) + grazing * 5 * fr, 3.6 * (1 - fr * 0.85)]); }
+    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr * (1 - grazing * 0.6) + grazing * 5 * fr, 4 * (1 - fr * 0.6 - fr * fr * 0.32)]); }
     ctx.fillStyle = skin; ctx.beginPath();
     tail.forEach(([x, y, w], i) => i ? ctx.lineTo(x, y - w) : ctx.moveTo(x, y - w));
     for (let i = tail.length - 1; i >= 0; i--) ctx.lineTo(tail[i][0], tail[i][1] + tail[i][2]);
@@ -292,18 +294,20 @@
     ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3); ctx.fill(P(IGU_HEAD)); ctx.restore();
     // crest spikes from the head down the back and onto the tail
     ctx.fillStyle = crest;
-    IGU_CREST.forEach(([x, y], i) => { ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x, y - (i ? 4.6 : 3.4)); ctx.lineTo(x + 1.6, y); ctx.fill(); });
-    for (let i = 1; i < 9; i++) { const [x, y, w] = tail[i]; ctx.beginPath(); ctx.moveTo(x - 1.2, y - w); ctx.lineTo(x, y - w - 2.6 * (1 - i / 10)); ctx.lineTo(x + 1.2, y - w); ctx.fill(); }
+    IGU_CREST.forEach(([x, y], i) => { ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x, y - (i ? 7 - i * 0.4 : 5)); ctx.lineTo(x + 1.6, y); ctx.fill(); });
+    for (let i = 1; i < 9; i++) { const [x, y, w] = tail[i]; ctx.beginPath(); ctx.moveTo(x - 1.2, y - w); ctx.lineTo(x, y - w - 3.2 * (1 - i / 10)); ctx.lineTo(x + 1.2, y - w); ctx.fill(); }
     // pale salt crust on the head, and a red eye
     ctx.fillStyle = "rgba(220,220,210,0.35)"; 
     ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3);
-    ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(33, -9.4, 5, 2, 0.3, 0, TAU); ctx.fill();
+    // the wide mouth in its blunt snout, and a nostril
+    ctx.strokeStyle = crest; ctx.lineWidth = 0.9; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(40.4, -1.6); ctx.quadraticCurveTo(33, 0.4, 25.6, -1); ctx.stroke();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(38.4, -6, 0.8, 0, TAU); ctx.fill();
     if (asleep) { ctx.strokeStyle = "#8a9088"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(27.4, -5.2); ctx.lineTo(30.6, -5.2); ctx.stroke(); }
     else { ctx.fillStyle = sc("#c84a3a"); ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill(); }
     ctx.restore();
     ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(14, 4); ctx.rotate(0.4 - Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
-    ctx.save(); ctx.translate(-12, 4); ctx.rotate(0.7 - Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
+    limb(10, 0.6, 0.8, swim + Math.PI); limb(-13, 0.8, 1, swim + 1.4 + Math.PI);
     ctx.restore();
   }
 

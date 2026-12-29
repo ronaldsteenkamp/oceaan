@@ -81,7 +81,8 @@
   // one school fish in the build of its water, drawn at the current spot in units of L / 100 (main and dark already recoloured)
   function drawFishForm(F, k, big, main, dark, ph) {
     ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(F.root, 0); ctx.rotate(Math.sin(ph) * 0.35); ctx.fill(P(F.tail)); ctx.restore();
+    // the tail beats from side to side: seen from here it gets narrower and wider, and it tips only a little
+    ctx.save(); ctx.translate(F.root, 0); ctx.rotate(Math.sin(ph) * 0.13); ctx.scale(0.76 + 0.24 * Math.cos(ph + 0.6), 1); ctx.fill(P(F.tail)); ctx.restore();
     ctx.beginPath(); ctx.arc(F.stalk[0] + 2, 0, F.stalk[1], 0, TAU); ctx.fill();
     ctx.fill(P(F.fins));
     ctx.fillStyle = main; ctx.fill(P(F.body));

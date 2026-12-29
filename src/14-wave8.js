@@ -297,27 +297,23 @@
   // A small cod of the Arctic: brownish with dark speckles, a silver belly, three dorsal fins, a forked tail and a
   // tiny chin barbel. A few swim together just under the ice; when the diver comes close they dart up and hide
   // under the nearest floe until it is safe again.
-  const PCOD_BODY = "M 50 1 C 47 -6 38 -10 24 -10 C 6 -11 -18 -8 -36 -4 C -40 -3 -42 -1 -42 0 C -42 2 -40 3 -36 4 C -18 8 6 10 24 9 C 38 8 47 6 50 1 Z";
-  const PCOD_FINS = ["M 22 -10 L 18 -19 C 15 -20 11 -18 8 -10.5 L 10 -5 L 21 -5 Z", "M 4 -10.5 L -1 -18 C -5 -19 -9 -16 -13 -9.5 L -11 -4 L 3 -5 Z", "M -16 -8.6 L -21 -15 C -25 -15 -29 -11 -31 -5.8 L -30 -1 L -17 -3 Z", "M 2 9.6 L -3 16 C -7 16 -11 13 -14 8.8 L -12 4 L 2 5 Z", "M -17 7.6 L -22 13 C -26 13 -30 10 -32 5.4 L -30 1 L -17 3 Z"];
-  const PCOD_TAIL = "M 2 -4 L -14 -12 L -9 0 L -14 12 L 2 4 Z";
-  const PCOD_BACK = "M -60 -20 L 60 -20 L 60 -2 C 20 -3 -20 -2 -60 0 Z";
+  const PCOD_BODY = "M 48.6 -1.4 C 45 -7 37 -10 24 -10 C 6 -10.6 -14 -7 -32 -3 C -37 -2.1 -40 -1.8 -43 -1.8 C -45 -0.8 -45 0.8 -43 1.8 C -39 1.9 -36 2.3 -32 3.2 C -14 7.4 6 9.8 22 9.2 C 36 8.4 46 6.2 51.6 2 C 52.8 0.6 52 -0.8 50.4 -0.7 C 49.6 -0.7 49 -1 48.6 -1.4 Z";
+  const PCOD_FINS = "M 22 -9.6 L 18 -19 C 15 -20 11 -18 8 -10 L 10 -5 L 21 -5 Z M 3 -9.4 L -2 -17 C -6 -18 -10 -14 -13 -7 L -11 -4 L 2 -5 Z M -17 -6.2 L -22 -13 C -26 -13 -30 -9 -32 -3 L -30 -1 L -17 -3 Z M 2 8.4 L -3 15 C -7 15 -11 12 -14 7 L -12 3 L 2 5 Z M -18 6 L -23 12 C -27 12 -30 8.4 -32.6 3 L -30 1 L -18 3 Z";
+  const PCOD_TAIL = "M 6 -1.9 C -2 -3 -9 -8 -18 -13.6 C -14 -7 -10.4 -2.4 -9.4 0 C -10.4 2.4 -14 7 -18 13.6 C -9 8 -2 3 6 1.9 Z";
+  const PCOD_BACK = "M 48.6 -1.4 C 45 -7 37 -10 24 -10 C 6 -10.6 -14 -7 -32 -3 C -37 -2.1 -40 -1.8 -43 -1.8 C -44 -1.3 -44.5 -0.6 -44.5 0 C -20 -2 14 -3 48.6 -1.4 Z";
+  const PCOD_BELLY = "M 50 3.1 C 36 4 20 3.4 4 3.4 C -14 3.2 -30 1.8 -43.6 1.3 L -43 1.8 C -39 1.9 -36 2.3 -32 3.2 C -14 7.4 6 9.8 22 9.2 C 35 8.4 44.6 6.6 50 3.1 Z";
+  const PCOD_SPOTS = spotPath([[30, -6, 1.3], [20, -8, 1.3], [10, -5, 1.3], [0, -7.4, 1.3], [-10, -4.6, 1.2], [-20, -4, 1.1], [-28, -2.4, 1], [15, -2, 1.2], [-4, -2, 1.2]]);
   function drawPolarCod(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
-    const body = sh("#9a9280"), back = sh("#6a6458"), dark = sh("#4a4438"), belly = sh("#d8dcd8");
-    ctx.save(); ctx.translate(-40, 0); ctx.rotate(Math.sin(f.ph * 2.6) * 0.22); fillWith(P(PCOD_TAIL), back); ctx.restore();
-    for (const p of PCOD_FINS) fillWith(P(p), back);
-    fillWith(P(PCOD_BODY), body);
-    paintInside(P(PCOD_BODY), back, P(PCOD_BACK));
-    ctx.save(); ctx.clip(P(PCOD_BODY));
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(4, 9, 44, 5.5, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = dark; ctx.beginPath();
-    for (const [x, y] of [[30, -6], [20, -8], [10, -5], [0, -8], [-10, -5], [-20, -6], [-28, -3], [15, -2], [-4, -2]]) { ctx.moveTo(x + 1.3, y); ctx.arc(x, y, 1.3, 0, TAU); }
-    ctx.fill();
-    ctx.restore();
-    ctx.save(); ctx.translate(28, 2); ctx.rotate(0.4 + Math.sin(f.ph * 4) * 0.3); ctx.globalAlpha = 0.7; ctx.fillStyle = back; ctx.beginPath(); ctx.ellipse(-5, 0, 7, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(43.5, 4.6); ctx.lineTo(43 + Math.sin(f.ph * 2) * 0.6, 10); ctx.stroke();
-    eye(41, -3, 2.3, "#101010");
+    const back = sh("#6a6458"), dark = sh("#4a4438"), w = tailSway(f.ph * 2.6, 8, -43, 4);
+    swayTail(P(PCOD_TAIL), back, w); fillWith(swayP(PCOD_FINS, w), back);
+    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(45, 4.6); ctx.lineTo(44 + Math.sin(f.ph * 2) * 0.6, 9); ctx.stroke();
+    fillWith(swayP(PCOD_BODY, w), sh("#9a9280")); fillWith(swayP(PCOD_BACK, w), back); fillWith(swayP(PCOD_BELLY, w), sh("#d8dcd8")); fillWith(swayP(PCOD_SPOTS, w), dark);
+    // the lower jaw sticks out in front of the upper one
+    ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(50.6, -0.4); ctx.quadraticCurveTo(45, 0.4, 41.4, 2.6); ctx.stroke();
+    ctx.globalAlpha *= 0.8; rowFin(P("M 2 -2.6 C -4 -4.6 -11 -4.4 -15 -1 C -12 2.6 -4 3.6 1 2.2 C 2.8 0.8 3 -1.2 2 -2.6 Z"), back, 27, 1.6, -0.3, f.ph * 4); ctx.globalAlpha /= 0.8;
+    eye(40, -3.6, 2.5, "#101010");
     ctx.restore();
   }
   function hideInIce(f, F, k) {

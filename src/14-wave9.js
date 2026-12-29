@@ -171,27 +171,30 @@
   // A small golden-brown sea slug with leafy flaps on its back that clings to the floating sargassum and looks just
   // like it. When the diver comes close it lets go, swims a little way down by bending its body to and fro, and
   // then makes its way back up to the weed.
-  const SLUG_BODY = "M 46 0 C 44 -6 30 -9 10 -9 C -12 -9 -34 -6 -48 1 C -34 5 -12 6 10 6 C 30 6 44 4 46 0 Z";
-  const SLUG_FLAP = "M -4 3 C -10 -12 2 -26 12 -22 C 13 -14 11 -4 6 3 Z";
+  // the flaps start broad on its back and have a ragged edge
+  const SLUG_BODY = "M 47 0 C 46 -6 40 -9 32 -9 C 24 -8.6 16 -9 8 -9 C -10 -9 -26 -7 -36 -3 C -40 -7 -45 -8 -50 -7 C -49 -3 -51 0 -54 3 C -46 5 -40 5 -34 4.4 C -18 6.4 -2 6.6 12 6.4 C 28 6.4 45 5 47 0 Z";
+  const SLUG_FLAP = "M -19 3 C -11 1 -12 -7 -11 -14 C -11 -18 -9 -20.6 -6.6 -21 C -6.6 -23 -6 -24.6 -5 -26 C -3 -25.4 -1.6 -25 0 -24.6 C 1 -26.6 2.4 -28 4 -28.6 C 5.6 -27 6.4 -25 6.8 -23 C 9 -23 11 -22 12.4 -20 C 11.8 -18.4 11 -17 10 -16 C 11.6 -14 12 -11.6 11.4 -9 C 10 -8.4 9.4 -7 9.6 -5 C 11 -1 15 2 21 3 Z";
+  const SLUG_VEINS = "M 0 2 C -2 -6 -3 -12 -6 -16 M 2 2 C 1 -8 2 -14 4 -21 M 5 2 C 5 -5 7 -9 9 -13";
+  const SLUG_SPECKS = spotPath([[28, -4, 1.2], [14, -6, 1.2], [0, -3, 1.2], [-14, -4.6, 1.2], [-28, -2, 1.2], [6, 0, 1.2], [-20, 1.4, 1.1], [37, -5, 1]]), SLUG_DOTS = spotPath([30, 19, 8, -3, -14, -25].map(x => [x, 3, 1.1]));
   function drawSargSlug(f) {
-    const s = f.s, drop = f.drop || 0, bend = Math.sin(f.ph * 5) * 0.45 * drop;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.7);
-    const body = sh("#a8903c"), dark = sh("#7a6a24"), light = sh("#c8b05a"), speck = sh("#f2ecd0"), blue = sh("#4ab8f0");
-    // two pairs of leafy flaps
-    for (const [x, rot, col] of [[18, -0.3, dark], [-12, -0.15, dark], [10, 0.25, light], [-20, 0.35, light]]) {
-      ctx.save(); ctx.translate(x, -6); ctx.rotate(rot + Math.sin(f.ph * 1.4 + x) * 0.08 + bend * 0.5); fillWith(P(SLUG_FLAP), col); ctx.restore();
-    }
-    fillWith(P(SLUG_BODY), body);
-    // two rhinophores on the head
-    ctx.fillStyle = dark;
-    for (const x of [36, 40]) { ctx.beginPath(); ctx.ellipse(x, -9, 2.2, 5, 0.3, 0, TAU); ctx.fill(); }
+    const s = f.s, drop = f.drop || 0, bend = Math.sin(f.ph * 5) * drop;
+    // letting go it swims by bending double, first one way and then the other
+    const lift = x => bend * 15 * ((x / 48) ** 2 - 0.34), curved = d => Math.abs(bend) > 0.01 ? bendP(d, lift) : P(d);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.12);
+    const body = sh("#a8903c"), dark = sh("#7a6a24"), light = sh("#c8b05a");
+    const flap = (x, rot, col, veins) => {
+      const on = d => Math.abs(bend) > 0.01 ? bendP(d, q => lift(x + q) - lift(x)) : P(d); // its foot follows the line of the back
+      ctx.save(); ctx.translate(x, -5 + lift(x)); ctx.transform(1, 0, -(rot + Math.sin(f.ph * 1.4 + x) * 0.1 + bend * 0.5), 1, 0, 0);
+      fillWith(on(SLUG_FLAP), col); if (veins) { ctx.strokeStyle = veins; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.stroke(on(SLUG_VEINS)); } ctx.restore();
+    };
+    flap(17, 0.42, dark); flap(-13, 0.36, dark);
+    // two feelers on the head, each in a frilly sheath
+    ctx.save(); ctx.translate(37, -6 + lift(37)); ctx.rotate(Math.sin(f.ph * 1.1) * 0.08);
+    fillWith(P("M 1 4 C 0 -4 1 -10 5 -14 L 7 -11 L 9.6 -12.4 C 10 -7 8 -1 6 4 Z"), dark); fillWith(P("M -6 4 C -7 -4 -6 -10 -2 -14 L 0 -11 L 2.6 -12.4 C 3 -7 1 -1 -1 4 Z"), light); ctx.restore();
+    fillWith(curved(SLUG_BODY), body);
+    flap(12, -0.06, body, light); flap(-22, -0.12, body, light);
     // white specks and a row of tiny blue dots along the side
-    ctx.fillStyle = speck; ctx.beginPath();
-    for (const [x, y] of [[28, -4], [14, -6], [0, -3], [-14, -5], [-28, -2], [6, 1], [-20, 2]]) { ctx.moveTo(x + 1.2, y); ctx.arc(x, y, 1.2, 0, TAU); }
-    ctx.fill();
-    ctx.fillStyle = blue; ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const x = 30 - i * 11; ctx.moveTo(x + 1, 2); ctx.arc(x, 2, 1, 0, TAU); }
-    ctx.fill();
+    fillWith(curved(SLUG_SPECKS), sh("#f2ecd0")); fillWith(curved(SLUG_DOTS), sh("#4ab8f0"));
     ctx.restore();
   }
   function moveSargSlug(f, F, k) {

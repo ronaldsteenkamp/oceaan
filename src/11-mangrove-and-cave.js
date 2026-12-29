@@ -475,30 +475,34 @@
   }
 
   // The nautilus swims shell first, its tentacles trailing behind.
+  // Seen with the opening of the shell to the right; 100 units is n.s.
+  const NAUT_SHELL = "M 44 44 C 28 60 2 67 -22 60 C -52 50 -68 22 -64 -8 C -60 -42 -30 -66 6 -65 C 34 -63 54 -46 60 -22 C 50 -14 44 -4 43 10 C 42 22 43 34 44 44 Z";
+  const NAUT_BANDS = Array.from({ length: 8 }, (_, i) => { const a = -Math.PI * 1.06 + i * 0.3, at = (q, r) => `${(Math.cos(q) * r).toFixed(1)} ${(Math.sin(q) * r).toFixed(1)}`; return `M ${at(a + 0.1, 27)} Q ${at(a - 0.05, 48)} ${at(a + 0.12, 74)} L ${at(a + 0.29, 74)} Q ${at(a + 0.16, 50)} ${at(a + 0.1, 27)} Z`; }).join(" ");
+  const NAUT_HOOD = "M 38 -48 C 54 -50 74 -38 84 -20 C 86 -14 82 -10 76 -9 C 64 -6 52 -4 40 2 Z";
   function drawNautilus(n, k) {
     n.ph += 0.04 * k;
-    n.x += n.dir * 0.3 * u * k;
+    // it pumps itself along: at every puff of water it jerks ahead and its shell rocks
+    const puffing = Math.max(0, Math.sin(n.ph * 1.6)) ** 3;
+    n.x += n.dir * (0.18 + 0.56 * puffing) * u * k;
     if (n.x < 30 * u) n.dir = 1;
     if (n.x > W - 30 * u) n.dir = -1;
     const y = n.y + Math.sin(n.ph * 0.5) * 20 * u, s = n.s;
     n.cy = y;
-    ctx.save(); ctx.translate(n.x, y); ctx.scale(-faceOf(n), 1);
-    ctx.strokeStyle = sh("#e8c8a8"); ctx.lineWidth = Math.max(0.7, s * 0.06); ctx.lineCap = "round";
-    for (let i = 0; i < 7; i++) { const yy = (i - 3) * s * 0.08; ctx.beginPath(); ctx.moveTo(s * 0.55, yy * 0.6); ctx.quadraticCurveTo(s * 0.85, yy + Math.sin(n.ph * 2 + i) * s * 0.08, s * (1.0 + (i % 3) * 0.08), yy * 1.4); ctx.stroke(); }
-    ctx.fillStyle = sh("#b07858"); ctx.beginPath(); ctx.ellipse(s * 0.5, -s * 0.05, s * 0.2, s * 0.25, 0.2, 0, TAU); ctx.fill();
-    eye(s * 0.55, s * 0.05, s * 0.06, "#151010");
-    ctx.fillStyle = sh("#f2e8d8"); ctx.beginPath(); ctx.arc(0, 0, s * 0.62, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, s * 0.62, 0, TAU); ctx.clip();
-    // the stripes start in a point on the spiral line and widen towards the edge
-    ctx.fillStyle = sh("#b0603a");
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI * 0.95 + i * 0.32, at = (q, r) => [Math.cos(q) * s * r, Math.sin(q) * s * r];
-      ctx.beginPath(); ctx.moveTo((-0.05 + Math.cos(a) * 0.28) * s, (0.05 + Math.sin(a) * 0.28) * s);
-      ctx.quadraticCurveTo(...at(a + 0.2, 0.5), ...at(a + 0.12, 0.7)); ctx.lineTo(...at(a + 0.28, 0.7)); ctx.quadraticCurveTo(...at(a + 0.34, 0.48), (-0.05 + Math.cos(a) * 0.28) * s, (0.05 + Math.sin(a) * 0.28) * s); ctx.fill();
-    }
-    ctx.restore();
-    ctx.strokeStyle = sh("#c8b8a0"); ctx.lineWidth = Math.max(0.8, s * 0.04);
-    ctx.beginPath(); ctx.arc(-s * 0.05, s * 0.05, s * 0.28, 0, TAU * 0.8); ctx.stroke();
+    ctx.save(); ctx.translate(n.x, y); ctx.scale(-faceOf(n) * s / 100, s / 100); ctx.rotate(Math.sin(n.ph * 1.6 - 0.9) * 0.1);
+    const skin = sh("#e8c8a8"), brown = sh("#b07858"), cream = sh("#f2e8d8");
+    // the funnel it blows through, then the arms: they are drawn together by the puff and spread again
+    fillWith(P("M 38 26 C 52 27 62 33 67 41 C 68 45 64 49 60 47 C 54 43 46 42 38 42 Z"), brown);
+    ctx.strokeStyle = skin; ctx.lineCap = "round"; ctx.lineWidth = 5; ctx.beginPath();
+    for (let i = 0; i < 9; i++) { const q = (i - 4) / 4, sp = 1.25 - 0.55 * puffing, l = 100 + (i % 3) * 9 + puffing * 8; ctx.moveTo(54, 10 + q * 14); ctx.quadraticCurveTo(80, 10 + q * 22 * sp + Math.sin(n.ph * 2 + i) * 5, l, 12 + q * 30 * sp + Math.sin(n.ph * 2 - 0.8 + i) * 6); }
+    ctx.stroke();
+    fillWith(P("M 36 -34 C 60 -30 74 -12 74 8 C 72 24 60 34 40 38 Z"), skin);
+    fillWith(P(NAUT_HOOD), brown);
+    // a big eye without a lens: a pale ball with a hole in it
+    ctx.fillStyle = cream; ctx.beginPath(); ctx.arc(58, 8, 9.4, 0, TAU); ctx.fill(); eye(59.4, 8, 5, "#151010");
+    fillWith(P(NAUT_SHELL), cream);
+    paintInside(P(NAUT_SHELL), sh("#b0603a"), P(NAUT_BANDS));
+    // the hollow in the middle of the coil
+    ctx.strokeStyle = sh("#c8b8a0"); ctx.lineWidth = 4; ctx.stroke(P("M 43 14 C 34 30 4 34 -8 18 C -18 2 -4 -16 12 -12 C 24 -8 24 8 12 10 C 5 10 3 4 7 1"));
     ctx.restore();
   }
 

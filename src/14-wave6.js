@@ -545,20 +545,18 @@
   // An Atlantic cod: olive and mottled, with three dorsal fins, two anal fins, a pale line along its side and a chin barbel.
   const COD_BODY = "M 50 2 C 48 -6 40 -11 26 -12 C 8 -13 -18 -10 -36 -5 C -40 -4 -42 -2 -42 0 C -42 2 -40 4 -36 5 C -18 9 8 12 26 11 C 40 10 48 8 50 2 Z";
   const COD_FINS = ["M 23 -11.5 L 19 -22 C 16 -23 12 -21 8 -12 L 10 -7 L 22 -7 Z", "M 4 -12 L -1 -21 C -5 -22 -10 -19 -14 -10.5 L -12 -5 L 3 -7 Z", "M -17 -9.8 L -22 -17 C -26 -17 -30 -13 -33 -6.5 L -32 -2 L -18 -4 Z", "M 2 11.6 L -3 19 C -7 19 -11 16 -14 10.5 L -12 5 L 2 6 Z", "M -17 9.6 L -22 16 C -26 16 -30 12 -33 6.5 L -32 2 L -18 4 Z"];
+  const COD_SPOTS = spotPath([[20, -8.6, 2.2], [10, -6, 2], [0, -8.4, 2.2], [-10, -6, 2], [-20, -5.8, 1.8], [-29, -3, 1.5], [16, -2, 1.6], [-4, -2, 1.6], [26, 1, 1.4]]);
+  const COD_BELLY = "M 47 5 C 34 5 20 3.8 4 3.8 C -14 3.8 -28 2.8 -40 1.6 C -40 3 -38.4 4.4 -36 5 C -18 9 8 12 26 11 C 36 10.4 43 8.6 47 5 Z";
   const COD_TAIL = "M 9 -4.5 C 1 -5 -8 -8 -14 -13 C -11 -5 -11 5 -14 13 C -8 8 1 5 9 4.5 Z";
   function drawCod(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const body = sh("#8a8458"), fin = sh("#6e6a44"), mottle = sh("#5e5a38"), belly = sh("#e8e2cc");
-    ctx.save(); ctx.translate(-42, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.22); fillWith(P(COD_TAIL), fin); ctx.restore();
-    for (const p of COD_FINS) fillWith(P(p), fin);
-    fillWith(P(COD_BODY), body);
-    ctx.save(); ctx.clip(P(COD_BODY));
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(4, 11, 46, 7, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = mottle;
-    ctx.fill(P("M 22.4 -9 A 2.4 2.4 0 1 0 17.6 -9 A 2.4 2.4 0 1 0 22.4 -9 M 12 -6 A 2 2 0 1 0 8 -6 A 2 2 0 1 0 12 -6 M 2.4 -9 A 2.4 2.4 0 1 0 -2.4 -9 A 2.4 2.4 0 1 0 2.4 -9 M -8 -6 A 2 2 0 1 0 -12 -6 A 2 2 0 1 0 -8 -6 M -18 -7 A 2 2 0 1 0 -22 -7 A 2 2 0 1 0 -18 -7 M -28.4 -3 A 1.6 1.6 0 1 0 -31.6 -3 A 1.6 1.6 0 1 0 -28.4 -3 M 17.6 -2 A 1.6 1.6 0 1 0 14.4 -2 A 1.6 1.6 0 1 0 17.6 -2 M -2.4 -2 A 1.6 1.6 0 1 0 -5.6 -2 A 1.6 1.6 0 1 0 -2.4 -2 M 27.4 1 A 1.4 1.4 0 1 0 24.6 1 A 1.4 1.4 0 1 0 27.4 1 Z"));
-    ctx.strokeStyle = sh("#f0ead0"); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(30.8, -6); ctx.quadraticCurveTo(0, -9, -40, -1); ctx.stroke();
-    ctx.restore();
+    const w = tailSway(f.ph * 2, 8, -42, 3.5);
+    swayTail(P(COD_TAIL), fin, w);
+    fillWith(swayP(COD_FINS.join(" "), w), fin);
+    fillWith(swayP(COD_BODY, w), body); fillWith(swayP(COD_BELLY, w), belly); fillWith(swayP(COD_SPOTS, w), mottle);
+    ctx.strokeStyle = sh("#f0ead0"); ctx.lineWidth = 1.2; ctx.stroke(swayP("M 30.8 -6 C 12 -8 -14 -6.4 -40 -1", w));
     ctx.save(); ctx.translate(26, 2); ctx.rotate(0.4 + Math.sin(f.ph * 4) * 0.3); ctx.fillStyle = fin; ctx.beginPath(); ctx.ellipse(-5, 0, 7, 3, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(32, -9); ctx.quadraticCurveTo(28, 0, 32, 9); ctx.stroke();
     ctx.strokeStyle = fin; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(44, 7); ctx.quadraticCurveTo(45, 11, 43 + Math.sin(f.ph * 2), 14); ctx.stroke();
@@ -727,27 +725,31 @@
   // ---- the Arctic Sea -----------------------------------------------------------------
   // An icefish: almost see-through and pale, with a long flat snout like a duck's bill and big fanning fins.
   // Its blood has no red colour at all.
-  const ICE_BODY = "M 50 -1 C 46 -4 36 -6 26 -7 C 10 -9 -16 -7 -36 -3 L -36 3 C -16 6 10 8 26 6 C 36 5 46 3 50 -1 Z";
-  const ICE_D1 = "M 14 -7.4 C 10 -22 2 -22 0 -7.4 L 1 -6 L 13 -6 Z";
-  const ICE_D2 = "M -4 -7.6 C -14 -15 -28 -12 -34 -3 L -32 -2 L -4 -6 Z";
-  const ICE_TAIL = "M 0 -4 C -8 -10 -14 -9 -16 0 C -14 9 -8 10 0 4 Z";
-  const ICE_PEC = "M 0 0 C 3 7 -11 11 -20 5 C -16 -3 -6 -6 0 0 Z";
+  const ICE_BODY = "M 52 -0.6 C 49 -3.4 40 -3.8 34 -5.6 C 28 -8 20 -9 10 -9 C -8 -8.6 -26 -5.4 -38 -2.8 C -41 -1.4 -41 1.4 -38 2.8 C -24 6 -4 8.4 12 8 C 24 7.6 32 5.6 40 3.8 C 46 2.8 52 2 52 -0.6 Z";
+  const ICE_BANDS = [14, 4, -6, -16, -26].map((x, i) => { const h = 8.6 - i * 1.1; return `M ${x - 1.6} ${-h} C ${x - 4.4} -4 ${x - 4.6} 0 ${x - 3} ${h * 0.56} C ${x - 1.4} 0 ${x - 0.8} -4 ${x + 1.6} ${-h - 0.1} Z`; }).join(" ");
+  const ICE_D1 = "M 15 -7.6 C 12 -15 8 -22 2 -23 C -1 -18 -1.6 -13 -1 -7.6 L 1 -5 L 13 -5 Z";
+  const ICE_D2 = "M -5 -7 C -10 -16 -20 -17 -34 -12 C -35 -8 -35 -5 -35 -3 L -32 -1 L -5 -4 Z M -4 6.6 C -10 13 -20 14 -33 10 C -34 7 -35 5 -35 3 L -32 1 L -4 3 Z";
+  const ICE_TAIL = "M 5 -2.8 C -4 -4 -11 -10 -17 -10 C -20 -4 -20 4 -17 10 C -11 10 -4 4 5 2.8 Z";
+  const ICE_PEC = "M 3 -4 C -6 -9 -19 -9 -25 -2 C -28 6 -21 14 -11 14 C -2 13 4 5 3 -4 Z";
+  const ICE_RAYS = "M 0 -2 L -22 -3 M 0 -1 L -24 3 M 0 0 L -20 9 M 1 1 L -13 12.4 M 2 2 L -5 12";
+  const ICE_LEG = "M 5 -2 C 3 4 -4 10 -13 14 C -12 7 -8 1 -4 -3 Z";
   function drawIcefish(f) {
     const s = f.s;
     sandShadow(f, s * 0.3);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
-    const body = sh("#dfe8ea"), band = sh("#a8b8bc"), dark = sh("#3a4a50");
-    ctx.globalAlpha = 0.85;
-    ctx.save(); ctx.translate(-36, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(ICE_TAIL), band); ctx.restore();
-    fillWith(P(ICE_D1), dark); fillWith(P(ICE_D2), band);
-    fillWith(P(ICE_BODY), body);
-    ctx.save(); ctx.clip(P(ICE_BODY)); ctx.fillStyle = band;
-    for (let i = 0; i < 5; i++) { const x = 12 - i * 10; ctx.beginPath(); ctx.ellipse(x, -2, 2.4, 7, 0.2, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    ctx.save(); ctx.translate(22, 1); ctx.rotate(0.1 + Math.sin(f.ph * 2.5) * 0.25); ctx.globalAlpha = 0.55; fillWith(P(ICE_PEC), body); ctx.restore();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = band; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(48.4, 0); ctx.lineTo(30, 1); ctx.stroke();
-    eye(32, -3.4, 2.8, "#1a2024");
+    const body = sh("#dfe8ea"), band = sh("#a8b8bc"), dark = sh("#3a4a50"), w = tailSway(f.ph * 2, 4, -38, 3);
+    ctx.globalAlpha *= 0.9;
+    swayTail(P(ICE_TAIL), band, w);
+    fillWith(P(ICE_D1), dark); fillWith(swayP(ICE_D2, w), band);
+    // the long fins under its throat, on which it rests
+    ctx.save(); ctx.translate(26, 5); ctx.rotate(Math.sin(f.ph * 1.2) * 0.12); fillWith(P(ICE_LEG), dark); ctx.restore();
+    fillWith(swayP(ICE_BODY, w), body); fillWith(swayP(ICE_BANDS, w), band);
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fill(swayP("M 46 2.2 C 34 3 24 5 10 4.6 C -8 4.4 -24 3 -36 1.4 L -37 2.9 C -24 6 -4 8.4 12 8 C 24 7.6 32 5.6 40 3.8 Z", w));
+    // the big breast fin fans at its side
+    ctx.save(); ctx.translate(20, 3); ctx.rotate(-0.12 + Math.sin(f.ph * 2.5) * 0.16); ctx.scale(0.86, 0.68 + 0.18 * Math.cos(f.ph * 2.5));
+    fillWith(P(ICE_PEC), band); ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.stroke(P(ICE_RAYS)); ctx.restore();
+    ctx.strokeStyle = dark; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(51, 0.2); ctx.quadraticCurveTo(42, 0.2, 34.6, 1.6); ctx.stroke();
+    eye(32, -4, 2.8, "#1a2024");
     ctx.restore();
   }
   // A leopard seal: long and slender with a huge reptile-like head, a wide grin of a gape, and dark spots.
@@ -899,39 +901,35 @@
   }
   // A viperfish: a slim black hunter with needle fangs too big for its mouth, a lure on a long fin ray,
   // and a row of lights along its belly.
-  const VIP_BODY = "M 40 -2 C 38 -10 30 -12 20 -11 C 0 -9 -24 -5 -44 -2 L -44 2 C -24 4 0 7 20 8 C 30 8 38 6 40 -2 Z";
-  const VIP_TAIL = "M 9 -2.2 C 1 -2 -7 -5 -12 -9 L -9 0 L -12 9 C -7 5 1 2 9 2.2 Z";
+  const VIP_BODY = "M 43 -4.4 C 41 -11 32 -13.4 20 -12.4 C 0 -10.4 -24 -5.6 -46 -2.2 C -48.4 -1 -48.4 1 -46 2.2 C -24 4.6 -4 7.6 14 8.6 C 20 8.6 23 6 23.4 2 C 31 1.4 39 -0.6 43 -4.4 Z";
+  const VIP_SHEEN = "M 27 -7 C 18 -10.4 -14 -6.4 -45 -1.4 C -46 -0.8 -46 0.2 -45 0.4 C -20 -0.4 14 -0.6 27 -7 Z";
+  const VIP_TAIL = "M 6 -2.2 C -1 -2.4 -8 -6 -15 -11 C -12 -4 -11 -1 -11 0 C -11 1 -12 4 -15 11 C -8 6 -1 2.4 6 2.2 Z";
+  const VIP_FINS = "M -27 -4 C -30 -9 -34 -11 -38 -11 C -38 -7 -39 -5 -41 -2 Z M -22 3.8 C -26 10 -32 13 -38 13 C -38 8 -40 5 -43 2 Z M 2 6.6 C -1 12 -6 17 -12 18.6 C -12 13 -11 9 -8 5.6 Z";
+  const VIP_LIGHTS = spotPath(Array.from({ length: 11 }, (_, i) => [15 - i * 5.6, 6.2 - i * 0.42, 1.05]));
+  const VIP_JAW = "M -9 6.6 C -7 2 -2 -0.4 4 -0.6 C 12 -1 18 -3 23 -7.4 C 25.4 -2.6 19 4.6 9 6.6 C 2 7.8 -5 8 -9 6.6 Z"; // the lower jaw, from its hinge at (22, 2)
+  const VIP_UPPER = "M 41.6 -3.4 C 42.6 2 41.8 7 39.4 12 C 39.4 6 39 1 38.4 -1.6 Z M 35 -0.4 C 35.4 4 34.4 8 32.8 11 C 32.8 7 32.4 3 32.2 0.6 Z M 29.6 1 C 29.8 4 29.2 6 28.2 8 C 28 5.6 27.8 3 27.4 1.4 Z";
+  const VIP_LOWER = "M 22.4 -6.8 C 23.6 -12 23 -17 20.6 -21.6 C 20.6 -15 20 -9 19.2 -4.8 Z M 16 -3.2 C 16.8 -7 16 -11 14.4 -14 C 14.4 -10 13.8 -6 13 -2 Z";
   function drawViper(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.7) * 0.04);
-    const body = sh("#1a2428"), sheen = sh("#3a4c58");
-    ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(VIP_TAIL), body); ctx.restore();
-    fillWith(P(VIP_BODY), body);
-    ctx.save(); ctx.clip(P(VIP_BODY)); ctx.fillStyle = sheen; ctx.beginPath(); ctx.ellipse(4, -4, 40, 3, 0, 0, TAU); ctx.fill(); ctx.restore();
+    const body = sh("#2f4350"), sheen = sh("#5c7888"), fang = sh("#e8eef0"), w = tailSway(f.ph * 2, 8, -46, 4);
+    swayTail(P(VIP_TAIL), sheen, w); fillWith(swayP(VIP_FINS, w), sheen);
     // the long fin ray arches forward with a light at its tip
     // (luring, it holds the light right in front of its teeth and lets it flicker)
     const lure = f.lure || 0, open = f.snap || 0, lx = 52 + lure * 3 + Math.sin(f.ph * 3) * 1.6 * lure, ly = -22 + lure * 17 + Math.sin(f.ph * 4.3) * 2 * lure;
-    ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(22, -11); ctx.quadraticCurveTo(34 + lure * 10, -30 + Math.sin(f.ph) * 2, lx, ly); ctx.stroke();
+    ctx.strokeStyle = body; ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(18, -11.4); ctx.quadraticCurveTo(32 + lure * 10, -32 + Math.sin(f.ph) * 2, lx, ly); ctx.stroke();
+    // the open mouth behind the jaws; the lower jaw hinges far back and drops when it snaps
+    const a = 0.16 + 0.04 * Math.sin(f.ph * 1.6) + open * 0.85, jx = 22 + Math.cos(a) * 21 + Math.sin(a) * 6, jy = 2 + Math.sin(a) * 21 - Math.cos(a) * 6;
+    ctx.fillStyle = sh("#5a2030"); ctx.beginPath(); ctx.moveTo(42, -4); ctx.lineTo(18, -1); ctx.lineTo(18, 7); ctx.lineTo(jx, jy + 1.6); ctx.closePath(); ctx.fill();
+    fillWith(swayP(VIP_BODY, w), body); fillWith(swayP(VIP_SHEEN, w), sheen);
+    // the fangs do not fit in its mouth: the lower ones stand up in front of its face
+    fillWith(P(VIP_UPPER), fang);
+    ctx.save(); ctx.translate(22, 2); ctx.rotate(a); fillWith(P(VIP_LOWER), fang); fillWith(P(VIP_JAW), body); ctx.restore();
+    fillWith(swayP(VIP_LIGHTS, w), sca("#6ad8ff", 0.9));
     ctx.fillStyle = sca("#7ad8ff", 0.35); ctx.beginPath(); ctx.arc(lx, ly, 4 + lure * (3 + Math.sin(f.ph * 6) * 2), 0, TAU); ctx.fill();
     ctx.fillStyle = sc("#bdf2ff"); ctx.beginPath(); ctx.arc(lx, ly, 1.6 + lure * 0.6, 0, TAU); ctx.fill();
-    // its mouth, and the fangs that do not fit in it: they stand in the jaws, along the line of the mouth
-    ctx.strokeStyle = sheen; ctx.lineWidth = 1.1; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(39.4, -0.8); ctx.quadraticCurveTo(32, 1.8, 23, 1.2); ctx.stroke();
-    ctx.strokeStyle = sh("#e8eef0");
-    if (open > 0.02) {
-      // snapping: the lower jaw swings down with its own fangs
-      const a = open * 0.95, jx = 24 + Math.cos(a) * 17, jy = 1 + Math.sin(a) * 17;
-      ctx.fillStyle = sh("#5a2030"); ctx.beginPath(); ctx.moveTo(23, 0); ctx.lineTo(40, -2); ctx.lineTo(jx, jy); ctx.lineTo(22, 7); ctx.fill();
-      ctx.save(); ctx.translate(24, 1); ctx.rotate(a); fillWith(P("M -3 1 L 17 0 C 17 4 10 6.5 -4 7 Z"), body);
-      ctx.beginPath(); ctx.moveTo(15, 2); ctx.quadraticCurveTo(18, -5, 16, -11); ctx.moveTo(10, 3); ctx.quadraticCurveTo(12, -3, 11, -8); ctx.stroke(); ctx.restore();
-    }
-    ctx.beginPath(); ctx.moveTo(35.6, 0.5); ctx.quadraticCurveTo(38, 5, 36, 10); ctx.moveTo(30.4, 1.4); ctx.quadraticCurveTo(32.4, 5, 30.6, 9);
-    if (open <= 0.02) { ctx.moveTo(38, 0); ctx.quadraticCurveTo(39.6, -4.5, 37.6, -9); ctx.moveTo(33, 1.2); ctx.quadraticCurveTo(35.6, -2.4, 34.8, -6.4); }
-    ctx.stroke();
-    ctx.fillStyle = sca("#6ad8ff", 0.9);
-    for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(26 - i * 7, 6 - i * 0.45, 1.1, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = sh("#9aa8b0"); ctx.beginPath(); ctx.arc(30, -5, 3.6, 0, TAU); ctx.fill();
-    eye(30.6, -5, 2.4, "#050607");
+    ctx.fillStyle = sh("#9aa8b0"); ctx.beginPath(); ctx.arc(31, -7, 3.6, 0, TAU); ctx.fill();
+    eye(31.6, -7, 2.4, "#050607");
     ctx.restore();
   }
   // A pelican eel (gulper): a huge loose mouth that opens like a bag, a tiny eye, and a whip of a tail
