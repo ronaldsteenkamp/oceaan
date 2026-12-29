@@ -144,7 +144,7 @@ Tekentijd: hengelvis van 0,11 naar 0,19 ms (er zwemt er hooguit één per oceaan
 3. **Haaien en roggen** (gedaan, akkoord): gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
 4. **Grote walvissen** (gedaan, akkoord): gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.
 5. **Rif** (gedaan, akkoord): `seahorse`, `lionfish`, `puffer`, `wrasse`, `archer`, `goby`, `barracuda`, `needlefish`, `sargassumfish`, `sheephead`.
-6. **Koud, donker en overig** (gedaan, wacht op akkoord): `angler`, `icefish`, `polarcod`, `lantern`, `viperfish`, `nautilus`, `squid`, `sargslug`, `comb`, `iguana`.
+6. **Koud, donker en overig** (gedaan, akkoord): `angler`, `icefish`, `polarcod`, `lantern`, `viperfish`, `nautilus`, `squid`, `sargslug`, `comb`, `iguana`.
 
 ## Alle tekenfouten
 
