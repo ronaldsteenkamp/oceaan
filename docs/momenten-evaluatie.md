@@ -4,7 +4,7 @@ Bekeken op 29 december 2026, elk onderdeel apart op zijn bewegingsblad (`python 
 
 Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout of onherkenbaar. De cijfers gelden voor fase 1, dus vóór het herstel van de tekenfouten.
 
-- **53 fouten** bij 28 onderdelen, waarvan **0 hersteld**. Bij 7 onderdelen is niets gevonden.
+- **53 fouten** bij 28 onderdelen, waarvan **53 hersteld**. Bij 7 onderdelen is niets gevonden.
 - Beeld gemiddeld 3.1, animatie en verloop gemiddeld 3.1.
 
 ## Alle fouten
@@ -13,86 +13,86 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 
 ### Weer
 
-- [ ] **Storm**: het logboekplaatje van een storm die nog niet gevonden is, is precies hetzelfde als het gevonden plaatje, zonder potloodschets (altijd, `renderThumb` met `FULL_THUMBS`)
-- [ ] **Waterhoos**: vrijwel onzichtbaar in het donker: hij wordt getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
+- [x] **Storm**: het logboekplaatje van een storm die nog niet gevonden is, is precies hetzelfde als het gevonden plaatje, zonder potloodschets (altijd, `renderThumb` met `FULL_THUMBS`)
+- [x] **Waterhoos**: vrijwel onzichtbaar in het donker: hij wordt getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
 
 ### Aarde en stroming
 
-- [ ] **Zeebeving**: aan de rand van het scherm komt tot 3 pixels van de pagina-achtergrond tevoorschijn als het beeld trilt (0 tot 4 s, `updateWave2`)
-- [ ] **Zeebeving**: logboekplaatje: het stof ligt in rechte trapjes voor de rotsen (`THUMBS.quake`)
-- [ ] **Draaikolk**: vrijwel onzichtbaar in het donker: getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
+- [x] **Zeebeving**: aan de rand van het scherm komt tot 3 pixels van de pagina-achtergrond tevoorschijn als het beeld trilt (0 tot 4 s, `updateWave2`)
+- [x] **Zeebeving**: logboekplaatje: het stof ligt in rechte trapjes voor de rotsen (`THUMBS.quake`)
+- [x] **Draaikolk**: vrijwel onzichtbaar in het donker: getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
 
 ### Lichten in de nacht
 
-- [ ] **Zeevonk**: rond een duiker die stilhangt vormen de vonken een strak vierkant (hele verloop, `drawGlowtide`)
-- [ ] **Vallende sterren**: de lichtbundel in het water houdt halverwege het scherm op met een rechte, harde rand (elke ster, `drawWave6Sky`)
-- [ ] **Maansverduistering**: de gloed om de rode maan is een platte schijf met een harde rand, in het spel (hele verloop, `drawWave6Sky`) en in het logboek (`THUMBS.eclipse`)
-- [ ] **Noorderlicht**: harde verticale strepen: de stroken licht overlappen elkaar een pixel (hele verloop, `drawAurora`)
-- [ ] **Noorderlicht**: dezelfde strepen in het logboekplaatje (`THUMBS.aurora`)
+- [x] **Zeevonk**: rond een duiker die stilhangt vormen de vonken een strak vierkant (hele verloop, `drawGlowtide`)
+- [x] **Vallende sterren**: de lichtbundel in het water houdt halverwege het scherm op met een rechte, harde rand (elke ster, `drawWave6Sky`)
+- [x] **Maansverduistering**: de gloed om de rode maan is een platte schijf met een harde rand, in het spel (hele verloop, `drawWave6Sky`) en in het logboek (`THUMBS.eclipse`)
+- [x] **Noorderlicht**: harde verticale strepen: de stroken licht overlappen elkaar een pixel (hele verloop, `drawAurora`)
+- [x] **Noorderlicht**: dezelfde strepen in het logboekplaatje (`THUMBS.aurora`)
 
 ### Paaien en trekken
 
-- [ ] **Koraalpaai**: de oudste eitjes verdwijnen in één beeld halverwege het water zodra er meer dan 400 zijn (na ongeveer 11 s, `drawCoralSpawn`)
-- [ ] **Koraalpaai**: nauwelijks te zien, terwijl het alleen 's nachts gebeurt: getekend vóór de nacht over het beeld gaat (hele verloop, `drawCoralSpawn`)
-- [ ] **Vissen paaien**: de eitjes ontstaan in leeg water als een soort in twee scholen zwemt: het midden van alle vissen ligt dan ertussen (begin, `updateSpawning`)
-- [ ] **Vissen paaien**: alle 24 eitjes staan er in één beeld (begin, `updateSpawning`)
-- [ ] **Sardinetrek**: een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`)
-- [ ] **Sardinetrek**: bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`)
+- [x] **Koraalpaai**: de oudste eitjes verdwijnen in één beeld halverwege het water zodra er meer dan 400 zijn (na ongeveer 11 s, `drawCoralSpawn`)
+- [x] **Koraalpaai**: nauwelijks te zien, terwijl het alleen 's nachts gebeurt: getekend vóór de nacht over het beeld gaat (hele verloop, `drawCoralSpawn`)
+- [x] **Vissen paaien**: de eitjes ontstaan in leeg water als een soort in twee scholen zwemt: het midden van alle vissen ligt dan ertussen (begin, `updateSpawning`)
+- [x] **Vissen paaien**: alle 24 eitjes staan er in één beeld (begin, `updateSpawning`)
+- [x] **Sardinetrek**: een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`)
+- [x] **Sardinetrek**: bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`)
 
 ### Dieren in actie
 
-- [ ] **Visbal**: alle vissen van de bal staan er in één beeld, verspreid over het scherm en ook in het rif (0 s, `updateAndDrawBait`)
-- [ ] **Visbal**: dolfijnen en zeilvis keren in één beeld om (bij elke nieuwe aanval, `updateAndDrawBait`)
-- [ ] **Bellenringen**: de ring ontstaat naast de snuit: de golfbeweging van de dolfijn telt niet mee (`updateWave2`)
-- [ ] **Bellenringen**: de ring staat er in één beeld op volle grootte (`updateWave2`)
-- [ ] **Walvisgezang**: de geluidsringen blijven op een computer achter de kop verborgen: ze beginnen in de kop en doven uit voordat ze eronderuit komen (hele gezang, `updateMore`, `drawSongRings`)
-- [ ] **Walvisgezang**: logboekplaatje: de staart is links afgesneden (`THUMBS.whalesong`)
+- [x] **Visbal**: alle vissen van de bal staan er in één beeld, verspreid over het scherm en ook in het rif (0 s, `updateAndDrawBait`)
+- [x] **Visbal**: dolfijnen en zeilvis keren in één beeld om (bij elke nieuwe aanval, `updateAndDrawBait`)
+- [x] **Bellenringen**: de ring ontstaat naast de snuit: de golfbeweging van de dolfijn telt niet mee (`updateWave2`)
+- [x] **Bellenringen**: de ring staat er in één beeld op volle grootte (`updateWave2`)
+- [x] **Walvisgezang**: de geluidsringen blijven op een computer achter de kop verborgen: ze beginnen in de kop en doven uit voordat ze eronderuit komen (hele gezang, `updateMore`, `drawSongRings`)
+- [x] **Walvisgezang**: logboekplaatje: de staart is links afgesneden (`THUMBS.whalesong`)
 
 ### Mensen op zee
 
-- [ ] **Onderzeeër**: de lichtbundel staat er in één beeld, terwijl de boot nog buiten beeld is (0 s, `drawLights`)
-- [ ] **Onderzeeër**: 's nachts heeft de bundel een dubbele, harde rand (`drawLights`)
-- [ ] **Spooknet**: logboekplaatje: de oranje drijvers hangen los boven het net (`THUMBS.ghostnet`)
+- [x] **Onderzeeër**: de lichtbundel staat er in één beeld, terwijl de boot nog buiten beeld is (0 s, `drawLights`)
+- [x] **Onderzeeër**: 's nachts heeft de bundel een dubbele, harde rand (`drawLights`)
+- [x] **Spooknet**: logboekplaatje: de oranje drijvers hangen los boven het net (`THUMBS.ghostnet`)
 
 ### Speurtochten
 
-- [ ] **Schat**: de metalen banden steken als twee hoorntjes boven het deksel van een dichte kist uit (`drawChest`, ook bij de gewone kisten)
+- [x] **Schat**: de metalen banden steken als twee hoorntjes boven het deksel van een dichte kist uit (`drawChest`, ook bij de gewone kisten)
 
 ### Legendes
 
-- [ ] **Zeemeermin**: er steekt soms een puntje haar onder de heup uit (17,0 tot 17,6 s, `drawMermaid`)
-- [ ] **Zeemeermin**: de rand van de staart loopt in trapjes (`drawMermaid`)
-- [ ] **Zeemeermin**: het bovenlijf ligt als een ronde worst op de staart, met een harde rand (`drawMermaid`)
-- [ ] **Zeemeermin**: het bikinitopje hangt als losse vlek onder het lijf (`drawMermaid`)
-- [ ] **Zeeslang**: vlak achter de kop zit een scherpe knik in het lijf (vooral 10,8 tot 12,9 s, `drawSerpent`)
-- [ ] **Zeeslang**: de stekels blijven recht omhoog staan en zakken op een helling half in het lijf (`drawSerpent`)
-- [ ] **Zeeslang**: de rand van het lijf en de buikstreep loopt in trapjes (`drawSerpent`)
-- [ ] **Kraken**: de rand van de tentakels loopt in trapjes (`drawTentacle`, ook bij de reuzeninktvis)
-- [ ] **Kraken**: logboekplaatje: het oog zweeft los onder de tentakels, zonder kop (`THUMBS.kraken`)
-- [ ] **Megalodon**: de rugvin hangt los van het lijf, met een kier over de hele lengte (`drawShark`)
-- [ ] **Megalodon**: de buik heeft een knik ter hoogte van de borstvin (`drawShark`)
-- [ ] **Megalodon**: logboekplaatje: de staart is links afgesneden (`THUMBS.megalodon`)
-- [ ] **Megalodon**: vaag en korrelig op een scherm met veel pixels: het silhouet wordt op lage resolutie bewaard (`megaShape`)
-- [ ] **Leviathan**: de snuit is recht afgesneden (hele verloop, goed te zien in de Sargassozee, `drawLeviathan`)
-- [ ] **Leviathan**: de omtrek is hoekig, vooral achter de kop (`drawLeviathan`)
-- [ ] **Leviathan**: stekels, vinnen en staart zijn donkerder waar ze het lijf overlappen (`drawLeviathan`)
-- [ ] **Leviathan**: het oog heeft een platte schijf met harde rand als gloed, in het spel en in het logboek (`drawLeviathan`, `THUMBS.leviathan`)
+- [x] **Zeemeermin**: er steekt soms een puntje haar onder de heup uit (17,0 tot 17,6 s, `drawMermaid`)
+- [x] **Zeemeermin**: de rand van de staart loopt in trapjes (`drawMermaid`)
+- [x] **Zeemeermin**: het bovenlijf ligt als een ronde worst op de staart, met een harde rand (`drawMermaid`)
+- [x] **Zeemeermin**: het bikinitopje hangt als losse vlek onder het lijf (`drawMermaid`)
+- [x] **Zeeslang**: vlak achter de kop zit een scherpe knik in het lijf (vooral 10,8 tot 12,9 s, `drawSerpent`)
+- [x] **Zeeslang**: de stekels blijven recht omhoog staan en zakken op een helling half in het lijf (`drawSerpent`)
+- [x] **Zeeslang**: de rand van het lijf en de buikstreep loopt in trapjes (`drawSerpent`)
+- [x] **Kraken**: de rand van de tentakels loopt in trapjes (`drawTentacle`)
+- [x] **Kraken**: logboekplaatje: het oog zweeft los onder de tentakels, zonder kop (`THUMBS.kraken`)
+- [x] **Megalodon**: de rugvin hangt los van het lijf, met een kier over de hele lengte (`drawShark`)
+- [x] **Megalodon**: de buik heeft een knik ter hoogte van de borstvin (`drawShark`)
+- [x] **Megalodon**: logboekplaatje: de staart is links afgesneden (`THUMBS.megalodon`)
+- [x] **Megalodon**: vaag en korrelig op een scherm met veel pixels: het silhouet wordt op lage resolutie bewaard (`megaShape`)
+- [x] **Leviathan**: de snuit is recht afgesneden (hele verloop, goed te zien in de Sargassozee, `drawLeviathan`)
+- [x] **Leviathan**: de omtrek is hoekig, vooral achter de kop (`drawLeviathan`)
+- [x] **Leviathan**: stekels, vinnen en staart zijn donkerder waar ze het lijf overlappen (`drawLeviathan`)
+- [x] **Leviathan**: het oog heeft een platte schijf met harde rand als gloed, in het spel en in het logboek (`drawLeviathan`, `THUMBS.leviathan`)
 
 ### Spoken
 
-- [ ] **Spookduiker**: lichte naden waar arm, fles en vinnen het lijf overlappen (`drawGhostDiverShape`)
-- [ ] **Spookonderzeeër**: lichte naden waar toren, romp en staart elkaar overlappen (`drawGhostSubShape`)
-- [ ] **Spookonderzeeër**: de lichtbundel houdt op met een harde rand (`drawGhostSubShape`)
-- [ ] **Spookonderzeeër**: de roestplekken zijn in het spel onzichtbaar, in het logboek wel te zien (`drawGhostSubShape`)
-- [ ] **Spookschip**: vaag en korrelig op een scherm met veel pixels en in het logboek: het schip wordt op lage resolutie bewaard (`makeGhost`)
-- [ ] **Spookvuurtoren**: de shiny heeft in het spel de gewone kleuren; in het logboek is hij goud met een amberkleurige bundel (`drawWave6Sky`)
+- [x] **Spookduiker**: lichte naden waar arm, fles en vinnen het lijf overlappen (`drawGhostDiverShape`)
+- [x] **Spookonderzeeër**: lichte naden waar toren, romp en staart elkaar overlappen (`drawGhostSubShape`)
+- [x] **Spookonderzeeër**: de lichtbundel houdt op met een harde rand (`drawGhostSubShape`)
+- [x] **Spookonderzeeër**: de roestplekken zijn in het spel onzichtbaar, in het logboek wel te zien (`drawGhostSubShape`)
+- [x] **Spookschip**: vaag en korrelig op een scherm met veel pixels en in het logboek: het schip wordt op lage resolutie bewaard (`makeGhost`)
+- [x] **Spookvuurtoren**: de shiny heeft in het spel de gewone kleuren; in het logboek is hij goud met een amberkleurige bundel (`drawWave6Sky`)
 
 ### Wonderen
 
-- [ ] **Witte potvis**: logboekplaatje: de staart is links afgesneden (`THUMBS.mobydick`)
-- [ ] **Witte potvis**: een lichtere vlek waar staart, kaak en vin het lijf overlappen (`drawMoby`)
-- [ ] **Walvisval**: de bleke plek slib steekt over de rand van de afgrond en hangt daar in het water (`drawWhalefall`)
-- [ ] **Walvisval**: logboekplaatje: de kaak is rechts afgesneden (`THUMBS.whalefall`)
+- [x] **Witte potvis**: logboekplaatje: de staart is links afgesneden (`THUMBS.mobydick`)
+- [x] **Witte potvis**: een lichtere vlek waar staart, kaak en vin het lijf overlappen (`drawMoby`)
+- [x] **Walvisval**: de bleke plek slib steekt over de rand van de afgrond en hangt daar in het water (`drawWhalefall`)
+- [x] **Walvisval**: logboekplaatje: de kaak is rechts afgesneden (`THUMBS.whalefall`)
 
 ## Waar verbetering het meeste oplevert
 
@@ -110,6 +110,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Platte schijf als gloed.** Maansverduistering, leviathan en opdracht. Oplossing: de gedeelde zachte gloed gebruiken.
 - **Afgesneden logboekplaatjes.** Walvisgezang, megalodon, witte potvis en walvisval passen niet in hun lijst.
 - **Omgeving reageert niet.** Bij vrijwel alle grote momenten zwemmen de vissen gewoon door. Eén gedeelde manier om vissen te laten wijken helpt bij minstens acht onderdelen (voorstel voor fase 3).
+
+## Na het herstel (fase 2)
+
+- Alle 35 onderdelen zijn na het herstel opnieuw bekeken: het hele verloop, van dichtbij, op computer en telefoon (staand en liggend), in elk water, shiny en in het logboek.
+- De cijfers en opmerkingen per onderdeel zijn van vóór het herstel. Er is niets aan duur, kans, water, seizoen of tekst veranderd.
+- **Walvisgezang**: de geluidsringen groeien nu mee met de walvis, zodat ze ook op een computer voor de kop uitkomen.
+- **Onderzeeër**: hij had twee lichtbundels over elkaar. Alleen de bundel waarmee hij ook echt dieren vindt, is gebleven.
+- **Gedeelde code**: de schatkist is dezelfde als de gewone kist, de spookduiker gebruikt het lijf van de duiker en de witte potvis dat van de gewone potvis. Die zijn mee bekeken; de bladen van potvis, reuzeninktvis en krab zijn tot op de pixel gelijk aan die van vóór het herstel.
+- **Minder beweging**: ook met die instelling is het hele verloop van elk onderdeel bekeken.
+- **Tekentijd op het hoogtepunt** (het moment min dezelfde oceaan zonder, op de computer): niets werd merkbaar zwaarder. Het noorderlicht ging van ongeveer 25 naar 12 ms; bij de witte potvis, de megalodon, de leviathan, de kraken, de zeeslang, de waterhoos en de draaikolk kwam er hooguit 1 ms bij. Gemeten op een pc zonder videokaart, dus alleen om te vergelijken.
+
 
 ## Voorstel voor verbeterrondes
 
@@ -129,7 +140,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `storm` Storm
 
 - Fouten:
-  - het logboekplaatje van een storm die nog niet gevonden is, is precies hetzelfde als het gevonden plaatje, zonder potloodschets (altijd, `renderThumb` met `FULL_THUMBS`)
+  - het logboekplaatje van een storm die nog niet gevonden is, is precies hetzelfde als het gevonden plaatje, zonder potloodschets (altijd, `renderThumb` met `FULL_THUMBS`) – hersteld
 - Beeld **2**: De zonnestralen blijven tijdens de storm gewoon schijnen en de bliksem is een egale lichte waas over het hele scherm. Je ziet geen bliksemschicht en geen golven, alleen regen aan het oppervlak.
 - Animatie en verloop **3**: Komt rustig op en neemt af, met hooguit één flits per seconde en geen flits bij minder beweging. Er is geen hoogtepunt, en vissen reageren niet.
 - Voorstel: Zonnestralen laten wegvallen, hogere golven, een bliksemschicht die boven het oppervlak te zien is en door het water naflikkert, en scholen die naar beneden duiken.
@@ -138,7 +149,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `waterspout` Waterhoos
 
 - Fouten:
-  - vrijwel onzichtbaar in het donker: hij wordt getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
+  - vrijwel onzichtbaar in het donker: hij wordt getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`) – hersteld
 - Beeld **2**: Een recht, doorzichtig trapezium met stipjes. Hij lijkt meer op een lichtbundel dan op een draaiende slurf.
 - Animatie en verloop **3**: De stipjes draaien en zakken, maar de slurf zelf staat bijna stil en buigt nauwelijks.
 - Voorstel: Een slurf die slingert en onderaan smal uitloopt, met draaiende banden van belletjes, opspattend water aan de voet en vissen die opzij gaan.
@@ -149,8 +160,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `quake` Zeebeving
 
 - Fouten:
-  - aan de rand van het scherm komt tot 3 pixels van de pagina-achtergrond tevoorschijn als het beeld trilt (0 tot 4 s, `updateWave2`)
-  - logboekplaatje: het stof ligt in rechte trapjes voor de rotsen (`THUMBS.quake`)
+  - aan de rand van het scherm komt tot 3 pixels van de pagina-achtergrond tevoorschijn als het beeld trilt (0 tot 4 s, `updateWave2`) – hersteld
+  - logboekplaatje: het stof ligt in rechte trapjes voor de rotsen (`THUMBS.quake`) – hersteld
 - Beeld **3**: Trillend beeld met stofwolkjes. Op een stilstaand plaatje zie je bijna niets gebeuren.
 - Animatie en verloop **3**: Begint in één klap en dooft in 4 seconden uit. Bij minder beweging blijft er alleen wat stof over.
 - Voorstel: Stof langs de hele bodem laten opstijgen, steentjes laten rollen en de planten laten schudden. Dan is de beving ook zonder trillend beeld te zien.
@@ -167,7 +178,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `whirlpool` Draaikolk
 
 - Fouten:
-  - vrijwel onzichtbaar in het donker: getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`)
+  - vrijwel onzichtbaar in het donker: getekend vóór de nacht over het beeld gaat (nacht, hele verloop, `drawWave6Front`) – hersteld
 - Beeld **3**: Een platte witte spiraal. Duidelijk een draaikolk, maar zonder diepte.
 - Animatie en verloop **3**: Draait mooi en groeit rustig aan. De omgeving doet niet mee.
 - Voorstel: Een trechter met diepte, bellen en wier die naar binnen draaien, en vissen die eromheen worden meegetrokken.
@@ -178,7 +189,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `glowtide` Zeevonk
 
 - Fouten:
-  - rond een duiker die stilhangt vormen de vonken een strak vierkant (hele verloop, `drawGlowtide`)
+  - rond een duiker die stilhangt vormen de vonken een strak vierkant (hele verloop, `drawGlowtide`) – hersteld
 - Beeld **3**: Mooie blauwe vonken, maar het zijn losse stippen zonder gloed.
 - Animatie en verloop **3**: Volgt de dieren goed en komt en gaat rustig.
 - Voorstel: Een zachte gloed om elke vonk en een lichtspoor achter vissen en duiker.
@@ -187,7 +198,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `meteor` Vallende sterren
 
 - Fouten:
-  - de lichtbundel in het water houdt halverwege het scherm op met een rechte, harde rand (elke ster, `drawWave6Sky`)
+  - de lichtbundel in het water houdt halverwege het scherm op met een rechte, harde rand (elke ster, `drawWave6Sky`) – hersteld
 - Beeld **3**: Een streep vlak onder het oppervlak. Op een telefoon kun je hem makkelijk missen.
 - Animatie en verloop **3**: Elke ster duurt 1,4 seconde en ze komen mooi los van elkaar.
 - Voorstel: Een langere staart, een paar grotere sterren en een zacht licht dat door het water meeschuift.
@@ -196,7 +207,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `eclipse` Maansverduistering
 
 - Fouten:
-  - de gloed om de rode maan is een platte schijf met een harde rand, in het spel (hele verloop, `drawWave6Sky`) en in het logboek (`THUMBS.eclipse`)
+  - de gloed om de rode maan is een platte schijf met een harde rand, in het spel (hele verloop, `drawWave6Sky`) en in het logboek (`THUMBS.eclipse`) – hersteld
 - Beeld **3**: De rode maan is goed te herkennen en het water kleurt licht mee.
 - Animatie en verloop **4**: Rustig en lang genoeg. De schaduw schuift niet over de maan: hij wordt in zijn geheel rood.
 - Voorstel: De schaduw van de aarde laten binnenschuiven tot de maan rood is, en er daarna weer af.
@@ -205,8 +216,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `aurora` Noorderlicht
 
 - Fouten:
-  - harde verticale strepen: de stroken licht overlappen elkaar een pixel (hele verloop, `drawAurora`)
-  - dezelfde strepen in het logboekplaatje (`THUMBS.aurora`)
+  - harde verticale strepen: de stroken licht overlappen elkaar een pixel (hele verloop, `drawAurora`) – hersteld
+  - dezelfde strepen in het logboekplaatje (`THUMBS.aurora`) – hersteld
 - Beeld **4**: Sfeervol en meteen duidelijk, met mooie kleuren. De strepen maken het nu hoekig.
 - Animatie en verloop **4**: Golft langzaam en vloeit rustig in en uit.
 - Voorstel: Zo laten na het herstel.
@@ -217,8 +228,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `coralspawn` Koraalpaai
 
 - Fouten:
-  - de oudste eitjes verdwijnen in één beeld halverwege het water zodra er meer dan 400 zijn (na ongeveer 11 s, `drawCoralSpawn`)
-  - nauwelijks te zien, terwijl het alleen 's nachts gebeurt: getekend vóór de nacht over het beeld gaat (hele verloop, `drawCoralSpawn`)
+  - de oudste eitjes verdwijnen in één beeld halverwege het water zodra er meer dan 400 zijn (na ongeveer 11 s, `drawCoralSpawn`) – hersteld
+  - nauwelijks te zien, terwijl het alleen 's nachts gebeurt: getekend vóór de nacht over het beeld gaat (hele verloop, `drawCoralSpawn`) – hersteld
 - Beeld **2**: In het echt een sneeuwstorm van roze eipakketjes. Hier zijn het wat donkere stipjes.
 - Animatie en verloop **3**: De eitjes stijgen rustig en wiegen mee met de stroming, maar er is geen golf waarin alles tegelijk loslaat.
 - Voorstel: Lichtende roze pakketjes die in golven uit het koraal komen, dicht bij de bodem en ijler naar boven, met vissen die ervan komen eten.
@@ -227,8 +238,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `spawning` Vissen paaien
 
 - Fouten:
-  - de eitjes ontstaan in leeg water als een soort in twee scholen zwemt: het midden van alle vissen ligt dan ertussen (begin, `updateSpawning`)
-  - alle 24 eitjes staan er in één beeld (begin, `updateSpawning`)
+  - de eitjes ontstaan in leeg water als een soort in twee scholen zwemt: het midden van alle vissen ligt dan ertussen (begin, `updateSpawning`) – hersteld
+  - alle 24 eitjes staan er in één beeld (begin, `updateSpawning`) – hersteld
 - Beeld **2**: Kleine, kleurloze stippen. Je ziet niet dat vissen aan het paaien zijn.
 - Animatie en verloop **2**: De vissen doen niets bijzonders: er is geen begin en geen hoogtepunt.
 - Voorstel: Een paar vissen om elkaar laten draaien en omhoog laten schieten. Daarna een wolk eitjes met een zachte glans, waar jonge visjes uit komen.
@@ -253,8 +264,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `sardinerun` Sardinetrek
 
 - Fouten:
-  - een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`)
-  - bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`)
+  - een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`) – hersteld
+  - bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`) – hersteld
 - Beeld **3**: Een indrukwekkende stroom, maar van dichtbij zijn de sardines pijltjes. De dolfijnen zijn wel vernieuwd.
 - Animatie en verloop **3**: De stroom golft als geheel. De dolfijnen jagen niet en de school wijkt niet voor ze.
 - Voorstel: De sardines tekenen met de vernieuwde visvorm, met glinstering, en de stroom laten openbreken waar een dolfijn of vogel doorheen gaat.
@@ -281,8 +292,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `baitball` Visbal
 
 - Fouten:
-  - alle vissen van de bal staan er in één beeld, verspreid over het scherm en ook in het rif (0 s, `updateAndDrawBait`)
-  - dolfijnen en zeilvis keren in één beeld om (bij elke nieuwe aanval, `updateAndDrawBait`)
+  - alle vissen van de bal staan er in één beeld, verspreid over het scherm en ook in het rif (0 s, `updateAndDrawBait`) – hersteld
+  - dolfijnen en zeilvis keren in één beeld om (bij elke nieuwe aanval, `updateAndDrawBait`) – hersteld
 - Beeld **4**: De bal is goed te herkennen en de jagers maken het spannend.
 - Animatie en verloop **3**: Mooi hoogtepunt als de jagers erdoorheen gaan. Begin en omkeren zijn hard.
 - Voorstel: Na het herstel: de bal laten samentrekken en opbollen vlak voordat een jager er is.
@@ -291,8 +302,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `bubblerings` Bellenringen
 
 - Fouten:
-  - de ring ontstaat naast de snuit: de golfbeweging van de dolfijn telt niet mee (`updateWave2`)
-  - de ring staat er in één beeld op volle grootte (`updateWave2`)
+  - de ring ontstaat naast de snuit: de golfbeweging van de dolfijn telt niet mee (`updateWave2`) – hersteld
+  - de ring staat er in één beeld op volle grootte (`updateWave2`) – hersteld
 - Beeld **3**: Een herkenbare ring, al is hij plat van kleur.
 - Animatie en verloop **3**: Stijgt en wiebelt rustig. De dolfijn reageert niet op zijn eigen ring.
 - Voorstel: Kleine belletjes langs de ring en een dolfijn die er nieuwsgierig achteraan kijkt of erdoorheen zwemt.
@@ -301,8 +312,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `whalesong` Walvisgezang
 
 - Fouten:
-  - de geluidsringen blijven op een computer achter de kop verborgen: ze beginnen in de kop en doven uit voordat ze eronderuit komen (hele gezang, `updateMore`, `drawSongRings`)
-  - logboekplaatje: de staart is links afgesneden (`THUMBS.whalesong`)
+  - de geluidsringen blijven op een computer achter de kop verborgen: ze beginnen in de kop en doven uit voordat ze eronderuit komen (hele gezang, `updateMore`, `drawSongRings`) – hersteld
+  - logboekplaatje: de staart is links afgesneden (`THUMBS.whalesong`) – hersteld
 - Beeld **3**: De bultrug is prachtig. Het gezang zelf zie je alleen op een telefoon, als dunne ringen.
 - Animatie en verloop **3**: De ringen lopen rustig uit. De walvis zelf doet niets anders dan anders.
 - Voorstel: De walvis schuin laten hangen terwijl hij zingt, met brede, zachte golven en vissen die even stilhouden.
@@ -313,8 +324,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `sub` Onderzeeër
 
 - Fouten:
-  - de lichtbundel staat er in één beeld, terwijl de boot nog buiten beeld is (0 s, `drawLights`)
-  - 's nachts heeft de bundel een dubbele, harde rand (`drawLights`)
+  - de lichtbundel staat er in één beeld, terwijl de boot nog buiten beeld is (0 s, `drawLights`) – hersteld
+  - 's nachts heeft de bundel een dubbele, harde rand (`drawLights`) – hersteld
 - Beeld **4**: Duidelijk en vrolijk. De verlichte ramen worden 's nachts te donker.
 - Animatie en verloop **3**: Vaart rustig rechtdoor met draaiende schroef en bellen, maar kijkt nergens naar.
 - Voorstel: De ramen 's nachts laten stralen en de bundel laten zoeken naar dieren in de buurt.
@@ -323,7 +334,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `ghostnet` Spooknet
 
 - Fouten:
-  - logboekplaatje: de oranje drijvers hangen los boven het net (`THUMBS.ghostnet`)
+  - logboekplaatje: de oranje drijvers hangen los boven het net (`THUMBS.ghostnet`) – hersteld
 - Beeld **4**: Het net met het dier erin is goed te herkennen, bij alle dieren die vast kunnen zitten.
 - Animatie en verloop **3**: Het losknippen is een fijn hoogtepunt en het dier zwemt echt weg. Het drijven ervoor duurt lang.
 - Voorstel: Het dier af en toe harder laten spartelen en het net mee laten trekken.
@@ -334,7 +345,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `treasure` Schat
 
 - Fouten:
-  - de metalen banden steken als twee hoorntjes boven het deksel van een dichte kist uit (`drawChest`, ook bij de gewone kisten)
+  - de metalen banden steken als twee hoorntjes boven het deksel van een dichte kist uit (`drawChest`, ook bij de gewone kisten) – hersteld
 - Beeld **3**: De kist is mooi, maar je vindt hem dicht: het goud zie je pas als je hem opent.
 - Animatie en verloop **3**: Hij komt uit het zand omhoog met stof. Een feestelijke onthulling ontbreekt.
 - Voorstel: Het deksel meteen laten openspringen, met een gouden gloed en munten die opdwarrelen.
@@ -353,10 +364,10 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `mermaid` Zeemeermin
 
 - Fouten:
-  - er steekt soms een puntje haar onder de heup uit (17,0 tot 17,6 s, `drawMermaid`)
-  - de rand van de staart loopt in trapjes (`drawMermaid`)
-  - het bovenlijf ligt als een ronde worst op de staart, met een harde rand (`drawMermaid`)
-  - het bikinitopje hangt als losse vlek onder het lijf (`drawMermaid`)
+  - er steekt soms een puntje haar onder de heup uit (17,0 tot 17,6 s, `drawMermaid`) – hersteld
+  - de rand van de staart loopt in trapjes (`drawMermaid`) – hersteld
+  - het bovenlijf ligt als een ronde worst op de staart, met een harde rand (`drawMermaid`) – hersteld
+  - het bikinitopje hangt als losse vlek onder het lijf (`drawMermaid`) – hersteld
 - Beeld **2**: Ruw getekend naast de vernieuwde dieren: een capsule als lijf en haar als helm. Voor een legende is dat te weinig.
 - Animatie en verloop **3**: De staart golft en het haar zweeft, omdraaien is vloeiend. De arm beweegt nauwelijks.
 - Voorstel: Opnieuw tekenen in de stijl van de vernieuwde dieren: hals, schouders, twee armen, een staart met schubben en een brede vin. Laat haar even naar de duiker kijken en zwaaien.
@@ -365,9 +376,9 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `serpent` Zeeslang
 
 - Fouten:
-  - vlak achter de kop zit een scherpe knik in het lijf (vooral 10,8 tot 12,9 s, `drawSerpent`)
-  - de stekels blijven recht omhoog staan en zakken op een helling half in het lijf (`drawSerpent`)
-  - de rand van het lijf en de buikstreep loopt in trapjes (`drawSerpent`)
+  - vlak achter de kop zit een scherpe knik in het lijf (vooral 10,8 tot 12,9 s, `drawSerpent`) – hersteld
+  - de stekels blijven recht omhoog staan en zakken op een helling half in het lijf (`drawSerpent`) – hersteld
+  - de rand van het lijf en de buikstreep loopt in trapjes (`drawSerpent`) – hersteld
 - Beeld **3**: Een duidelijke slang, ook op een telefoon. De kop is simpel. 's Nachts zie je hem bijna niet.
 - Animatie en verloop **3**: Kronkelt goed, maar in één vast ritme en zonder te reageren.
 - Voorstel: Een drakenkop met kaak en baarden, een doorlopende rugkam en een lijf dat af en toe een lus maakt.
@@ -376,8 +387,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `kraken` Kraken
 
 - Fouten:
-  - de rand van de tentakels loopt in trapjes (`drawTentacle`, ook bij de reuzeninktvis)
-  - logboekplaatje: het oog zweeft los onder de tentakels, zonder kop (`THUMBS.kraken`)
+  - de rand van de tentakels loopt in trapjes (`drawTentacle`) – hersteld
+  - logboekplaatje: het oog zweeft los onder de tentakels, zonder kop (`THUMBS.kraken`) – hersteld
 - Beeld **4**: Indrukwekkend: grote armen uit de diepte en een oog dat je aankijkt.
 - Animatie en verloop **4**: Goede opbouw, hoogtepunt en einde, in een zwaar tempo. Vissen gaan er niet voor opzij.
 - Voorstel: Vissen laten vluchten als de armen omhoogkomen en één arm iets laten grijpen.
@@ -386,10 +397,10 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `megalodon` Megalodon
 
 - Fouten:
-  - de rugvin hangt los van het lijf, met een kier over de hele lengte (`drawShark`)
-  - de buik heeft een knik ter hoogte van de borstvin (`drawShark`)
-  - logboekplaatje: de staart is links afgesneden (`THUMBS.megalodon`)
-  - vaag en korrelig op een scherm met veel pixels: het silhouet wordt op lage resolutie bewaard (`megaShape`)
+  - de rugvin hangt los van het lijf, met een kier over de hele lengte (`drawShark`) – hersteld
+  - de buik heeft een knik ter hoogte van de borstvin (`drawShark`) – hersteld
+  - logboekplaatje: de staart is links afgesneden (`THUMBS.megalodon`) – hersteld
+  - vaag en korrelig op een scherm met veel pixels: het silhouet wordt op lage resolutie bewaard (`megaShape`) – hersteld
 - Beeld **2**: Een platte schaduw. In de diepzee zie je hem vrijwel niet, terwijl hij daar juist indruk moet maken.
 - Animatie en verloop **3**: Zwaar en traag, dat past. De staart slaat niet: het is één stilstaand plaatje.
 - Voorstel: Een silhouet met zachte rand en iets licht langs de rug, een slaande staart, en kleine vissen die wegschieten. In de diepzee een lichte waas erachter, zodat je de vorm ziet.
@@ -398,10 +409,10 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `leviathan` Leviathan
 
 - Fouten:
-  - de snuit is recht afgesneden (hele verloop, goed te zien in de Sargassozee, `drawLeviathan`)
-  - de omtrek is hoekig, vooral achter de kop (`drawLeviathan`)
-  - stekels, vinnen en staart zijn donkerder waar ze het lijf overlappen (`drawLeviathan`)
-  - het oog heeft een platte schijf met harde rand als gloed, in het spel en in het logboek (`drawLeviathan`, `THUMBS.leviathan`)
+  - de snuit is recht afgesneden (hele verloop, goed te zien in de Sargassozee, `drawLeviathan`) – hersteld
+  - de omtrek is hoekig, vooral achter de kop (`drawLeviathan`) – hersteld
+  - stekels, vinnen en staart zijn donkerder waar ze het lijf overlappen (`drawLeviathan`) – hersteld
+  - het oog heeft een platte schijf met harde rand als gloed, in het spel en in het logboek (`drawLeviathan`, `THUMBS.leviathan`) – hersteld
 - Beeld **2**: Een kartonnen vorm. Het enorme formaat werkt, de tekening niet.
 - Animatie en verloop **2**: Glijdt twee minuten lang bijna stijf voorbij. Er is geen hoogtepunt.
 - Voorstel: Opnieuw tekenen met kaak, tanden en huidplooien, een lijf dat golft, en een oog dat opengaat als hij het midden bereikt. Sneller laten passeren.
@@ -412,7 +423,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `ghostdiver` Spookduiker
 
 - Fouten:
-  - lichte naden waar arm, fles en vinnen het lijf overlappen (`drawGhostDiverShape`)
+  - lichte naden waar arm, fles en vinnen het lijf overlappen (`drawGhostDiverShape`) – hersteld
 - Beeld **3**: Rustig en niet eng, maar zo vaag dat je hem overdag makkelijk mist.
 - Animatie en verloop **3**: Zwemt loom en dooft op en neer.
 - Voorstel: Een zachte lichtrand, een lampje en een sliert licht erachteraan.
@@ -421,9 +432,9 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `ghostsub` Spookonderzeeër
 
 - Fouten:
-  - lichte naden waar toren, romp en staart elkaar overlappen (`drawGhostSubShape`)
-  - de lichtbundel houdt op met een harde rand (`drawGhostSubShape`)
-  - de roestplekken zijn in het spel onzichtbaar, in het logboek wel te zien (`drawGhostSubShape`)
+  - lichte naden waar toren, romp en staart elkaar overlappen (`drawGhostSubShape`) – hersteld
+  - de lichtbundel houdt op met een harde rand (`drawGhostSubShape`) – hersteld
+  - de roestplekken zijn in het spel onzichtbaar, in het logboek wel te zien (`drawGhostSubShape`) – hersteld
 - Beeld **4**: Meteen een spook, met flikkerende ramen. Mooi in elk water.
 - Animatie en verloop **3**: Rustig op en neer. De bundel zwaait af en toe rond.
 - Voorstel: Zo laten na het herstel, eventueel een spoor van groen licht.
@@ -432,7 +443,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `ghost` Spookschip
 
 - Fouten:
-  - vaag en korrelig op een scherm met veel pixels en in het logboek: het schip wordt op lage resolutie bewaard (`makeGhost`)
+  - vaag en korrelig op een scherm met veel pixels en in het logboek: het schip wordt op lage resolutie bewaard (`makeGhost`) – hersteld
 - Beeld **4**: Een groot, doorzichtig schip boven je: precies goed, spookachtig en niet eng.
 - Animatie en verloop **3**: Schommelt en vaart langzaam. De zeilen hangen stil.
 - Voorstel: De gescheurde zeilen laten wapperen en een lantaarn aan boord laten gloeien.
@@ -441,7 +452,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `lighthouse` Spookvuurtoren
 
 - Fouten:
-  - de shiny heeft in het spel de gewone kleuren; in het logboek is hij goud met een amberkleurige bundel (`drawWave6Sky`)
+  - de shiny heeft in het spel de gewone kleuren; in het logboek is hij goud met een amberkleurige bundel (`drawWave6Sky`) – hersteld
 - Beeld **3**: De bundel is mooi, maar de weerspiegeling van de toren zie je overdag nauwelijks.
 - Animatie en verloop **4**: De zwaaiende bundel is rustig en verrassend.
 - Voorstel: De weerspiegeling iets groter en duidelijker maken.
@@ -460,8 +471,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `mobydick` Witte potvis
 
 - Fouten:
-  - logboekplaatje: de staart is links afgesneden (`THUMBS.mobydick`)
-  - een lichtere vlek waar staart, kaak en vin het lijf overlappen (`drawMoby`)
+  - logboekplaatje: de staart is links afgesneden (`THUMBS.mobydick`) – hersteld
+  - een lichtere vlek waar staart, kaak en vin het lijf overlappen (`drawMoby`) – hersteld
 - Beeld **4**: Groot, wit en meteen te herkennen. Een waardig wonder.
 - Animatie en verloop **4**: Zwaar en rustig, met een kaak die af en toe opengaat.
 - Voorstel: Zo laten na het herstel, eventueel littekens en een oude harpoen.
@@ -470,8 +481,8 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 #### `whalefall` Walvisval
 
 - Fouten:
-  - de bleke plek slib steekt over de rand van de afgrond en hangt daar in het water (`drawWhalefall`)
-  - logboekplaatje: de kaak is rechts afgesneden (`THUMBS.whalefall`)
+  - de bleke plek slib steekt over de rand van de afgrond en hangt daar in het water (`drawWhalefall`) – hersteld
+  - logboekplaatje: de kaak is rechts afgesneden (`THUMBS.whalefall`) – hersteld
 - Beeld **3**: Klopt met de werkelijkheid: slijmprikken en botetende wormen horen erbij. Het skelet valt weinig op.
 - Animatie en verloop **3**: De slijmprikken kronkelen, de krabben lopen. Als wonder is het vlak.
 - Voorstel: Een duidelijkere schedel, meer leven eromheen en een zacht licht van bacteriën op de botten.

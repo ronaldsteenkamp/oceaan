@@ -664,8 +664,8 @@
         v.ringT = 1.3; v.ringsLeft--;
         const d = v.pod[0];
         if (!v.ringMoment) { v.ringMoment = {}; momentShiny("bubblerings", v.ringMoment, 20 * u, () => S.bubbleRings.length ? [S.bubbleRings[0].x, S.bubbleRings[0].y] : [-999, -999], () => S.bubbleRings.length > 0); }
-        // it leaves the blowhole of the leading dolphin, wherever that is in its leap (see drawDolphins), and opens up from there
-        const rx = v.x + d.dx * v.dir + v.dir * v.size * d.sc * 0.42, dive = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u;
+        // it forms just ahead of the leading dolphin, wherever that is in its leap (see drawDolphins), and opens up from there
+        const rx = v.x + d.dx * v.dir + v.dir * v.size * d.sc * 0.56, dive = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u;
         S.bubbleRings.push({ x: rx, y: (water.surface ? Math.max(dive, waveY(rx) + v.size * d.sc * 0.15) : dive) - v.size * d.sc * 0.05, r: 14 * u, open: 0, ph: Math.random() * TAU, shiny: !!v.ringMoment.shiny });
         watch("bubblerings", () => S.bubbleRings.map(r => [r.x, r.y]), 12 * u);
       }
@@ -733,7 +733,9 @@
     const M = scene.moby;
     if (!M.active) return;
     M.x += M.dir * 0.5 * u * k; M.ph += 0.012 * k;
-    asOne(M.x, M.y + Math.sin(M.ph * 0.7) * 8 * u, M.size * 0.66, M.size * 0.24, 0.85, () => drawSpermWhaleShape(0, 0, M.dir, M.size, M.ph, sh("#eceae4"), sh("#a8a6a0")));
+    // Far away: its colours are mixed with the water. It is not drawn see-through, because then its fluke, jaw and flipper
+    // show lighter where they lie over the body.
+    drawSpermWhaleShape(M.x, M.y + Math.sin(M.ph * 0.7) * 8 * u, M.dir, M.size, M.ph, sh("#eceae4", 0.05), sh("#a8a6a0", 0.05));
     if (!M.logged && spot("mobydick", M.x, M.y, M.size * 0.3)) { M.logged = true; seen("mobydick", [M.x, M.y]); }
     if (M.dir > 0 ? M.x > W + M.size * 0.7 : M.x < -M.size * 0.7) { if (M.shiny) M.dir *= -1; else M.active = false; }
   }
@@ -776,6 +778,14 @@
     }
     ctx.restore();
     asOne(x, y, L * 0.64, L * 0.42, alpha, () => { pose(); drawGhostSubHull(ph); });
+    // the light of the three portholes comes on top of the hull, so it really glows and flickers
+    ctx.save(); ctx.translate(x, y); pose();
+    ctx.globalAlpha *= alpha;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = sca("#e8fff4", 0.77 + 0.23 * Math.sin(ph * 3 + i * 1.7));
+      ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 3.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
   }
   function drawGhostSubHull(ph) {
     // a strand or two of seaweed hangs from the hull
@@ -796,11 +806,10 @@
     // patches where the ghost is thin
     ctx.fillStyle = dimmed("#9affd8", 0.42);
     for (const [hx, hy, r] of [[-30, 6, 3], [30, -6, 2.4], [16, 8, 2]]) { ctx.beginPath(); ctx.ellipse(hx, hy, r * 1.3, r, 0.3, 0, TAU); ctx.fill(); }
-    // three portholes that glow and flicker, and the headlight
+    // the rims of the three portholes, and the headlight
     for (let i = 0; i < 3; i++) {
-      const f = 0.5 + 0.5 * Math.sin(ph * 3 + i * 1.7);
       ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 5, 0, TAU); ctx.fill();
-      ctx.fillStyle = sca("#e8fff4", 0.3 + 0.55 * f); ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 3.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = hull; ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 3.5, 0, TAU); ctx.fill();
     }
     ctx.fillStyle = dimmed("#d8fff0", 0.9); ctx.beginPath(); ctx.arc(44, 3, 3, 0, TAU); ctx.fill();
   }

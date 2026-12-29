@@ -1371,7 +1371,7 @@
         if (R.plungeT <= 0) { R.plungeT = 0.7 + Math.random() * 1.2; const px = R.x + (Math.random() - 0.5) * R.len * 0.6; if (px > 0 && px < W) { R.plunges.push({ x: px, y: -20 * u, vy: 5 * u }); splash(px); sfxSplash(0.25); } }
         R.plunges = R.plunges.filter(p => {
           // down with all its speed, then it lets itself float back up, out of the water again
-          p.x += R.dir * 0.4 * u * k; p.y += p.vy * k; p.vy = p.vy * Math.pow(0.95, k) - 0.07 * u * k;
+          p.x += R.dir * 0.4 * u * k; p.y += p.vy * k; p.vy = p.vy * Math.pow(0.95, k) - 0.035 * u * k;
           if (Math.random() < 0.5) bubbles.push({ x: p.x + (Math.random() - 0.5) * 4 * u, y: p.y - 6 * u, r: (0.8 + Math.random()) * u, ph: Math.random() * TAU });
           drawGannet({ x: p.x, cy: p.y, dir: R.dir, s: 30 * u, ph: 0, st: "plunge", vx: R.dir * 0.7 * u, vy: p.vy, turn: R.dir });
           return p.vy > 0 || p.y > -25 * u;
