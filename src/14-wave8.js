@@ -55,7 +55,8 @@
   function hideSandEels(f, F, k) {
     const dt = k / 60;
     if (f.hide === undefined) { f.hide = 0; f.calm = 0; }
-    if (near(f.x, f.cy, 150 * u) > 0) {
+    // sand eels also spend the night in the sand
+    if (near(f.x, f.cy, 150 * u) > 0 || f.nap > 0.5) {
       if (f.hide < 0.05) puff(f.x, sandY(f.x) + 4 * u, 4);
       f.hide = Math.min(1, f.hide + 0.035 * k); f.calm = 3.5; f.rising = false;
     } else if ((f.calm -= dt) <= 0 && f.hide > 0) { f.hide = Math.max(0, f.hide - 0.008 * k); f.rising = true; }
@@ -117,7 +118,7 @@
     if (near(f.x, f.cy, 140 * u) > 0) {
       f.shrink = Math.max(0.35, f.shrink - 0.05 * k);
       f.ph += 0.06 * k; // pumps faster
-      f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - diver.x) || 1) * 120 * u));
+      f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 120 * u));
     } else f.shrink = Math.min(1, f.shrink + 0.006 * k);
   }
 
@@ -278,7 +279,7 @@
     } else {
       f.fly = Math.max(0, f.fly - 0.025 * k);
       if (!f.landed && f.fly === 0) { f.landed = true; puff(f.x - f.dir * 6 * u, sandY(f.x) + 4 * u, 3); }
-      if (f.fly === 0 && near(f.x, sandY(f.x) - f.s * 0.6, 120 * u) > 0) { f.go = rnd6(1.4, 2.2); f.dir = Math.sign(f.x - diver.x) || 1; }
+      if (f.fly === 0 && near(f.x, sandY(f.x) - f.s * 0.6, 120 * u) > 0) { f.go = rnd6(1.4, 2.2); f.dir = Math.sign(f.x - nearX) || 1; }
     }
     f.cy = sandY(f.x) + 4 * u;
   }

@@ -118,10 +118,13 @@
   const range = (a, b) => a + rng() * (b - a);
   const chance = p => rng() < p;
   // The creatures only react to the diver, never to the mouse or a finger.
+  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX is where it came from.
+  let danger = null, nearX = 0;
   const near = (x, y, R) => {
-    if (!diverMode) return 0;
-    const d = Math.hypot(x - diver.x, y - diver.y);
-    return d < R ? 1 - d / R : 0;
+    let n = 0;
+    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) nearX = diver.x; }
+    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; } }
+    return n;
   };
 
   // Mix every landmark colour a little towards the water, so deep scenes stay dim.

@@ -62,6 +62,7 @@
     checkRegistry(errors);
     checkSameOcean(errors);
     checkDecor(errors);
+    checkBehaviour(errors);
     checkIntro(errors);
     let prints = {};
     try { prints = seedPrints(); } catch (e) { errors.push("zaden: " + e.message); }

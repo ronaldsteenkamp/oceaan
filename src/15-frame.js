@@ -255,7 +255,7 @@
     // while colours and contrast stay, so what gives light (the lamp, jellies, glowing specks) stands out clearly.
     // Murky or crowded water never goes as dark, so there is always something to see.
     const darkRaw = night * (water.noSun ? 0.3 : water.glow ? 0.55 : 1) + stormLevel() * 0.3;
-    const dark = Math.min(water.denseKelp || water.mangrove || S.season === "herfst" ? 0.72 : 1, darkRaw);
+    const dark = Math.min(water.denseKelp || water.mangrove || water.name === "wadden" || S.season === "herfst" ? 0.72 : 1, darkRaw);
     if (dark > 0.01) {
       ctx.globalCompositeOperation = "multiply";
       ctx.fillStyle = `rgb(${NIGHT_BLUE.map(c => Math.round(255 + (c - 255) * dark)).join(",")})`;

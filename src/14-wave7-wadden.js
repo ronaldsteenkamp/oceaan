@@ -102,7 +102,7 @@
     ctx.restore();
   }
   function dartShrimp(f) {
-    if (near(f.x, f.cy || 0, 100 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - diver.x) || 1) * 140 * u));
+    if (near(f.x, f.cy || 0, 100 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 140 * u));
   }
 
   // A common eider, a drake: a white back and breast, a black belly and cap, a pale green nape and a long sloping

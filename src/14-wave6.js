@@ -254,13 +254,16 @@
   const DUG_FLIP = "M 0 0 C -2 6 -6 10 -10 11 C -8 6 -5 2 -3 -1 Z";
   function drawDugong(f) {
     const s = f.s, sw = Math.sin(f.ph * 1.5);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(0.06 + Math.sin(f.ph * 0.6) * 0.03);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(0.06 + Math.sin(f.ph * 0.6) * 0.03 + (f.tilt || 0));
     const skin = sh("#8a7a6e"), pale = sh("#b8aca0"), dark = sh("#6a5c52");
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(sw * 0.2); fillWith(P(DUG_FLUKE), dark); ctx.restore();
     fillWith(P(DUG_BODY), skin);
     paintInside(P(DUG_BODY), pale, P("M -60 4 C -20 10 20 12 60 6 L 60 20 L -60 20 Z"));
-    fillWith(P(DUG_SNOUT), pale);
+    // the snout works through the grass
+    const munch = (f.feed || 0) * Math.sin(f.ph * 10);
+    ctx.save(); ctx.translate(0, munch * 0.9); fillWith(P(DUG_SNOUT), pale);
     ctx.fillStyle = dark; for (const [x, y] of [[46, 4], [48, 7], [44, 8], [50, 4]]) { ctx.beginPath(); ctx.arc(x, y, 0.8, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.save(); ctx.translate(24, 8); ctx.rotate(0.3 + sw * 0.3); fillWith(P(DUG_FLIP), dark); ctx.restore();
     eye(36, -5, 1.3, "#141210");
     ctx.restore();
@@ -290,9 +293,9 @@
       if (f.hop >= 1) { f.hop = 0; f.wait = rnd6(0.8, 3.5); puff(f.x, sandY(f.x) + 4 * u, 2); }
     } else {
       const scared = near(f.x, sandY(f.x), 110 * u) > 0;
-      if ((f.wait -= dt) <= 0 || scared) {
+      if ((f.wait -= dt * (1 - 0.95 * (f.nap || 0))) <= 0 || scared) {
         f.hop = 0.001;
-        if (scared) f.dir = Math.sign(f.x - diver.x) || 1;
+        if (scared) f.dir = Math.sign(f.x - nearX) || 1;
         else if (Math.random() < 0.12) f.dir *= -1;
         if (f.x < scene.floorL + edge) f.dir = 1;
         if (f.x > scene.floorR - edge) f.dir = -1;
@@ -428,7 +431,7 @@
       if (f.x < 30 * u) f.dir = 1;
       if (f.x > W - 30 * u) f.dir = -1;
       f.cy = f.y = waveY(f.x);
-      if ((f.tm -= dt) <= 0) { f.st = "fly"; f.vx = f.dir * 0.6 * u; f.vy = 0; }
+      if ((f.tm -= f.nap > 0.3 ? 0 : dt) <= 0) { f.st = "fly"; f.vx = f.dir * 0.6 * u; f.vy = 0; }
     } else if (f.st === "fly") {
       f.vx += (f.dir * 2.6 * u - f.vx) * 0.03 * k;
       f.vy = Math.max(-1.4 * u, f.vy - 0.025 * u * k);
@@ -459,7 +462,7 @@
     ctx.restore();
   }
   function shyPorpoise(f, F, k) {
-    if (near(f.x, f.cy || 0, 170 * u) > 0) { f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + Math.sign(f.x - diver.x || 1) * 300 * u)); f.vx = (f.vx || 0) * 1.03; }
+    if (near(f.x, f.cy || 0, 170 * u) > 0) { f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + Math.sign(f.x - nearX || 1) * 300 * u)); f.vx = (f.vx || 0) * 1.03; }
   }
 
   // Plaice lie buried in the sand with only their eyes showing. Now and then, or when the diver comes close,
@@ -505,11 +508,11 @@
       f.lift = Math.max(0, f.lift - 0.4 * u * k);
       if (f.settle && f.lift === 0) { f.settle = false; puff(f.x, sandY(f.x) + 4 * u, 6); }
       if (f.lift === 0) f.bury = Math.min(1, f.bury + 0.008 * k);
-      f.rest -= dt;
+      f.rest -= dt * (f.pace || 1);
       const scared = near(f.x, sandY(f.x), 90 * u) > 0;
       if ((scared && f.bury > 0.3) || f.rest <= 0) {
         f.go = rnd6(1.8, 3.2); f.rest = rnd6(12, 28);
-        if (scared) f.dir = Math.sign(f.x - diver.x) || 1;
+        if (scared) f.dir = Math.sign(f.x - nearX) || 1;
         puff(f.x, sandY(f.x) + 4 * u, 5);
       }
     }
@@ -765,7 +768,7 @@
   const VAMP_MANTLE = "M 44 0 C 44 -12 32 -18 16 -18 C 4 -18 -4 -14 -8 -8 L -8 8 C -4 14 4 18 16 18 C 32 18 44 12 44 0 Z";
   const VAMP_FIN = "M 30 -15 C 34 -26 26 -30 20 -24 C 18 -21 20 -17 24 -16 Z";
   function drawVampire(f) {
-    const s = f.s, cloak = Math.max(0, Math.min(1, (Math.sin(f.ph * 0.12) - 0.55) / 0.35));
+    const s = f.s, cloak = f.cloak || 0;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(-1.15 + Math.sin(f.ph * 0.6) * 0.06);
     const body = sh("#5a1424"), web = sh("#2a0810"), spine = sh("#e8c8d0");
     const flap = Math.sin(f.ph * 2) * 0.25;
@@ -841,7 +844,7 @@
   // A pelican eel (gulper): a huge loose mouth that opens like a bag, a tiny eye, and a whip of a tail
   // with a pink light at its tip.
   function drawGulper(f) {
-    const s = f.s, open = Math.max(0, Math.sin(f.ph * 0.35)) ** 2, swim = f.ph * 2.5;
+    const s = f.s, open = f.gape === undefined ? 0.12 : f.gape, swim = f.ph * 2.5;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const body = sh("#16141a"), pouch = sh("#2a1a24"), rim = sh("#5a4a5a");
     // the whip tail, as a tapering wave behind the head
@@ -856,15 +859,15 @@
     ctx.fillStyle = sc("#ff8ab0"); ctx.beginPath(); ctx.arc(tx, ty, 1.8, 0, TAU); ctx.fill();
     // the head, then the long jaws from a hinge just behind the eye
     ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(10, -1, 9, 6, 0, 0, TAU); ctx.fill();
-    const hx = 12, hy = -2, up = -0.04 - open * 0.22, jaw = 36;
-    const ux = hx + Math.cos(up) * jaw, uy = hy + Math.sin(up) * jaw, lx = hx + jaw * 0.98, ly = hy + 4 + open * 6;
+    const hx = 12, hy = -2, up = -0.04 - open * 0.75, jaw = 36, down = 0.12 + open * 0.8;
+    const ux = hx + Math.cos(up) * jaw, uy = hy + Math.sin(up) * jaw, lx = hx + Math.cos(down) * jaw * 0.98, ly = hy + Math.sin(down) * jaw;
     // the pouch hangs between the jaws like a pelican's, and swells as it gulps
     ctx.fillStyle = pouch; ctx.beginPath(); ctx.moveTo(hx, hy);
     ctx.lineTo(ux, uy); ctx.lineTo(lx, ly);
-    ctx.quadraticCurveTo(hx + jaw * 0.55, ly + 6 + open * 8, hx - 2, hy + 5); ctx.closePath(); ctx.fill();
+    ctx.quadraticCurveTo(hx + jaw * (0.5 - open * 0.25), ly + 6 + open * 16, hx - 2, hy + 5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = sh("#4a2a3a"); ctx.beginPath(); ctx.moveTo(hx + 3, hy + 0.5); ctx.lineTo(ux - 3, uy + 1.2); ctx.lineTo(lx - 3, ly - 1.2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = rim; ctx.lineWidth = 1.2; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(hx + jaw * 0.55, ly + 6 + open * 8, hx - 2, hy + 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(hx + jaw * (0.5 - open * 0.25), ly + 6 + open * 16, hx - 2, hy + 5); ctx.stroke();
     ctx.fillStyle = sh("#d8d0c8");
     for (let i = 1; i < 8; i++) { const f2 = i / 8, tx2 = hx + (ux - hx) * f2, ty2 = hy + (uy - hy) * f2; ctx.beginPath(); ctx.moveTo(tx2 - 0.8, ty2 + 1); ctx.lineTo(tx2, ty2 + 2.6); ctx.lineTo(tx2 + 0.8, ty2 + 1); ctx.fill(); }
     ctx.strokeStyle = body; ctx.lineWidth = 2.6; ctx.lineCap = "round";
@@ -1018,7 +1021,7 @@
   // ---- reacting to the diver -----------------------------------------------------------
   // most fish swim out of the way of the diver
   function shyFish(f) {
-    if (near(f.x, f.cy || 0, 110 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - diver.x) || 1) * 170 * u));
+    if (near(f.x, f.cy || 0, 110 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 170 * u));
   }
   // a garibaldi defends its patch of kelp: it swims right up to the diver and hangs there, facing it
   function boldFish(f) {
@@ -1026,7 +1029,7 @@
   }
   // a brittle star wriggles away over the sand
   function crawlAway(f, F, k) {
-    if (near(f.x, f.cy || 0, 100 * u) > 0) { f.dir = Math.sign(f.x - diver.x) || f.dir; f.x = Math.max(scene.floorL + 30 * u, Math.min(scene.floorR - 30 * u, f.x + f.dir * 0.35 * u * k)); }
+    if (near(f.x, f.cy || 0, 100 * u) > 0) { f.dir = Math.sign(f.x - nearX) || f.dir; f.x = Math.max(scene.floorL + 30 * u, Math.min(scene.floorR - 30 * u, f.x + f.dir * 0.35 * u * k)); }
   }
 
   // ---- the table of new animals -------------------------------------------------------
@@ -1085,7 +1088,7 @@
   THUMBS.krill = () => drawKrill({ x: 60, cy: 42, dir: 1, s: 100, ph: 1.2 });
   THUMBS.flatfish = () => drawFlatfish({ x: 60, cy: sandY(60) - 16, dir: 1, s: 70, ph: 1, bury: 0, view: 0.75 });
   THUMBS.hatchet = () => drawHatchet({ x: 58, cy: 40, dir: 1, s: 96, ph: 1 });
-  THUMBS.gulper = () => drawGulper({ x: 54, cy: 40, dir: 1, s: 96, ph: 2 });
+  THUMBS.gulper = () => drawGulper({ x: 50, cy: 38, dir: 1, s: 96, ph: 2, gape: 0.7 });
 
   // ---- moments ---------------------------------------------------------------------
   function buildWave6(s) {

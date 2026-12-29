@@ -258,30 +258,37 @@
   const IGU_LEG = "M 0 0 C 3 3 3 7 0 9 L -4 10 L -1 11 L 3 10.5 L 4 8.5 C 6 6 5 2 3 -1 Z";
   function drawIguana(f) {
     const s = f.s;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.tilt || 0);
+    const grazing = f.feed || 0, bob = grazing * (0.16 + 0.12 * Math.sin(f.ph * 9));
     const skin = sh("#3a4040"), dark = sh("#262c2c"), crest = sh("#6a7068");
-    const swim = f.ph * 3;
+    const swim = f.ph * 3 * (1 - grazing * 0.8);
     ctx.fillStyle = dark;
-    ctx.save(); ctx.translate(10, 3); ctx.rotate(0.6 + Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
+    ctx.save(); ctx.translate(10, 3); ctx.rotate(0.6 + Math.sin(swim) * 0.3 * (1 - grazing)); ctx.fill(P(IGU_LEG)); ctx.restore();
     ctx.save(); ctx.translate(-16, 3); ctx.rotate(0.9 + Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
     // the flat tail waves like an eel
     const tail = [];
-    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr, 3.6 * (1 - fr * 0.85)]); }
+    for (let i = 0; i <= 14; i++) { const fr = i / 14; tail.push([-22 - fr * 50, Math.sin(swim - fr * 4) * 6 * fr * (1 - grazing * 0.6) + grazing * 5 * fr, 3.6 * (1 - fr * 0.85)]); }
     ctx.fillStyle = skin; ctx.beginPath();
     tail.forEach(([x, y, w], i) => i ? ctx.lineTo(x, y - w) : ctx.moveTo(x, y - w));
     for (let i = tail.length - 1; i >= 0; i--) ctx.lineTo(tail[i][0], tail[i][1] + tail[i][2]);
     ctx.closePath(); ctx.fill();
-    ctx.fill(P(IGU_BODY)); ctx.fill(P(IGU_HEAD));
+    ctx.fill(P(IGU_BODY));
+    // the head nods down to scrape at the algae
+    ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3); ctx.fill(P(IGU_HEAD)); ctx.restore();
     // crest spikes from the head down the back and onto the tail
     ctx.fillStyle = crest;
     for (let i = 0; i < 10; i++) { const x = 22 - i * 4.6, h = i < 2 ? 3 : 4.4; ctx.beginPath(); ctx.moveTo(x - 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x, -8.8 - h + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x + 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.fill(); }
     for (let i = 1; i < 9; i++) { const [x, y, w] = tail[i]; ctx.beginPath(); ctx.moveTo(x - 1.2, y - w); ctx.lineTo(x, y - w - 2.6 * (1 - i / 10)); ctx.lineTo(x + 1.2, y - w); ctx.fill(); }
     // pale salt crust on the head, and a red eye
-    ctx.fillStyle = "rgba(220,220,210,0.35)"; ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(220,220,210,0.35)"; 
+    ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3);
+    ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
+    if (asleep) { ctx.strokeStyle = "#8a9088"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(27.4, -5.2); ctx.lineTo(30.6, -5.2); ctx.stroke(); }
+    else { ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.fillStyle = skin;
     ctx.save(); ctx.translate(14, 4); ctx.rotate(0.4 - Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
     ctx.save(); ctx.translate(-12, 4); ctx.rotate(0.7 - Math.sin(swim + 1) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
-    ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -485,10 +492,12 @@
   const WALRUS_TAIL = "M 0 0 C -10 -10 -20 -12 -24 -8 C -20 -2 -20 4 -24 10 C -18 14 -8 10 0 4 Z";
   function drawWalrus(f) {
     const s = f.s, swing = Math.sin(f.ph * 2);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    // down on the floor it is under water as a whole: no water line across its body
+    const deep = f.under > 0.5, part = deep ? fillWith : fillUnder;
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.tilt || 0);
     const skin = sh("#b4806a"), dark = sh("#8a5a48"), pad = sh("#d4a48c");
-    ctx.save(); ctx.translate(20, 22); ctx.rotate(-0.3 - swing * 0.35); fillUnder(P(WALRUS_FLIP), dark); ctx.restore();
-    ctx.save(); ctx.translate(-66, 14); ctx.rotate(swing * 0.25); fillUnder(P(WALRUS_TAIL), dark); ctx.restore();
+    ctx.save(); ctx.translate(20, 22); ctx.rotate(-0.3 - swing * 0.35); part(P(WALRUS_FLIP), dark); ctx.restore();
+    ctx.save(); ctx.translate(-66, 14); ctx.rotate(swing * 0.25); part(P(WALRUS_TAIL), dark); ctx.restore();
     ctx.fillStyle = skin; ctx.fill(P(WALRUS_BODY));
     ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.stroke(P(WALRUS_FOLDS));
     // the tusks hang down from the moustache
@@ -503,8 +512,7 @@
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(68, -3 + i * 2); ctx.lineTo(75, -6 + i * 3.2); ctx.stroke(); }
     // small eye high on the head
     eye(49, -14, 1.8, "#1a1210");
-    underVeil(P(WALRUS_BODY));
-    ripple(30, 70, f.ph);
+    if (!deep) { underVeil(P(WALRUS_BODY)); ripple(30, 70, f.ph); }
     ctx.restore();
   }
 
@@ -879,13 +887,14 @@
   }
 
   function moveFauna(f, F, k) {
+    feelWater(f, F, k);
     if (F.move) { F.move(f, F, k); return; }
-    if (F.react) F.react(f, F, k);
-    f.ph += 0.05 * k;
+    if (F.react && (!danger || F.kind === "floor" || OWN_HIDING.has(f.key))) F.react(f, F, k);
+    f.ph += 0.05 * k * (1 - 0.6 * f.nap) * (1 + 0.8 * f.alarm);
     const edge = 30 * u;
     if (F.kind === "floor") {
       if (F.crawl) {
-        f.x += f.dir * F.crawl * u * k;
+        f.x += f.dir * F.crawl * u * k * f.pace * (1 + f.alarm);
         if (f.x < scene.floorL + edge) f.dir = 1;
         if (f.x > scene.floorR - edge) f.dir = -1;
       }
@@ -894,20 +903,23 @@
     }
     if (F.kind === "surface" || F.kind === "dive") {
       // paddles gently: speeds up and slows down instead of jumping to full speed
-      f.vx = (f.vx || 0) + (f.dir * F.speed * u - (f.vx || 0)) * Math.min(1, 0.03 * k);
+      f.vx = (f.vx || 0) + (f.dir * F.speed * f.pace * u - (f.vx || 0)) * Math.min(1, 0.03 * k);
       f.x += f.vx * k;
       if (f.x < edge) f.dir = 1;
       if (f.x > W - edge) f.dir = -1;
       if (F.kind === "dive") {
         // a slow cycle of floating, diving down and coming back up
         const cyc = Math.sin(f.ph * 0.08);
+        // a sleeping bird stays up: the dive waits for the morning
+        if (f.nap > 0.3 && cyc <= 0) f.ph -= 0.05 * k * (1 - 0.6 * f.nap);
         f.under = Math.max(0, cyc);
         f.diveDir = Math.cos(f.ph * 0.08) > 0 ? 1 : -1;
         f.cy = waveY(f.x) + f.under * H * 0.3;
       } else f.cy = waveY(f.x);
       return;
     }
-    // swimmers and gliders wander between spots
+    // swimmers and gliders wander between spots, unless a hunter or the night sends them somewhere
+    const speed = F.speed * fleeOrRest(f, F, k);
     if (Math.abs(f.tx - f.x) < 12 * u) {
       const way = Math.random() < 0.75 ? f.dir : -f.dir, dist = (120 + Math.random() * 280) * u;
       let nx = f.x + way * dist;
@@ -916,13 +928,14 @@
     }
     const dx = f.tx - f.x;
     // swim towards the next spot: pick up speed, and slow down when nearly there
-    const want = Math.sign(dx) * F.speed * u * Math.min(1, Math.abs(dx) / (50 * u) + 0.25);
+    const want = Math.sign(dx) * speed * u * Math.min(1, Math.abs(dx) / (50 * u) + 0.25);
     f.vx = (f.vx || 0) + (want - (f.vx || 0)) * Math.min(1, 0.04 * k);
     f.x += f.vx * k;
-    if (Math.abs(f.vx) > F.speed * u * 0.15) f.dir = Math.sign(f.vx);
+    if (Math.abs(f.vx) > Math.max(speed, F.speed * 0.4) * u * 0.15) f.dir = Math.sign(f.vx);
     if (F.kind === "glide") f.cy = sandY(f.x) - f.lift + Math.sin(f.ph * 0.4) * 4 * u;
     else {
       let y = H * f.band + Math.sin(f.ph * 0.35) * 10 * u;
+      y = hideDepth(f, y, k);
       if (water.surface) y = Math.max(y, waveY(f.x) + f.s * 0.4);
       f.cy = y;
     }
@@ -933,8 +946,11 @@
       const F = FAUNA[f.key];
       if (F.layer !== layer) continue;
       moveFauna(f, F, k);
+      asleep = f.nap > 0.6 && LIDS.has(f.key);
       shinyDraw(f, () => F.draw(f));
+      asleep = false; danger = null;
     }
+    if (layer === "floor") { drawCrumbs(k); growGrass(k); }
   }
 
   // ---- logbook pictures -------------------------------------------------------

@@ -52,10 +52,12 @@
     const v = scene.visitor;
     if (v) {
       if (BIG_SHARKS.has(v.type)) list.push([v.x, v.y, v.size * 1.1]);
+      else if (HUNTERS[v.type] && v.type !== "swordfish" && v.type !== "dolphins") list.push([v.x, v.y + v.yOff, v.size * HUNTERS[v.type][0] * 0.8]);
       if (v.type === "swordfish") list.push([v.x, v.y, v.size * 1.5]);
       if (v.type === "dolphins") for (const d of v.pod) list.push([v.x + d.dx * v.dir, v.y + d.dy, v.size * 0.9]);
     }
     if (scene.seal && scene.seal.y !== undefined) list.push([scene.seal.x, scene.seal.y, scene.seal.s * 1.6]);
+    for (const f of scene.fauna || []) if (HOME_HUNTERS[f.key] && f.cy !== undefined) list.push([f.x, f.cy, f.s * 1.1]);
     for (const T of [scene.kraken, scene.giant]) {
       if (T.active && T.reach > 0.3) for (const tc of T.list) if (tc.tip) list.push([tc.tip[0], tc.tip[1], 150 * u]);
     }
@@ -69,7 +71,9 @@
       const S = sp.size * u * 3.2;
       const list = sp.fish;
       const rise = sp.lantern ? Math.min(sp.bandC - sp.bandH - 0.06, 0.25) * night : 0;
-      const top = H * (sp.bandC - sp.bandH - rise), bottom = H * (sp.bandC + sp.bandH - rise);
+      // at night an ordinary school sinks, swims slower and spreads out
+      const rest = sp.lantern || sp.predator ? 0 : nightHere(), sink = Math.max(0, Math.min(0.13, 0.8 - sp.bandC - sp.bandH)) * rest;
+      const top = H * (sp.bandC - sp.bandH - rise + sink), bottom = H * (sp.bandC + sp.bandH - rise + sink);
       for (const f of list) {
         let ax = 0, ay = 0, cx = 0, cy = 0, avx = 0, avy = 0, n = 0;
         for (const g of list) {
@@ -153,7 +157,7 @@
 
         f.vx += ax * k; f.vy += ay * k;
         const spd = Math.hypot(f.vx, f.vy) || 0.01;
-        const max = sp.speed * u * (1 + scare * 1.8), min = sp.speed * u * 0.45;
+        const calm = 1 - 0.5 * rest * (1 - Math.min(1, scare * 3)), max = sp.speed * u * (1 + scare * 1.8) * calm, min = sp.speed * u * 0.45 * calm;
         const clamp = Math.min(max, Math.max(min, spd)) / spd;
         f.vx *= clamp; f.vy *= clamp;
         f.vy *= 0.985;
@@ -310,7 +314,7 @@
     if (flee && !c.leaving) { c.dir = Math.sign(c.x - diver.x) || 1; c.pause = 0; }
     if (c.pause > 0 && !c.leaving) c.pause -= k / 60;
     else {
-      c.x += c.dir * c.speed * u * k * (1 + flee * 3);
+      c.x += c.dir * c.speed * u * k * (1 + flee * 3) * (c.leaving ? 1 : nightPace());
       c.leg += 0.35 * k * (1 + flee * 2);
       if (!c.leaving && Math.random() < 0.004 * k) c.pause = 1 + Math.random() * 3;
       if (!c.leaving && Math.random() < 0.002 * k) c.dir *= -1;

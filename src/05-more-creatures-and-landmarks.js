@@ -380,7 +380,7 @@
     const s = h.s;
     const threat = near(h.x, sandY(h.x) - s, 90 * u);
     h.hide += ((threat ? 1 : 0) - h.hide) * (threat ? 0.25 : 0.02);
-    if (h.hide < 0.3) { h.x += h.dir * 0.15 * u * k; h.leg += 0.2 * k; }
+    if (h.hide < 0.3) { h.x += h.dir * 0.15 * u * k * nightPace(); h.leg += 0.2 * k * nightPace(); }
     if (h.x < scene.floorL + 15) h.dir = 1;
     if (h.x > scene.floorR - 15) h.dir = -1;
     if (Math.random() < 0.002 * k) h.dir *= -1;
@@ -518,8 +518,13 @@
   }
 
   function drawSeal(se, k) {
+    // an orca or a great white: it turns away and swims for its life
+    const foe = se.y === undefined ? null : hunterNear(se.x, se.y, true, se);
+    se.alarm = (se.alarm || 0) + ((foe ? 1 : 0) - (se.alarm || 0)) * Math.min(1, (foe ? 0.12 : 0.012) * k);
+    if (foe) { se.dir = Math.sign(se.x - foe.x) || se.dir; se.y0 += ((foe.y > H * 0.42 ? H * 0.2 : H * 0.62) - se.y0) * 0.01 * k; }
+    const rush = 1 + 1.6 * se.alarm;
     se.ph += 0.018 * k;
-    se.x += se.dir * 1.1 * u * k;
+    se.x += se.dir * 1.1 * u * k * rush;
     const turnAt = se.shiny ? -se.s * 0.4 : se.s; // a shiny seal turns before it leaves the screen
     if ((se.dir > 0 && se.x > W + turnAt) || (se.dir < 0 && se.x < -turnAt)) {
       // a seal that has swum off comes back as a different seal
@@ -575,13 +580,17 @@
       p.ph += 0.012 * p.sp * k;
       const cyc = p.ph % TAU;
       const depthF = Math.max(0, Math.sin(cyc * 0.5)); // 0 at the surface, 1 at the deepest point of the dive
-      const vx = (1.2 + depthF * 0.8) * u;
+      // away from an orca or a leopard seal
+      const foe = hunters().find(o => (o.big || o.who.key === "leopardseal") && Math.hypot(p.x - o.x, p.y0 - o.y) < o.r + 60 * u);
+      p.alarm = (p.alarm || 0) + ((foe ? 1 : 0) - (p.alarm || 0)) * Math.min(1, (foe ? 0.12 : 0.012) * k);
+      if (foe) p.dir = Math.sign(p.x - foe.x) || p.dir;
+      const vx = (1.2 + depthF * 0.8) * u * (1 + 1.2 * p.alarm);
       p.x += p.dir * vx * k;
       const pgGet = () => [p.x, waveY(p.x) + 6 * u + Math.max(0, Math.sin((p.ph % TAU) * 0.5)) * p.depth];
       if (p.shiny) { if ((p.dir < 0 && p.x < 30 * u) || (p.dir > 0 && p.x > W - 30 * u)) p.dir *= -1; }
       else if (p.x < -40) { p.x = W + 30; maybeShiny("penguins", p, p.s * 0.7, pgGet); }
       else if (p.x > W + 40) { p.x = -30; maybeShiny("penguins", p, p.s * 0.7, pgGet); }
-      const y = waveY(p.x) + 6 * u + depthF * p.depth;
+      const y = p.y0 = waveY(p.x) + 6 * u + depthF * p.depth;
       const vy = Math.cos(cyc * 0.5) * 0.5 * p.depth * 0.012 * p.sp;
       const s = p.s;
       const recolor = p.shiny && beginShiny(p.shiny);

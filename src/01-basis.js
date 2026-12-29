@@ -661,7 +661,10 @@
   // fill a part, then lay a second colour over the region inside a clip shape (white fin tips, a pale belly)
   function fillWith(path, col) { ctx.fillStyle = col; ctx.fill(path); }
   // The standard eye of the style guide: a dark dot with a small catch of light towards the top, where the light comes from.
+  // An animal with eyelids that is asleep (14-z-behaviour.js) shows a closed eye.
+  let asleep = false;
   function eye(x, y, r, col = "#101418") {
+    if (asleep) { ctx.strokeStyle = col; ctx.lineWidth = r * 0.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y - r * 0.4, r, 0.35, Math.PI - 0.35); ctx.stroke(); return; }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.36, r * 0.34, 0, TAU); ctx.fill();
   }

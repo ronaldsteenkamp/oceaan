@@ -50,6 +50,7 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `14-wave13-play.js` | dingen om mee te spelen: de bel luiden, de telefooncel opnemen, het roer omdraaien (stroming keert), een krabbetje uit de helm, de zeemijn losknippen, het gouden beeldje oppakken, de kreeft uit de fuik laten, en negen nieuwe vondsten (sloep met kapiteinsbrieven, schildpad in een net, zeeslot met tegelpuzzel, fles met briefje naar een andere oceaan, oude duikcamera, luik in de bodem, kokosnoot, drie amforen, scheepslantaarn). `checkPlay` speelt ze allemaal één keer in de zelftest |
 | `14-wave9.js` | de negende ronde: Californische schapenkop, remipede, yetikrab, sargassumnaaktslak en weddellzeehond |
 | `14-z-apotheek.js` | de Apotheek van de zee: de apothekerskast in het logboek met een kaart per dier (`PHARMA`, `PHARMA_EN`), de quiz voor een gouden etiket, de gevaarkaart van de kogelvis (kijken, niet aanraken), de gouden vijzel voor het aquarium, en de zeehaas en de zakpijp |
+| `14-z-behaviour.js` | het gedrag: wie er jaagt en wie er wegvlucht (`HUNTERS`, `HOME_HUNTERS`, `FEARLESS`, `BIG_PREY`), wie er 's nachts slaapt of juist wakker wordt (`BY_DAY`, `BY_NIGHT`), eten zoeken en ademhalen (`forage` met `F.job`: doejong, zeeleguaan, walrus), de cape van de vampierinktvis en de bek van de pelikaanaal, en de gedragstest `checkBehaviour` |
 | `15-frame.js` | de animatielus, automatische kwaliteit en het meetscherm |
 | `16-controls.js` | aanraken, toetsen, duiker, nieuwe oceaan, reservekopie |
 | `17-logbook-and-menu.js` | weetjes van de rest, detailkaarten, album en "Maken en delen" |
@@ -66,7 +67,7 @@ python build.py
 
 Dit bouwt `dist/` (de pagina `oceaan.html`, die ook als claude.ai-artifact wordt gepubliceerd, de startpagina `index.html` met `img/`, en de app: `spelen.html`, `sw.js`, manifest en iconen), draait de zelftest in een onzichtbare Chrome en maakt schermafbeeldingen in `checks/`. Vindt de zelftest een fout, dan wordt er niets gebouwd. Chrome wordt vanzelf gevonden; anders zet je het pad in `CHROME`. `python check.py` controleert alleen.
 
-De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of de drie verstopte zeepaardjes in elk eigen landschap te vinden zijn en geen decor over de dieren op de bodem valt (`checkDecor`), of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt.
+De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk logboekplaatje en controleert ook: of elk dier compleet geregistreerd is, of de drie verstopte zeepaardjes in elk eigen landschap te vinden zijn en geen decor over de dieren op de bodem valt (`checkDecor`), of dezelfde seed op computer, telefoon en liggende telefoon dezelfde oceaan geeft, terugkerende shiny dieren, en of er tekenfouten zijn ingeslikt. Een aparte gedragstest laat elk dier in elk water een dag en een nacht leven: het moet vindbaar blijven, dagdieren moeten slapen, de eters moeten ook echt eten en ademen, en prooien moeten van een orka wegzwemmen.
 
 **Gedeelde oceanen:** de zelftest vergelijkt 35 vaste oceanen (seeds 1 tot 30 en vijf Waddenzee-seeds) met `zaden.json` (water, seizoen, zeldzaamheid, bodem, dieren en hun plek, shiny's, timers). Verandert er iets, bijvoorbeeld door een nieuw dier of een andere kans, dan meldt de build welke oceanen en welk onderdeel: wie een oude link opent, ziet dan iets anders. Is dat de bedoeling, leg de nieuwe stand dan vast met `python build.py --zaden-vastleggen` en commit `zaden.json` mee.
 
@@ -83,7 +84,7 @@ De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk l
 3. **`python build.py`**: de zelftest zegt precies wat er nog mist ("dier x: mist ...").
 4. **Stijl**: volg de stijlgids bovenaan `src/00-animals.js` (vlakken zonder omtrek, `eye()` voor de ogen, licht van boven, een shiny die echt van kleur verandert) en bekijk het dier op het stijlblad (`#stijlblad` achter het adres, of `checks/stijlblad.png` na een build) naast de andere dieren van zijn familie.
 
-Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide).
+Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide). Kijk ook of het in een van de lijsten van `14-z-behaviour.js` hoort. `near()` voelt de duiker én een jager in de buurt; gebruik `nearX` in plaats van `diver.x` om ervan weg te zwemmen.
 
 ## Een water een eigen landschap geven
 

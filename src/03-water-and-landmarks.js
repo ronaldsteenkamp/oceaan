@@ -755,7 +755,8 @@
   }
 
   function drawGardenEels(g) {
-    const target = near(g.x, sandY(g.x) - 30 * u, 140 * u) ? 0 : 1;
+    // gone for the diver and for a hunter passing over; at night only the heads look out
+    const target = near(g.x, sandY(g.x) - 30 * u, 140 * u) || hunterNear(g.x, sandY(g.x) - 60 * u, false) ? 0 : 1 - 0.55 * nightHere();
     g.e += (target - g.e) * (target < g.e ? 0.18 : 0.012);
     for (const e of g.eels) {
       const bx = g.x + e.dx, by = sandY(bx) + 6 * u;
