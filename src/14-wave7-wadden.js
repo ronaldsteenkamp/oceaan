@@ -123,6 +123,8 @@
       paintInside(P(EID_BODY), black, P("M -60 -30 L -30 -30 L -30 10 L -60 10 Z"));
       paintInside(P(EID_BODY), sh("#f2ddc8"), P("M 8 -21 C 22 -21 30 -12 28 -9 L 10 -9 Z"));
       // the head: a black cap down to the eye and the soft green nape
+      const meal = f.meal || 0, back1 = meal > 0 ? (meal < 0.5 ? -0.55 * Math.min(1, (0.5 - meal) * 8) : Math.sin((meal - 0.5) * TAU) * 0.35) : 0; // bill down with the mussel, then up
+      ctx.save(); ctx.translate(22, -18); ctx.rotate(-back1); ctx.translate(-22, 18);
       fillWith(P(EID_HEAD), white);
       paintInside(P(EID_HEAD), black, P("M 26 -48 L 52 -48 L 52 -35 C 46 -35 36 -35 27 -37 Z"));
       paintInside(P(EID_HEAD), green, P("M 18 -33 C 24 -27 30 -26 34 -29 C 33 -34 28 -37 22 -37 Z"));
@@ -130,6 +132,10 @@
       // the standard eye: a dark dot with a small light catch
       ctx.fillStyle = "#101418"; ctx.beginPath(); ctx.arc(38.5, -33.5, 1.9, 0, TAU); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); ctx.arc(37.9, -34.2, 0.6, 0, TAU); ctx.fill();
+      // a mussel in its bill, and then as a lump on its way down
+      if (meal > 0 && meal < 0.5) { ctx.save(); ctx.translate(57, -27); ctx.rotate(0.5); ctx.fillStyle = "#33405e"; ctx.beginPath(); ctx.moveTo(-6, 1); ctx.bezierCurveTo(-3, -6, 6, -6, 7, 0); ctx.bezierCurveTo(5, 4, -3, 4, -6, 1); ctx.fill(); ctx.strokeStyle = "#8a9ac0"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.quadraticCurveTo(1, -4, 5.5, -1); ctx.stroke(); ctx.restore(); }
+      else if (meal >= 0.5) { const p = (meal - 0.5) * 2; ctx.fillStyle = white; ctx.beginPath(); ctx.ellipse(34 - p * 6, -28 + p * 14, 5.5, 5, 0.6, 0, TAU); ctx.fill(); }
+      ctx.restore();
       underVeil(P(EID_BODY));
       ripple(-38, 30, f.ph);
     } else {

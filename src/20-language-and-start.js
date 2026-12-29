@@ -65,6 +65,7 @@
     checkSameOcean(errors);
     checkDecor(errors);
     checkBehaviour(errors);
+    checkHabits(errors);
     checkForms(errors);
     checkFinds(errors);
     checkIntro(errors);

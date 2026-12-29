@@ -276,7 +276,7 @@
         scene.fauna = keys.map((key, i) => make(key, middle + wide * (i + 0.5) / keys.length));
         const run = (n, each) => { for (let i = 0; i < n; i++) { frameNo++; frameK = 2; if (i % 100 === 0) { crumbs = []; dust = []; bubbles = []; ripples = []; } for (const f of scene.fauna) { moveFauna(f, FAUNA[f.key], 2); danger = null; if (each) each(f); } } };
         const where = part => { for (const f of scene.fauna) {
-          if (f.cy === undefined && ((f.key === "gannet" && part === "overdag") || (f.key === "polarbear" && f.floe))) continue; // for a moment high in the air, or walking on its ice floe
+          if (f.cy === undefined && (((f.key === "gannet" || f.key === "albatross") && part === "overdag") || (f.key === "polarbear" && f.floe))) continue; // for a moment high in the air, or walking on its ice floe
           if (!isFinite(f.x) || !isFinite(f.cy) || f.x < -20 * u || f.x > W + 20 * u || f.cy < -70 * u || f.cy > H - 4 * u) say(`${f.key} is ${part} niet te vinden in ${water.name} (${W}×${H}): ${Math.round(f.x)}, ${Math.round(f.cy)}`);
           else if (FAUNA[f.key].kind !== "floor" && f.cy > sandY(f.x) + 6 * u) say(`${f.key} zit ${part} in het zand in ${water.name}`);
         } };

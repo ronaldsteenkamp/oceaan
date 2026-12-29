@@ -53,6 +53,7 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `14-wave9.js` | de negende ronde: Californische schapenkop, remipede, yetikrab, sargassumnaaktslak en weddellzeehond |
 | `14-z-apotheek.js` | de Apotheek van de zee: de apothekerskast in het logboek met een kaart per dier (`PHARMA`, `PHARMA_EN`), de quiz voor een gouden etiket, de gevaarkaart van de kogelvis (kijken, niet aanraken), de gouden vijzel voor het aquarium, en de zeehaas en de zakpijp |
 | `14-z-behaviour.js` | het gedrag: wie er jaagt en wie er wegvlucht (`HUNTERS`, `HOME_HUNTERS`, `FEARLESS`, `BIG_PREY`), wie er 's nachts slaapt of juist wakker wordt (`BY_DAY`, `BY_NIGHT`), eten zoeken en ademhalen (`forage` met `F.job`: doejong, zeeleguaan, walrus), de cape van de vampierinktvis en de bek van de pelikaanaal, en de gedragstest `checkBehaviour` |
+| `14-z-habits.js` | eigen gewoonten van 22 dieren: rondes van standen (`HABITS`, `f.hab`), met `F.react` vóór, `F.after` ná of `F.move` in plaats van de gewone beweging (slapende zeehond, zeewolf in zijn hol, opstijgende albatros, landende dumbo), hun holen, sporen en bleke plekken, en de test `checkHabits` die per dier controleert of het gebeurt (`SHOWS`) |
 | `15-frame.js` | de animatielus, automatische kwaliteit en het meetscherm |
 | `16-controls.js` | aanraken, toetsen, duiker, nieuwe oceaan, reservekopie |
 | `17-logbook-and-menu.js` | weetjes van de rest, detailkaarten, album en "Maken en delen" |
