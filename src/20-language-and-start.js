@@ -407,6 +407,9 @@
     welcomeEl.hidden = true;
     newVariant(7, false);
     showStyleSheet();
+  } else if (motionRun) {
+    welcomeEl.hidden = true; paused = true;
+    showMotionSheet(motionRun[1], motionRun[2]);
   } else if (screenTest) {
     welcomeEl.hidden = screenTest[2] !== "welkom";
     // an aquarium with the golden mortar, the reward of the apothecary
