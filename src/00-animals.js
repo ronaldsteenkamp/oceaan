@@ -1417,7 +1417,7 @@
       life: { ijszee: 1 },
       pole: "s",
       shiny: 1500, shinyNl: "pinguïn", shinyEn: "penguin", hue: 210,
-      pal: "#15181c>#8a6a4a #f2f2ec>#fbf6ee #f29a2e>#e8604a #f2be3c>#f2e0a0",
+      pal: "#15181c>#8a6a4a #3a3e46>#5a4230 #f2f2ec>#fbf6ee #f29a2e>#e8604a #f2be3c>#f2e0a0",
       fact: ["Pinguïns kunnen niet vliegen, maar onder water vliegen ze bijna, met hun vleugels als vinnen.",
         "Penguins cannot fly, but under water they almost do, using their wings as flippers."],
       note: ["Bij keizerspinguïns houdt het mannetje het ei twee maanden warm op zijn voeten, midden in de poolwinter en zonder te eten.",

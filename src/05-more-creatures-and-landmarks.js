@@ -535,7 +535,10 @@
   const PENG_FRONT = "M 110 -4 C 90 2 60 4 30 2 C -10 0 -60 2 -110 6 L -110 40 L 110 40 Z";
   const PENG_NECK = "M 84 -3 C 77 0 67 2 58 0 C 57 7 64 13 74 11 C 82 9 88 2 84 -3 Z";
   const PENG_FLIPPER = "M 0 0 C -14 -4 -40 -2 -60 4 C -40 8 -14 8 0 6 C 6 6 6 0 0 0 Z";
-  const PENG_BEAK = "M 98 -10 C 108 -9 118 -6 124 -4 C 118 -2 108 -1 98 -2 Z";
+  // an emperor penguin: a slim dark bill with an orange stripe along the lower half, dark feet and a short stiff tail
+  const PENG_BEAK = "M 96 -11 C 108 -10.4 119 -7 125 -1.4 C 118 -2.6 108 -1.4 97 -1.6 Z";
+  const PENG_STRIPE = "M 98 -5 C 106 -5.6 113 -4.6 118.4 -2.8 C 111 -2.4 105 -1.8 98 -1.9 Z";
+  const PENG_TAIL = "M 6 -5 C -4 -5 -14 -4 -22 -1 C -14 2 -4 4 6 5 Z";
   const PENG_FOOT = "M 0 -4 L -22 -10 C -20 -2 -20 4 -22 10 L 0 4 Z";
   function drawPenguins(k) {
     for (const p of scene.penguins) {
@@ -562,13 +565,14 @@
       p.pitch = p.pitch === undefined ? Math.atan2(vy, vx) : p.pitch + (Math.atan2(vy, vx) - p.pitch) * Math.min(1, 0.12 * k); // it tips over smoothly at the surface
       ctx.rotate(p.pitch);
       ctx.scale(s / 100, s / 100);
-      ctx.fillStyle = sc("#f29a2e");
-      ctx.save(); ctx.translate(-92, 4); ctx.rotate(Math.sin(t * 9 + p.ph) * 0.3); ctx.fill(P(PENG_FOOT)); ctx.restore();
+      ctx.fillStyle = sc("#15181c"); ctx.save(); ctx.translate(-96, -1); ctx.rotate(0.06); ctx.fill(P(PENG_TAIL)); ctx.restore();
+      ctx.fillStyle = sc("#3a3e46");
+      ctx.save(); ctx.translate(-88, 6); ctx.rotate(Math.sin(t * 9 + p.ph) * 0.3); ctx.fill(P(PENG_FOOT)); ctx.restore();
       ctx.fillStyle = sc("#15181c"); ctx.fill(P(PENG_BODY));
       ctx.save(); ctx.clip(P(PENG_BODY)); ctx.fillStyle = sc("#f2f2ec"); ctx.fill(P(PENG_FRONT)); ctx.fillStyle = sca("#f2be3c", 0.85); ctx.fill(P(PENG_NECK)); ctx.restore();
       ctx.fillStyle = sc("#15181c");
       ctx.save(); ctx.translate(34, 4); ctx.rotate(-0.4 - Math.sin(t * 9 + p.ph) * 0.45); ctx.fill(P(PENG_FLIPPER)); ctx.restore();
-      ctx.fillStyle = sc("#f29a2e"); ctx.fill(P(PENG_BEAK));
+      fillWith(P(PENG_BEAK), sc("#3a3e46")); fillWith(P(PENG_STRIPE), sc("#f29a2e"));
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(80, -12, 5.5, 0, TAU); ctx.fill();
       eye(81.5, -12, 3, "#111");
       ctx.restore();
@@ -578,33 +582,24 @@
   }
 
   // ---- more visitors -----------------------------------------------------
-  function drawDolphin(x, y, dir, ang, L, ph) {
+  // A bottlenose dolphin. Its tail beats up and down, and the whole body arches along with a leap: arc is 1 at the top
+  // of the bow, with head and tail down, and -1 at the bottom.
+  const DOL_BODY = "M 50 2 Q 42 -3 36 -4 C 32 -9.5 20.5 -11.75 5.25 -11 C -10 -10.25 -29 -6.5 -48 0 C -29 5 -9.5 7.25 7.75 7.4 C 25 7.5 40 5.5 50 2 Z";
+  const DOL_BELLY = "M 50 2 C 42 3.3 32 2.4 22 2.8 C 8 3.4 -14 4 -48 0 C -29 5 -9.5 7.25 7.75 7.4 C 25 7.5 40 5.5 50 2 Z";
+  const DOL_FIN = "M -4 -9 Q -8 -24 -20 -25 Q -15 -15 -20.5 -6 Z";
+  const DOL_FLUKE = "M 4 -0.8 Q -5 -4 -12 -12 Q -7 0 -12 12 Q -5 4 4 0.8 Z";
+  const DOL_FLIP = "M 3 -1.6 C 0 -2.6 -3 -1.6 -4.6 1 C -6.6 4.4 -9.4 7 -12 8.4 C -6.4 8.6 0 5.4 3.4 1.4 C 4.4 0 4.2 -1 3 -1.6 Z";
+  function drawDolphin(x, y, dir, ang, L, ph, arc = 0) {
     const body = sh("#7d8f9c"), belly = sh("#d5dde0"), dark = sh("#4f5f6b");
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(dir, 1);
-    ctx.rotate(ang);
-    ctx.fillStyle = dark;
-    ctx.beginPath(); ctx.moveTo(-L * 0.05, -L * 0.1); ctx.quadraticCurveTo(-L * 0.08, -L * 0.24, -L * 0.2, -L * 0.25); ctx.quadraticCurveTo(-L * 0.15, -L * 0.15, -L * 0.2, -L * 0.08); ctx.fill();
-    ctx.save(); ctx.translate(-L * 0.48, 0); ctx.rotate(Math.sin(ph) * 0.25);
-    ctx.beginPath(); ctx.moveTo(L * 0.04, 0); ctx.quadraticCurveTo(-L * 0.06, -L * 0.04, -L * 0.12, -L * 0.13); ctx.quadraticCurveTo(-L * 0.06, 0, -L * 0.12, L * 0.13); ctx.quadraticCurveTo(-L * 0.06, L * 0.04, L * 0.04, 0); ctx.fill();
-    ctx.restore();
-    const hull = new Path2D();
-    hull.moveTo(L * 0.5, L * 0.02);
-    hull.quadraticCurveTo(L * 0.42, -L * 0.03, L * 0.36, -L * 0.04);
-    hull.bezierCurveTo(L * 0.28, -L * 0.15, -L * 0.1, -L * 0.13, -L * 0.48, 0);
-    hull.bezierCurveTo(-L * 0.1, L * 0.1, L * 0.3, L * 0.09, L * 0.5, L * 0.02);
-    ctx.fillStyle = body;
-    ctx.fill(hull);
-    ctx.save(); ctx.clip(hull);
-    ctx.fillStyle = belly;
-    ctx.beginPath(); ctx.ellipse(L * 0.1, L * 0.08, L * 0.45, L * 0.05, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = dark;
-    ctx.beginPath(); ctx.ellipse(L * 0.12, L * 0.06, L * 0.08, L * 0.02, 0.5, 0, TAU); ctx.fill();
-    eye(L * 0.3, -L * 0.02, L * 0.012, "#111");
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1, L * 0.006);
-    ctx.beginPath(); ctx.moveTo(L * 0.36, L * 0.015); ctx.quadraticCurveTo(L * 0.42, L * 0.03, L * 0.49, L * 0.02); ctx.stroke();
+    const beat = tailBeat(6, -47, Math.sin(ph) * 5.5), lift = x => beat.at(x) + arc * 5 * (x / 50) ** 2;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(ang); ctx.scale(L / 100, L / 100);
+    fillWith(bendP(DOL_FIN, lift), dark);
+    flukeAt(P(DOL_FLUKE), dark, { at: lift, turn: beat.turn - arc * 0.19 }, ph, -47);
+    fillWith(bendP(DOL_BODY, lift), body);
+    fillWith(bendP(DOL_BELLY, lift), belly);
+    ctx.save(); ctx.translate(16, 5 + lift(16)); ctx.rotate(Math.sin(ph * 0.5) * 0.14); fillWith(P(DOL_FLIP), dark); ctx.restore();
+    eye(30, -2 + lift(30), 1.3, "#111");
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(100 / L, 0.6); ctx.lineCap = "round"; ctx.stroke(bendP("M 35.6 1.4 Q 42 3 48.6 2", lift));
     ctx.restore();
   }
 
@@ -616,7 +611,7 @@
       const x = v.x + d.dx * face;
       let y = v.y + d.dy + Math.sin(w) * 35 * u;
       if (water.surface) y = Math.max(y, waveY(x) + v.size * d.sc * 0.15);
-      shinyDraw(d, () => drawDolphin(x, y, face, ang, v.size * d.sc, v.ph * 3 + d.ph));
+      shinyDraw(d, () => drawDolphin(x, y, face, ang, v.size * d.sc, v.ph * 3 + d.ph, -Math.sin(w)));
     }
   }
 
@@ -685,7 +680,9 @@
   // and enormous pale flippers along its sides with a bumpy front edge.
   const HUMP_BODY = "M 50 1 C 48 -5 40 -8 26 -9.5 C 6 -11 -20 -8 -38 -3.5 C -45 -1.5 -50 -0.5 -52 0 C -44 2.5 -34 5 -16 8.5 C 6 12 34 11 46 6 C 49 4.5 50 2.5 50 1 Z";
   const HUMP_THROAT = "M 52 2.5 C 40 7 20 9.4 -10 10.4 L -10 20 L 60 20 Z";
-  const HUMP_HUMP = "M -11 -6 C -18 -10.4 -23 -12 -29 -11.6 C -27.4 -9.4 -29 -6 -34 -2 Z";
+  const HUMP_HUMP = "M -9 -7 C -16 -10.4 -20 -12.8 -26 -12.8 C -25 -10.4 -26.4 -7.2 -33 -3 Z";
+  // the knobs on its head: each a hair follicle, scattered over the snout
+  const HUMP_KNOBS = [[46.4, -1.4, 0.7], [44, -3.2, 0.6], [42.6, -0.8, 0.75], [41, -4.6, 0.75], [39.4, -2.2, 0.55], [37.6, -5.8, 0.65], [36, -3.4, 0.8], [33.8, -6.8, 0.55], [33, -4.6, 0.6]];
   const HUMP_FLIPPER = "M 0 -2 C -8 0 -20 6 -32 12.5 C -36.5 14.5 -36 18 -31.5 17.5 C -20 13.5 -8 7.5 2 3 C 7 1 5 -3 0 -2 Z";
   const HUMP_FLUKE = "M 2 0 C -4 -3 -9 -7 -14 -10.5 C -12 -4 -11 -1 -11 0 C -11 1 -12 4 -14 10.5 C -9 7 -4 3 2 0 Z";
   function drawHumpback(v) {
@@ -694,21 +691,19 @@
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v) * L / 100, L / 100);
     ctx.rotate(Math.sin(v.ph) * 0.03);
-    const sweep = Math.sin(v.ph * 1.3);
+    const sweep = Math.sin(v.ph * 1.3), beat = tailBeat(10, -50, Math.sin(v.ph * 2) * 6), body = bendP(HUMP_BODY, beat.at);
     // the far flipper, in shadow behind the body
     ctx.fillStyle = sh("#8a949a");
     ctx.save(); ctx.translate(16, 5); ctx.rotate(-0.05 - sweep * 0.15); ctx.fill(P(HUMP_FLIPPER)); ctx.restore();
-    ctx.fillStyle = back;
-    ctx.save(); ctx.translate(-50, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.2); ctx.fill(P(HUMP_FLUKE)); ctx.restore();
-    ctx.fill(P(HUMP_BODY)); ctx.fill(P(HUMP_HUMP));
-    ctx.save(); ctx.clip(P(HUMP_BODY));
-    ctx.fillStyle = belly; ctx.fill(P(HUMP_THROAT));
+    flukeAt(P(HUMP_FLUKE), back, beat, v.ph * 2, -50);
+    fillWith(body, back); fillWith(bendP(HUMP_HUMP, beat.at), back);
+    ctx.save(); ctx.clip(body);
+    fillWith(bendP(HUMP_THROAT, beat.at), belly);
     ctx.strokeStyle = sh("#7d878c"); ctx.lineWidth = 0.5;
     ctx.beginPath(); for (let i = 0; i < 7; i++) { const yy = 4.5 + i * 1.1; ctx.moveTo(48, yy - 2); ctx.quadraticCurveTo(26, yy + 1.5, 16 - i * 2.4, yy + 0.7); } ctx.stroke();
-    // knobs on the head
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(47 - (i % 4) * 3.2, -4 + Math.floor(i / 4) * 2.2, 0.7, 0, TAU); ctx.fill(); }
     ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,0.17)"; ctx.beginPath();
+    for (const [x, y, r] of HUMP_KNOBS) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill();
     eye(33, 2.5, 0.8, "#0b0e12");
     // the near flipper: very long and pale, its front edge bumpy
     ctx.save(); ctx.translate(20, 6); ctx.rotate(0.05 + sweep * 0.18);
@@ -723,14 +718,16 @@
   const NAR_BODY = "M 42 1 C 42 -9 34 -13 20 -13 C 0 -13 -24 -9 -40 -3 C -44 -1.5 -46 -0.5 -48 0 C -42 3 -26 8 -6 10 C 14 12 34 10 40 6 C 42 4 42 2.5 42 1 Z";
   const NAR_FLUKE = "M 2 0 C -4 -3 -9 -7 -13 -11 C -11 -4 -10 -1 -10 0 C -10 1 -11 4 -13 11 C -9 7 -4 3 2 0 Z";
   const NAR_FLIPPER = "M 0 0 C -3 3 -8 6 -13 6.5 C -11 3.5 -6 1 0 -1.5 Z";
+  const NAR_BELLY = "M 50 4.6 C 34 4 10 3.8 -10 5 C -24 5.8 -34 5 -42 2.6 L -42 20 L 50 20 Z";
+  const NAR_SPOTS = Array.from({ length: 30 }, (_, i) => [34 - ((i * 23) % 76), -11 + ((i * 7) % 6) * 2.6]).filter(([x, y]) => Math.hypot(x - 33, y + 2) >= 4);
   function drawNarwhal(v) {
     const L = v.size, body = sh("#8e969a"), spot = sh("#4a5256");
     ctx.save();
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v) * L / 100, L / 100);
     ctx.rotate(Math.sin(v.ph) * 0.04);
-    ctx.fillStyle = body;
-    ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.25); ctx.fill(P(NAR_FLUKE)); ctx.restore();
+    const beat = tailBeat(8, -46, Math.sin(v.ph * 2) * 6), hull = bendP(NAR_BODY, beat.at);
+    flukeAt(P(NAR_FLUKE), body, beat, v.ph * 2, -45);
     // the tusk grows out of the head: its root lies behind the skin
     ctx.strokeStyle = sh("#ece4cc"); ctx.lineWidth = 2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(36, -2.5); ctx.lineTo(100, -10); ctx.stroke();
@@ -738,11 +735,11 @@
     ctx.beginPath();
     for (let i = 0; i < 14; i++) { const f = i / 14, px = 42 + f * 56, py = -3.2 - f * 6.6; ctx.moveTo(px, py - 0.8); ctx.lineTo(px + 1.2, py + 0.8); }
     ctx.stroke();
-    ctx.fill(P(NAR_BODY));
-    ctx.save(); ctx.clip(P(NAR_BODY));
-    ctx.fillStyle = sh("#c8ccce"); ctx.beginPath(); ctx.ellipse(6, 11, 44, 7, 0.03, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 30; i++) { const sx = 34 - ((i * 23) % 76), sy = -11 + ((i * 7) % 6) * 2.6; if (Math.hypot(sx - 33, sy + 2) < 4) continue; ctx.beginPath(); ctx.ellipse(sx, sy, 1.6, 1.1, 0.4, 0, TAU); ctx.fill(); }
+    fillWith(hull, body);
+    ctx.save(); ctx.clip(hull);
+    fillWith(bendP(NAR_BELLY, beat.at), sh("#c8ccce"));
+    ctx.fillStyle = spot; ctx.beginPath();
+    for (const [x, y] of NAR_SPOTS) { const yy = y + beat.at(x); ctx.moveTo(x + 1.5, yy + 0.6); ctx.ellipse(x, yy, 1.6, 1.1, 0.4, 0, TAU); } ctx.fill();
     ctx.restore();
     ctx.fillStyle = sh("#6e767a");
     ctx.save(); ctx.translate(24, 6); ctx.rotate(0.3 + Math.sin(v.ph * 1.5) * 0.2); ctx.fill(P(NAR_FLIPPER)); ctx.restore();

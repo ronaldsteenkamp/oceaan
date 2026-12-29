@@ -846,35 +846,44 @@
     eye(17, -2, 1.1, "#0b0f12");
     ctx.restore();
   }
-  function drawBigWhale(x, y, dir, L, ph, top, belly, dorsalAt, dorsalH, marks) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
-    ctx.fillStyle = top;
-    ctx.save(); ctx.translate(-L * 0.48, 0); ctx.rotate(Math.sin(ph * 2) * 0.15);
-    ctx.beginPath(); ctx.moveTo(L * 0.03, 0); ctx.quadraticCurveTo(-L * 0.04, -L * 0.03, -L * 0.09, -L * 0.07); ctx.quadraticCurveTo(-L * 0.06, 0, -L * 0.09, L * 0.07); ctx.quadraticCurveTo(-L * 0.04, L * 0.03, L * 0.03, 0); ctx.fill(); ctx.restore();
-    ctx.beginPath(); ctx.moveTo(L * 0.5, L * 0.01);
-    ctx.bezierCurveTo(L * 0.46, -L * 0.06, L * 0.1, -L * 0.075, -L * 0.48, -L * 0.012);
-    ctx.lineTo(-L * 0.48, L * 0.012);
-    ctx.bezierCurveTo(L * 0.1, L * 0.07, L * 0.46, L * 0.06, L * 0.5, L * 0.01); ctx.fill();
-    // the belly, its grooves and the mottling stay inside the body
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.moveTo(L * 0.48, L * 0.025); ctx.quadraticCurveTo(L * 0.1, L * 0.07, -L * 0.2, L * 0.03); ctx.quadraticCurveTo(L * 0.1, L * 0.04, L * 0.48, L * 0.025); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = Math.max(0.6, L * 0.002);
-    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(L * 0.45, L * (0.025 + i * 0.005)); ctx.lineTo(L * (0.24 - i * 0.02), L * (0.036 + i * 0.005)); ctx.stroke(); }
-    if (marks) marks();
-    ctx.restore();
-    ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(L * (dorsalAt + 0.02), -L * 0.025); ctx.quadraticCurveTo(L * (dorsalAt - 0.02), -L * (0.035 + dorsalH), L * (dorsalAt - 0.07), -L * (0.035 + dorsalH)); ctx.quadraticCurveTo(L * (dorsalAt - 0.055), -L * 0.04, L * (dorsalAt - 0.095), -L * 0.012); ctx.fill();
-    ctx.fillStyle = top; ctx.save(); ctx.translate(L * 0.3, L * 0.04); ctx.rotate(0.6 + Math.sin(ph * 1.5) * 0.1); ctx.beginPath(); ctx.ellipse(0, L * 0.03, L * 0.012, L * 0.045, 0, 0, TAU); ctx.fill(); ctx.restore();
-    eye(L * 0.4, L * 0.01, L * 0.006, "#0e1418");
+  // The two giants: a long slim body that is bent by the slow beat of its tail, with the throat grooves running back over the belly.
+  const FINW = {
+    body: "M 50 1 C 49 -2.4 42 -5 30 -5.8 C 14 -6.6 -4 -6 -22 -4.4 C -32 -3.3 -42 -1.8 -49 -1 L -49 1 C -40 2 -28 3.4 -14 4.6 C 4 6.2 22 6.2 34 5.2 C 44 4.4 49 3.2 50 1 Z",
+    belly: "M 50 1 C 45 1.2 41 0.9 36.6 2.2 C 30 2.8 20 2.6 8 2.9 C -8 3.2 -28 2.4 -49 1 C -40 2 -28 3.4 -14 4.6 C 4 6.2 22 6.2 34 5.2 C 44 4.4 49 3.2 50 1 Z",
+    grooves: "M 43 2.7 C 30 3.5 16 3.6 4 3.7 M 42 3.2 C 30 4 16 4.1 0 4.1 M 40 3.7 C 28 4.5 14 4.6 -3 4.5 M 37 4.2 C 28 5 14 5.1 0 4.9",
+    mouth: "M 50 1 C 45 1.2 41 0.9 36.6 2.2", jaw: "M 50 1 C 45 1.2 41 0.9 36.6 2.2 C 33 3 31 4 29 5.6 C 31 5.5 32.6 5.3 34 5.2 C 44 4.4 49 3.2 50 1 Z",
+    dorsal: "M -16 -4.2 C -21 -6.8 -24.6 -8.6 -29 -8.8 C -27.8 -6.6 -28 -4.8 -30.4 -2.6 Z",
+  };
+  const BLUEW = {
+    body: "M 50 1.4 C 50.4 -0.8 49 -2.6 45 -3.4 C 37 -5 27 -5.8 14 -6 C -2 -6.2 -14 -4.8 -24 -3.9 C -34 -2.9 -42 -1.8 -49 -1 L -49 1 C -40 2 -28 3.6 -14 5 C 4 7 22 7.6 34 6.8 C 44 6 49.6 4.6 50 1.4 Z",
+    belly: "M 50 1.4 C 45 0.8 40.6 1 37.4 3 C 30 3.4 20 3.2 8 3.7 C -8 4 -28 2.6 -49 1 C -40 2 -28 3.6 -14 5 C 4 7 22 7.6 34 6.8 C 44 6 49.6 4.6 50 1.4 Z",
+    grooves: "M 45 2.6 C 32 4 16 4.2 -2 4.4 M 44.6 3.3 C 32 4.7 16 4.9 -5 4.9 M 43.6 4 C 30 5.4 14 5.5 -4 5.3 M 42 4.7 C 30 6.1 16 6.1 2 5.8",
+    mouth: "M 50 1.4 C 45 0.8 40.6 1 37.4 3",
+    dorsal: "M -29 -3 C -32 -5 -34.4 -6.4 -37.4 -6.6 C -36.6 -5 -37 -3.6 -39.4 -1.6 Z",
+    ridge: "M 42.6 -3 C 39.8 -5 37 -5.9 33.4 -4.6 Z",
+  };
+  const BIG_FLUKE = "M 3 -1 C -3 -2.4 -6 -4.6 -9.5 -7.6 C -7.4 -3 -7.4 3 -9.5 7.6 C -6 4.6 -3 2.4 3 1 Z", BIG_FLIP = "M 1.6 -1 C 2.4 1 0.6 3 -1.4 4.6 C -4 6.6 -7 7.8 -9.6 8 C -7 5.6 -4.6 2.6 -2 -0.4 C -1 -1.6 1 -2 1.6 -1 Z";
+  // pale mottling along the back of the blue whale
+  const BLUE_SPOTS = Array.from({ length: 22 }, (_, i) => { const x = 33 - i * 3.2; return [x, (-3.6 + ((i * 5) % 7) * 0.85) * Math.min(1, 1.25 - i * 0.045), 0.7 + ((i * 3) % 4) * 0.18]; });
+  function drawBigWhale(x, y, dir, L, ph, top, belly, W, more) {
+    const w = ph * 2, beat = tailBeat(10, -48, Math.sin(w) * 4.2), at = beat.at;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.015);
+    flukeAt(P(BIG_FLUKE), top, beat, w, -47.5);
+    fillWith(bendP(W.dorsal, at), top); if (W.ridge) fillWith(P(W.ridge), top);
+    fillWith(bendP(W.body, at), top); fillWith(bendP(W.belly, at), belly);
+    more(at);
+    ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = Math.max(60 / L, 0.2); ctx.lineCap = "round"; ctx.stroke(bendP(W.grooves, at));
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.stroke(P(W.mouth));
+    ctx.save(); ctx.translate(28, 4); ctx.rotate(Math.sin(ph * 1.5) * 0.1); fillWith(P(BIG_FLIP), top); ctx.restore();
+    eye(36.6, 0.3, 0.6, "#0e1418");
     ctx.restore();
   }
-  const drawBlueWhale = (x, y, dir, L, ph) => {
-    drawBigWhale(x, y, dir, L, ph, sh("#5a7a98"), sh("#8aa4b8"), -0.28, 0.02, () => {
-      // pale mottling along the back, which gets lower towards the tail
-      ctx.fillStyle = "rgba(200,220,235,0.25)";
-      for (let i = 0; i < 15; i++) { ctx.beginPath(); ctx.ellipse(L * (0.35 - i * 0.05), -L * (0.02 + (i % 3) * 0.008) * Math.min(1, 1.6 - i * 0.09), L * 0.01, L * 0.005, 0, 0, TAU); ctx.fill(); }
-    });
-  };
-  const drawFinWhale = (x, y, dir, L, ph) => drawBigWhale(x, y, dir, L, ph, sh("#3e4650"), sh("#e8eaea"), -0.2, 0.035);
+  const drawBlueWhale = (x, y, dir, L, ph) => drawBigWhale(x, y, dir, L, ph, sh("#5a7a98"), sh("#8aa4b8"), BLUEW, at => {
+    ctx.fillStyle = "rgba(200,220,235,0.25)";
+    for (const [x, y, r] of BLUE_SPOTS) { ctx.beginPath(); ctx.ellipse(x, y + at(x), r * 1.5, r * 0.7, 0, 0, TAU); ctx.fill(); }
+  });
+  // A fin whale's jaw is white on its right side, the side we see when it swims to the right, and dark on its left.
+  const drawFinWhale = (x, y, dir, L, ph) => drawBigWhale(x, y, dir, L, ph, sh("#3e4650"), sh("#e8eaea"), FINW, () => { if (dir < 0) fillWith(P(FINW.jaw), sh("#3e4650")); });
   // pilot whales and false killer whales come in small groups
   function drawDolphinLike(x, y, dir, L, ph, col, round) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.04);
@@ -897,18 +906,17 @@
   const PILOT_FLIP = "M 0 0 C -2 6 -8 12 -16 14 C -10 8 -5 3 -2 -1 Z";
   const WHALE_FLUKE = "M 2 0 C -4 -4 -10 -8 -16 -11 C -13 -5 -13 5 -16 11 C -10 8 -4 4 2 0 Z";
   // Dark animals in dark water: the light from above catches their back, so they stand out against the blue.
-  function backLight(body, col, shape) { ctx.save(); ctx.clip(P(body)); ctx.fillStyle = col; ctx.fill(P(shape)); ctx.restore(); }
   function drawPilot(x, y, dir, L, ph) {
     const black = sh("#3a4248"), lit = sh("#7d8f9c"), pale = sh("#c4ced4");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
-    ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(PILOT_BODY), black);
+    const beat = tailBeat(8, -45, Math.sin(ph * 2) * 6), body = bendP(PILOT_BODY, beat.at);
+    flukeAt(P(WHALE_FLUKE), black, beat, ph * 2, -44);
+    fillWith(body, black);
     // a pale grey saddle behind the fin and a pale anchor mark on the throat
-    backLight(PILOT_BODY, lit, "M 48 -20 L 47 -6 C 42 -11 30 -11.4 18 -10.4 C 4 -9 -20 -5.6 -46 1 L -50 -20 Z");
-    fillWith(P(PILOT_FIN), lit); // the fin stands in the pale back, without a seam
-    ctx.save(); ctx.clip(P(PILOT_BODY)); ctx.fillStyle = pale;
-    ctx.beginPath(); ctx.moveTo(-3, -13); ctx.bezierCurveTo(-7, -6, -16, -2.4, -28, -3.2); ctx.bezierCurveTo(-24, -5, -21, -8, -20, -13); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(46, 5.6); ctx.bezierCurveTo(38, 6.6, 28, 5.4, 20, 7.6); ctx.bezierCurveTo(10, 7.6, 0, 8.4, -12, 10.4); ctx.lineTo(-12, 14); ctx.lineTo(46, 14); ctx.fill();
+    paintInside(body, lit, bendP("M 48 -20 L 47 -6 C 42 -11 30 -11.4 18 -10.4 C 4 -9 -20 -5.6 -46 1 L -50 -20 Z", beat.at));
+    fillWith(bendP(PILOT_FIN, beat.at), lit); // the fin stands in the pale back, without a seam
+    ctx.save(); ctx.clip(body);
+    fillWith(bendP("M -3 -13 C -7 -6 -16 -2.4 -28 -3.2 C -24 -5 -21 -8 -20 -13 Z M 46 5.6 C 38 6.6 28 5.4 20 7.6 C 10 7.6 0 8.4 -12 10.4 L -12 14 L 46 14 Z", beat.at), pale);
     ctx.beginPath(); ctx.ellipse(31, -6, 3.4, 0.9, -0.5, 0, TAU); ctx.fill();
     ctx.restore();
     ctx.save(); ctx.translate(26, 6); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(PILOT_FLIP), black); ctx.restore();
@@ -916,26 +924,28 @@
     ctx.restore();
   }
   const FALSE_BODY = "M 50 0 C 50 -5 44 -9 34 -10 C 16 -11 -10 -9 -30 -5 C -40 -3 -46 -1 -48 0 C -40 3 -26 5 -6 7 C 16 8 36 7 46 4 C 49 3 50 2 50 0 Z";
-  const FALSE_FIN = "M 6.5 -8.6 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -13 -16 -5.8 Z";
+  const FALSE_FIN = "M 8 -5 L 6.5 -8.6 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -13 -16 -5.8 L -15 -3.4 Z", FALSE_EDGE = "M 8 -7.2 L 6.5 -8.6 C 2 -18 -2 -24 -8 -27 C -3.4 -22.4 0 -16 2.6 -7.4 Z";
   const FALSE_FLIP = "M 0 0 C -1 3 -2 5 -5 6 C -8 9 -12 12 -16 13 C -11 8 -6 4 -2 -1 Z";
   function drawFalseOne(x, y, dir, L, ph) {
     const black = sh("#33383e"), lit = sh("#74838f"), pale = sh("#aab6be");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
-    ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(FALSE_BODY), black);
-    backLight(FALSE_BODY, lit, "M 54 -14 L 51 -3 C 44 -7 32 -7.6 18 -7.4 C 0 -7 -24 -4 -48 1 L -52 -16 Z");
-    fillWith(P(FALSE_FIN), lit);
-    ctx.save(); ctx.clip(P(FALSE_BODY)); ctx.fillStyle = pale; ctx.beginPath(); ctx.moveTo(50, 2.6); ctx.bezierCurveTo(40, 3.6, 28, 3.4, 16, 5.2); ctx.bezierCurveTo(8, 6.4, 2, 6.8, -6, 8.4); ctx.lineTo(-6, 12); ctx.lineTo(50, 12); ctx.fill(); ctx.restore();
+    const beat = tailBeat(8, -47, Math.sin(ph * 2) * 6), body = bendP(FALSE_BODY, beat.at);
+    flukeAt(P(WHALE_FLUKE), black, beat, ph * 2, -46);
+    fillWith(body, black);
+    paintInside(body, lit, bendP("M 54 -14 L 51 -3 C 44 -7 32 -7.6 18 -7.4 C 0 -7 -24 -4 -48 1 L -52 -16 Z", beat.at));
+    // the fin is as dark as its flanks and grows out of them; only its front edge catches the light
+    fillWith(bendP(FALSE_FIN, beat.at), black); fillWith(bendP(FALSE_EDGE, beat.at), lit);
+    paintInside(body, pale, bendP("M 50 2.6 C 40 3.6 28 3.4 16 5.2 C 8 6.4 2 6.8 -6 8.4 L -6 12 L 50 12 Z", beat.at));
     ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(49, 1.2); ctx.quadraticCurveTo(44, 2.6, 39, 1.4); ctx.stroke();
     ctx.save(); ctx.translate(28, 5); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(FALSE_FLIP), black); ctx.restore();
     eye(40, -2, 1.1, "#050505");
     ctx.restore();
   }
   function drawPilotGroup(x, y, dir, L, ph) {
-    for (const [ox, oy, sc] of [[-1.0, -0.3, 0.9], [-0.7, 0.4, 0.85], [0, 0, 1]]) drawPilot(x + dir * ox * L, y + oy * L * 0.5 + Math.sin(ph * 1.5 + ox) * L * 0.05, dir, L * sc, ph + ox);
+    for (const [ox, oy, sc] of [[-1.0, -0.3, 0.9], [-0.9, 0.5, 0.85], [0, 0, 1]]) drawPilot(x + dir * ox * L, y + oy * L * 0.5 + Math.sin(ph * 1.5 + ox) * L * 0.05, dir, L * sc, ph + ox);
   }
   function drawFalseKiller(x, y, dir, L, ph) {
-    for (const [ox, oy, sc] of [[-0.95, 0.25, 0.92], [0, 0, 1]]) drawFalseOne(x + dir * ox * L, y + oy * L * 0.5 + Math.sin(ph * 1.5 + ox) * L * 0.05, dir, L * sc, ph + ox);
+    for (const [ox, oy, sc] of [[-1.1, 0.3, 0.92], [0, 0, 1]]) drawFalseOne(x + dir * ox * L, y + oy * L * 0.5 + Math.sin(ph * 1.5 + ox) * L * 0.05, dir, L * sc, ph + ox);
   }
 
   // ---- the system that runs them ---------------------------------------------------

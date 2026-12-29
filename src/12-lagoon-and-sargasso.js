@@ -533,38 +533,29 @@
     ctx.restore();
   }
 
+  // The huge boxy head holds the biggest brain on earth; a low hump and a row of knuckles run down the back.
+  const SPERM_BODY = "M 50 -8 Q 52 0 48 4.4 L 16.6 8 L 15 10 Q -20 8 -46 1.3 Q -54 -0.2 -46 -2.2 Q -30 -5 -20 -7" + [0, 1, 2, 3, 4].map(i => ` Q ${-18.8 + i * 3.5} -8.8 ${-17 + i * 3.5} -7.5`).join("") + " Q 0 -10 4 -11.2 Q 40 -13.5 50 -8 Z";
+  const SPERM_FLUKE = "M 5 -1 Q -5 -3.4 -12 -9 Q -8 0 -12 9 Q -5 3.4 5 1 Z";
+  const SPERM_FOLDS = Array.from({ length: 14 }, (_, i) => { const x = 8 - i * 3.5, h = 5 - i * 0.2; return `M ${x} ${-h} Q ${x - 1.2} 0 ${x + 0.4} ${h}`; }).join(" ");
+  const SPERM_JAW = "M 46.4 3.6 L 17 7 Q 13 8.6 15.4 10 Q 32 9.8 47 6 Q 47.8 4 46.4 3.6 Z";
+  const SPERM_TEETH = Array.from({ length: 9 }, (_, i) => { const x = 45 - i * 2.2, y = 3.9 + i * 0.25; return `M ${x} ${y} L ${x - 0.5} ${y - 1.2} L ${x - 1} ${y + 0.1} Z`; }).join(" ");
   function drawSpermWhaleShape(x, y, dir, L, ph, col, dark) {
     col = sc(col); dark = sc(dark);
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.fillStyle = col;
-    ctx.save(); ctx.translate(-L * 0.48, 0); ctx.rotate(Math.sin(ph * 2) * 0.18);
-    ctx.beginPath(); ctx.moveTo(L * 0.05, 0); ctx.quadraticCurveTo(-L * 0.05, -L * 0.03, -L * 0.12, -L * 0.09); ctx.quadraticCurveTo(-L * 0.08, 0, -L * 0.12, L * 0.09); ctx.quadraticCurveTo(-L * 0.05, L * 0.03, L * 0.05, 0); ctx.fill();
-    ctx.restore();
-    // the huge boxy head holds the biggest brain on earth; a low hump and a row of knuckles run down the back
-    ctx.beginPath();
-    ctx.moveTo(L * 0.5, -L * 0.08); ctx.quadraticCurveTo(L * 0.52, L * 0.0, L * 0.48, L * 0.05);
-    ctx.lineTo(L * 0.15, L * 0.1); ctx.quadraticCurveTo(-L * 0.2, L * 0.08, -L * 0.46, L * 0.013);
-    ctx.quadraticCurveTo(-L * 0.54, -L * 0.002, -L * 0.46, -L * 0.022); // it runs out in the root of the tail
-    ctx.quadraticCurveTo(-L * 0.3, -L * 0.05, -L * 0.2, -L * 0.07);
-    for (let i = 0; i < 5; i++) { const kx = -L * (0.2 - i * 0.035); ctx.quadraticCurveTo(kx + L * 0.012, -L * 0.088, kx + L * 0.03, -L * 0.075); }
-    ctx.quadraticCurveTo(L * 0.0, -L * 0.1, L * 0.04, -L * 0.112);
-    ctx.quadraticCurveTo(L * 0.4, -L * 0.135, L * 0.5, -L * 0.08); ctx.fill();
-    // the narrow lower jaw, paler, tucked under the head
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.beginPath(); ctx.moveTo(L * 0.46, L * 0.045); ctx.lineTo(L * 0.17, L * 0.083); ctx.quadraticCurveTo(L * 0.15, L * 0.092, L * 0.19, L * 0.092); ctx.lineTo(L * 0.475, L * 0.05); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.7, L * 0.003);
-    ctx.beginPath(); ctx.moveTo(L * 0.47, L * 0.045); ctx.lineTo(L * 0.17, L * 0.083); ctx.stroke();
+    const beat = tailBeat(8, -47, Math.sin(ph * 2) * 5), gape = smooth01(Math.max(0, Math.sin(ph * 0.45 + 2) - 0.55) / 0.45) * 0.2;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.02);
+    flukeAt(P(SPERM_FLUKE), col, beat, ph * 2, -47);
+    // the narrow lower jaw, paler, tucked under the head; now and then it hangs open and shows its teeth
+    ctx.save(); ctx.translate(16, 8.6); ctx.rotate(gape); ctx.translate(-16, -8.6);
+    if (gape > 0.01) fillWith(P(SPERM_TEETH), "rgba(255,255,255,0.75)");
+    fillWith(P(SPERM_JAW), col); fillWith(P(SPERM_JAW), "rgba(255,255,255,0.16)"); ctx.restore();
+    fillWith(bendP(SPERM_BODY, beat.at), col);
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(70 / L, 0.3); ctx.beginPath(); ctx.moveTo(47, 4.5); ctx.lineTo(16.6, 8.1); ctx.stroke();
     // wrinkled skin on the body behind the head
-    ctx.globalAlpha *= 0.55;
-    ctx.beginPath();
-    for (let i = 0; i < 14; i++) { const x0 = L * (0.08 - i * 0.035), h = L * (0.05 - i * 0.002); ctx.moveTo(x0, -h); ctx.quadraticCurveTo(x0 - L * 0.012, 0, x0 + L * 0.004, h); }
-    ctx.stroke();
-    ctx.globalAlpha /= 0.55;
+    ctx.globalAlpha *= 0.55; ctx.stroke(bendP(SPERM_FOLDS, beat.at)); ctx.globalAlpha /= 0.55;
     // the blowhole sits at the front of the head, a little to the left
-    ctx.lineWidth = Math.max(1, L * 0.005);
-    ctx.beginPath(); ctx.moveTo(L * 0.442, -L * 0.086); ctx.quadraticCurveTo(L * 0.458, -L * 0.095, L * 0.466, -L * 0.08); ctx.stroke();
-    ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(L * 0.18, L * 0.04, L * 0.008, 0, TAU); ctx.fill();
-    ctx.fillStyle = col; ctx.save(); ctx.translate(L * 0.12, L * 0.08); ctx.rotate(0.8 + Math.sin(ph * 1.5) * 0.15); ctx.beginPath(); ctx.ellipse(0, L * 0.03, L * 0.015, L * 0.04, 0, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.lineWidth = Math.max(100 / L, 0.5); ctx.beginPath(); ctx.moveTo(44.2, -8.6); ctx.quadraticCurveTo(45.8, -9.5, 46.6, -8); ctx.stroke();
+    eye(18, 4, 0.8, dark);
+    ctx.save(); ctx.translate(12, 8); ctx.rotate(0.8 + Math.sin(ph * 1.5) * 0.15); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 3, 1.5, 4, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.restore();
   }
   const drawSpermwhale = v => drawSpermWhaleShape(v.x, v.y + v.yOff, v.dir, v.size, v.ph, sh("#5a6068"), sh("#3a3e44"));

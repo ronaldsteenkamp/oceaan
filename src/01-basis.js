@@ -677,6 +677,10 @@
     const d = x0 - end;
     return { at: x => x < x0 ? amp * ((x0 - x) / d) ** 2 : 0, turn: -2 * amp / d };
   }
+  // The fluke at the end of such a tail, at x: it follows the beat a little later, and looks lower or higher as it tips over.
+  function flukeAt(path, col, beat, w, x) {
+    ctx.save(); ctx.translate(x, beat.at(x)); ctx.rotate(beat.turn - Math.cos(w) * 0.18); ctx.scale(1, 0.86 + 0.14 * Math.sin(w - 0.6)); fillWith(path, col); ctx.restore();
+  }
   // A tail that beats from side to side, the way sharks swim: a wave that starts behind x0 and grows towards the end. Seen from
   // the side the body sways a little, the back half gets a bit shorter as it swings away, and the tail fin narrower and wider.
   // at(x) is the sway at x and to(x) where x ends up; swayP bends an outline with it, swayAt puts a loose part (a fin) in place.

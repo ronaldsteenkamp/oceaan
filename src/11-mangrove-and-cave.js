@@ -598,27 +598,27 @@
   }
 
   // An orca: a tall dorsal fin standing up from the middle of the back, a grey saddle behind it,
-  // the white eye patch, white chin and belly with the white flank sweep, and round paddle flippers.
+  // the white eye patch with the eye just in front of it, white chin and belly with the white flank sweep, and round paddle flippers.
   const ORCA_BODY = "M 50 2 C 49 -6 44 -11 34 -13.5 C 14 -16.5 -14 -13 -32 -6 C -40 -3 -46 -1 -48 0 C -42 3 -32 6 -12 9.5 C 12 13 38 11 47 7 C 50 5.5 50 3.5 50 2 Z";
   const ORCA_FIN = "M 10 -10 C 7 -24 3 -32 -1 -39 C -3 -30 -8 -18 -19 -7 Z";
   const ORCA_SADDLE = "M -9 -17 C -19 -17 -30 -12 -36 -4.6 C -28 -5.6 -19 -6.4 -14 -8 C -10 -9.5 -9 -12 -9 -17 Z";
-  const ORCA_BELLY = "M 49 5 C 40 9.5 26 11.5 8 10.5 C -2 10 -4 9 -8 7 C 2 5.5 22 6.5 36 4.5 C 42 4 46 4.2 49 5 Z";
-  const ORCA_FLANK = "M 8 10.5 C -6 10 -17 4 -23 -1.5 C -25.5 -4 -21 -4.5 -17.5 -2 C -12 1.5 -5 4.6 8 6 Z";
+  // chin, belly and flank sweep in one piece; its lower edge is that of the body
+  const ORCA_BELLY = "M 50 2 C 46 3.2 41 3 36 4 C 28 5.6 18 6.6 8 6 C -4 5 -12 1.5 -17.5 -2 C -21 -4.5 -25.5 -4 -23 -1.5 C -17 4 -8 9 6.08 11.15 C 23.94 11.875 40.25 10 47 7 C 50 5.5 50 3.5 50 2 Z";
   const ORCA_FLIPPER = "M -3 1 C -1 -3 3 -2 4 3 C 5.6 8 6 13 3 16 C 0 18.5 -4.5 16.5 -4.5 10.5 C -4.5 6 -4 3 -3 1 Z";
   const ORCA_FLUKE = "M 2 0 C -4 -3 -9 -7 -14 -10 C -12 -4 -11 -1 -11 0 C -11 1 -12 4 -14 10 C -9 7 -4 3 2 0 Z";
   function drawOrca(v) {
     const L = v.size, black = sh("#14181c"), white = sh("#f0f0ea");
     ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v) * L / 100, L / 100); ctx.rotate(Math.sin(v.ph) * 0.03);
-    ctx.fillStyle = black;
-    ctx.save(); ctx.translate(-47, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.2); ctx.fill(P(ORCA_FLUKE)); ctx.restore();
-    ctx.fill(P(ORCA_FIN));
-    ctx.fill(P(ORCA_BODY));
-    ctx.fillStyle = white; ctx.fill(P(ORCA_BELLY)); ctx.fill(P(ORCA_FLANK));
-    ctx.beginPath(); ctx.ellipse(29, -6.5, 6.5, 2.4, -0.18, 0, TAU); ctx.fill();
-    paintInside(P(ORCA_BODY), sh("#9aa2a8"), P(ORCA_SADDLE));
+    const beat = tailBeat(10, -47, Math.sin(v.ph * 2) * 6), body = bendP(ORCA_BODY, beat.at);
+    flukeAt(P(ORCA_FLUKE), black, beat, v.ph * 2, -46);
+    fillWith(bendP(ORCA_FIN, beat.at), black); fillWith(body, black);
+    fillWith(bendP(ORCA_BELLY, beat.at), white);
+    ctx.beginPath(); ctx.ellipse(28.4, -6.5, 6.5, 2.4, -0.18, 0, TAU); ctx.fill();
+    paintInside(body, sh("#9aa2a8"), bendP(ORCA_SADDLE, beat.at));
     ctx.fillStyle = black;
     ctx.save(); ctx.translate(26, 7); ctx.rotate(0.55 + Math.sin(v.ph * 1.5) * 0.15); ctx.fill(P(ORCA_FLIPPER)); ctx.restore();
-    ctx.fillStyle = "#2a3036"; ctx.beginPath(); ctx.arc(37, -4.5, 0.9, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(37.6, -3.6, 1.8, 0, TAU); ctx.fill();
+    eye(37.6, -3.6, 1.2, "#0a0c0e");
     ctx.restore();
   }
 
