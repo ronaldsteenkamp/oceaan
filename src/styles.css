@@ -373,6 +373,11 @@
   #panel.book .icon-btn { color: var(--paper); }
   #panel.book #panelBody { flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--sp-3) var(--sp-3); display: flex; flex-direction: column; }
   .nb { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* the switch between regular and shiny animals; only on the pages of the book itself */
+  .nb-look { display: none; }
+  #panel.book:not(:has(.web)):not(:has(.nb-detail)) .nb-look { display: inline-flex; margin-left: auto; padding: 2px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--r-pill); }
+  .nb-look button { min-height: 32px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-pill); background: transparent; color: var(--paper); font-size: var(--fs-sm); white-space: nowrap; }
+  .nb-look button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
   .nb-tabs { display: flex; gap: 4px; padding: 0 var(--sp-3); overflow-x: auto; scrollbar-width: none; flex: none; }
   .nb-tabs::-webkit-scrollbar { display: none; }
   /* on a narrow screen the tabs scroll sideways; the fading edge shows there is more */

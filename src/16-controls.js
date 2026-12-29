@@ -609,6 +609,7 @@
         saveAlbum();
       }
       shinyPick = new Set(store.get("oceaan-shinykeuze", []));
+      bookShiny = store.get("oceaan-boekshiny", false) === true;
       if (Array.isArray(p["oceaan-speurlijst"])) { hunt = [...new Set([...hunt, ...p["oceaan-speurlijst"]])].filter(k => typeof k === "string" && LOGGABLE.has(k) && !logbook.has(k)).slice(0, HUNT_MAX); saveHunt(); }
     }
     saveLog();

@@ -22,6 +22,34 @@
     return `<button type="button" class="card ${e ? "on" : "off"}${shinyMode ? " shiny" : ""}${se ? " hasshiny" : ""}${isNew ? " new" : ""}${peek ? " peek" : ""}" style="--tilt:${tiltOf(k)}deg" data-detail="${shinyMode ? sk : k}"><img alt="" data-thumb="${shinyMode ? sk : k}" data-seen="${e || peek ? 1 : 0}"><span>${nmBreak(k)}</span>${isNew ? `<span class="newtag">${L("Nieuw", "New")}</span>` : ""}${mark}</button>`;
   }
 
+  // Which version of an animal the book shows: its shiny one with the Shiny filter or with the switch at the top on shiny.
+  // Finds without a shiny (the waters, most things on the seabed) always look the same.
+  const cardKey = k => (bookShiny || logFilter === "shiny") && SHINY_KEYS.includes(k) ? "shiny:" + k : k;
+  const bookShows = k => logFilter === "shiny" ? SHINY_KEYS.includes(k) : logFilter === "missing" ? !logbook.has(cardKey(k)) : logFilter === "found" ? logbook.has(cardKey(k)) : true;
+  const lookEl = document.getElementById("bookLook");
+  function drawLook() {
+    lookEl.setAttribute("aria-label", L("Laat de dieren zien als", "Show the animals as"));
+    for (const b of lookEl.children) {
+      const shiny = b.dataset.look === "shiny";
+      b.textContent = shiny ? "✦ Shiny" : L("Gewoon", "Regular");
+      b.setAttribute("aria-pressed", String(shiny === bookShiny));
+    }
+  }
+  function setBookLook(shiny) {
+    bookShiny = shiny;
+    store.set("oceaan-boekshiny", shiny);
+    // "regular" means every animal, so also the ones that were set to shiny on their own page
+    if (!shiny && shinyPick.size) { shinyPick.clear(); saveShinyPick(); }
+    if (!shiny && logFilter === "shiny") logFilter = bookFilter = "all";
+    // the pages are filled anew, so look up where the animal you were looking at has gone
+    const cards = panelBody.querySelectorAll(".nb-spread > .nb-page:not(.nb-meter) .card[data-detail]");
+    const here = cards.length && BOOK_PARTS.includes(bookGroups[bookAt + (bookSingle() ? 0 : 1)]) ? cards[cards.length - 1].dataset.detail.replace("shiny:", "") : null;
+    renderPanel();
+    const page = here ? bookPages.findIndex((h, i) => BOOK_PARTS.includes(bookGroups[i]) && (h.includes(`data-detail="${here}"`) || h.includes(`data-detail="shiny:${here}"`))) : -1;
+    if (page >= 0) { bookAt = bookSingle() ? page : page - page % 2; showSpread(); }
+  }
+  lookEl.addEventListener("click", e => { const b = e.target.closest("[data-look]"); if (b && !bookTurning) setBookLook(b.dataset.look === "shiny"); });
+
   // The content of the book as a list of blocks; the pages are filled from it by measuring what fits.
   function bookBlocks() {
     const blocks = [];
@@ -77,9 +105,7 @@
 
     // the families; the first part starts on a new page, the parts after it carry on where the previous one ended.
     // The Shiny filter shows every animal with a shiny, in its shiny colours
-    const shinyMode = logFilter === "shiny";
-    const has = k => logbook.has(shinyMode ? "shiny:" + k : k);
-    const show = k => (shinyMode ? SHINY_KEYS.includes(k) : logFilter === "missing" ? !logbook.has(k) : logFilter === "found" ? logbook.has(k) : true);
+    const has = k => logbook.has(cardKey(k));
     // in the same order as the tabs
     for (const title of BOOK_PARTS) {
       const grp = LOG_GROUPS.find(g => g[0] === title);
@@ -87,10 +113,10 @@
       const subs = grp[2];
       let first = true;
       for (const [nl, en, keys] of subs) {
-        const vis = keys.filter(show);
+        const vis = keys.filter(bookShows);
         if (!vis.length) continue;
         blocks.push({ head: `<h4 class="nb-fam">${L(nl, en)} <span>${vis.filter(has).length}/${vis.length}</span></h4>`, headMore: `<h4 class="nb-fam">${L(nl, en)} <span>${L("vervolg", "continued")}</span></h4>`,
-          cards: vis.map(k => bookCard(k, fresh.has(shinyMode ? "shiny:" + k : k) && has(k), shinyMode)), newPage: first && !blocks.some(b => BOOK_PARTS.includes(b.group)), groupStart: first, group: title, jump: first ? title : null });
+          cards: vis.map(k => bookCard(k, fresh.has(cardKey(k)) && has(k), cardKey(k) !== k)), newPage: first && !blocks.some(b => BOOK_PARTS.includes(b.group)), groupStart: first, group: title, jump: first ? title : null });
         first = false;
       }
     }
@@ -176,6 +202,7 @@
   const bookStillOpen = () => !panelEl.hidden && panelTab === "log" && !detailOpen;
   function renderBook() {
     panelEl.classList.add("book");
+    drawLook();
     const single = bookSingle();
     panelBody.innerHTML = bookSkeleton(single, true);
     const meter = panelBody.querySelector(".nb-meter");
@@ -316,14 +343,12 @@
 
   // From the page of one animal you leaf on to the next one, in the same order as the book and with the same filter.
   function bookOrder() {
-    const shinyMode = logFilter === "shiny";
-    const show = k => (shinyMode ? SHINY_KEYS.includes(k) : logFilter === "missing" ? !logbook.has(k) : logFilter === "found" ? logbook.has(k) : true);
-    return BOOK_PARTS.flatMap(title => { const g = LOG_GROUPS.find(x => x[0] === title); return g ? g[1].filter(show) : []; });
+    return BOOK_PARTS.flatMap(title => { const g = LOG_GROUPS.find(x => x[0] === title); return g ? g[1].filter(bookShows) : []; });
   }
   function detailNeighbours(key) {
     const base = key.replace("shiny:", ""), order = bookOrder(), i = order.indexOf(base);
     if (i < 0 || order.length < 2) return null;
-    // always the ordinary page of the next animal, also from the shiny tab
+    // the ordinary page of the next animal, also from the shiny tab (unless the whole book is switched to shiny)
     return [order[(i - 1 + order.length) % order.length], order[(i + 1) % order.length]];
   }
   function detailNavHTML(key) {
@@ -341,7 +366,7 @@
     const pagesNow = () => [...panelBody.querySelectorAll(".nb-spread > .nb-page:not(.nb-meter)")].map(p => p.innerHTML);
     const before = pagesNow();
     sfxPage();
-    openDetail(nb[d > 0 ? 1 : 0], true, d);
+    openDetail(bookShiny ? cardKey(nb[d > 0 ? 1 : 0]) : nb[d > 0 ? 1 : 0], true, d);
     leafOver(d > 0, before, pagesNow());
   }
   // The turning page for two sets of page contents: what was there before, and what comes now.
