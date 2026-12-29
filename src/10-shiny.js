@@ -95,10 +95,10 @@
     // reptiles
     hatchlings: pal("#5a5e48>#e8e0d0 #4a4430>#c8bca8 #6e6648>#f2ead8 #c8c098>#fffaf0"),
     // legends and wonders
-    mermaid: pal("#2fa58f>#c83a6a #7fd8c9>#f2a0c0 #8a5ad0>#2fa58f #b5452f>#f2e0a0 #d9a07a>#d9a07a"),
-    serpent: pal("#2f6a4a>#3a2a6a #1a3a28>#1a1238 #a8c070>#f2c860 #c84a3a>#3ad8c0"),
+    mermaid: pal("#2fa58f>#c83a6a #7fd8c9>#f2a0c0 #8a5ad0>#2fa58f #b5452f>#f2e0a0 #d9a07a>#d9a07a #1f7f72>#96244e #bd8461>#bd8461 #8a3022>#d8bc6a #a8483a>#a8483a"),
+    serpent: pal("#2f6a4a>#3a2a6a #1a3a28>#1a1238 #a8c070>#f2c860 #c84a3a>#3ad8c0 #f0ead8>#f0ead8"),
     kraken: pal("#6a1f2e>#1f5a4a #e0a0a0>#f2d060 #4a1420>#123a30"),
-    megalodon: pal("#040a12>#5a1414"),
+    megalodon: pal("#040a12>#5a1414 #2c5068>#a8432c #8fb4c4>#ffd27a"),
     mobydick: pal("#eceae4>#e8c860 #a8a6a0>#a88a30"),
     whalefall: pal("#ddd6c2>#f2d880 #c98a8a>#7a5ad8"),
     goldpearl: pal("#f2c440>#ff7ac8 #a89c88>#2a2a3a #d8d0c0>#4a4a6a"),
@@ -112,7 +112,7 @@
     jellybloom: pal("", { hue: 160, sat: 1.4 }),            // a sea-green swarm
     spawning: pal("", { rot: 0 }), coralspawn: pal("", { rot: 0 }), whalesong: pal("", { rot: 0 }), bubblerings: pal("", { rot: 0 }), // the animals keep their colours; the eggs and rings change (MOMENT_GLOW)
     // the sixth wave
-    leviathan: pal("#0a141c>#2a0a1a #ffd27a>#7affd8"),
+    leviathan: pal("#0a141c>#2a0a1a #ffd27a>#7affd8 #2b4a58>#7a2648 #b8ccd0>#f0d8dc"),
     lighthouse: pal("#dcffe6>#ffb860 #e8f8f0>#f2c040 #c85a5a>#3a5ad8"), // a golden lighthouse with an amber beam
   };
   for (const [key, a] of Object.entries(ANIMALS)) if (a.pal !== undefined) SHINY_PAL[key] = pal(a.pal, a.palRule);

@@ -761,47 +761,77 @@
     ctx.restore();
   }
 
+  // The mermaid, drawn where 100 units is her length, head to the right. Her tail beats in one wave from the hips to the fluke,
+  // her hair drifts behind her, and when the diver comes close she looks round and waves.
+  const MER_HEAD = "M -5.2 3 C -7.4 -1 -6 -7.2 0 -7.6 C 3.8 -7.6 5.7 -5 5.6 -2.6 C 5.6 -1.6 6 -0.8 7 0.5 C 7.2 1.1 6.6 1.4 6.1 1.5 C 6.5 2.1 6.4 2.5 5.9 2.8 C 6.2 3.4 5.8 3.9 5.3 4.1 C 5.1 5.9 3.6 6.5 1.6 6 C 0 5.7 -0.8 5.2 -1.8 5.6 Z";
+  const MER_FRINGE = "M 4.6 -4.6 C 3 -9.6 -3.4 -10.6 -7 -6.6 C -9.4 -3.6 -9.2 1.4 -7 5.6 C -5 5.8 -3.2 4.6 -2.4 2.6 C -1.6 0.4 -1.6 -1.6 0 -3.4 C 1.4 -4.6 3 -4.8 4.6 -4.6 Z";
+  const MER_FLUKE = "M 3 0 C -3 -3 -9 -9 -20 -13.5 C -17.5 -8.5 -15.5 -4 -12.5 0 C -15.5 4 -17.5 8.5 -20 13.5 C -9 9 -3 3 3 0 Z";
+  const MER_RAYS = "M 0 -0.8 Q -8 -4 -17 -10.6 M -1 -0.4 Q -8 -2 -14 -5 M 0 0.8 Q -8 4 -17 10.6 M -1 0.4 Q -8 2 -14 5";
+  const MER_HIP = "M 3 -1 C 0 3 -5 7 -12 8.6 C -10.6 5 -8.6 1.6 -5 -1 Z";
+  const MER_TORSO = [[-3, 0.2], [4, -0.8], [10.5, -2.8], [16.5, -5], [21.5, -7.4], [25.4, -10], [28.6, -12.6], [31.5, -14.6]], MER_WIDE = [6, 5.7, 4.1, 5, 4.9, 3, 2, 1.9];
   function drawMermaid(v) {
-    const L = v.size, tail = sh("#2fa58f", -0.05), tail2 = sh("#7fd8c9"), skin = sh("#d9a07a"), hair = sh("#b5452f");
+    const tail = sh("#2fa58f", -0.05), tail2 = sh("#7fd8c9"), deep = sh("#1f7f72"), skin = sh("#d9a07a"), shade = sh("#bd8461"), hair = sh("#b5452f"), hair2 = sh("#8a3022"), top = sh("#8a5ad0");
+    // is the diver close by? then she greets him: 0 to 1
+    const dx = diver.x - v.x, dy = diver.y - v.y - v.yOff, sees = diverMode && scene.visitor === v && Math.hypot(dx, dy) < v.size * 1.7;
+    v.hello = (v.hello || 0) + ((sees ? 1 : 0) - (v.hello || 0)) * Math.min(1, Math.max(0, t - (v.helloT === undefined ? t : v.helloT)) * 2.5); v.helloT = t;
+    const q = smooth(v.hello), w = v.ph * 3;
     ctx.save();
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v), 1);
-    ctx.rotate(Math.sin(v.ph) * 0.05);
-    ctx.strokeStyle = hair; ctx.lineCap = "round";
-    for (let i = 0; i < 7; i++) {
-      ctx.lineWidth = L * (0.03 - i * 0.002);
-      ctx.beginPath();
-      ctx.moveTo(L * 0.36, -L * 0.07 + i * L * 0.008);
-      ctx.bezierCurveTo(L * 0.2, -L * 0.1 + Math.sin(t * 2 + i) * L * 0.03, L * 0.05, -L * 0.04 + Math.sin(t * 2.4 + i) * L * 0.04, -L * 0.08, -L * 0.075 + i * L * 0.007 + Math.sin(t * 2.8 + i) * L * 0.03);
-      ctx.stroke();
-    }
-    const pts = [];
-    for (let i = 0; i <= 12; i++) { const f = i / 12; pts.push([-f * L * 0.62, Math.sin(v.ph * 3 - f * 3) * L * 0.05 * f]); }
-    // the upper body: hips, waist, chest and neck in one line, with the top wrapped round the chest; the tail closes over the hips
+    ctx.rotate(Math.sin(v.ph) * 0.05); ctx.scale(v.size / 100, v.size / 100); ctx.lineCap = "round";
+    const lift = Math.sin(w + 0.7) * 0.7; // the chest answers the beat of the tail
+    const limb = (pts, half, col) => { taperPath(pts, half, 4); ctx.fillStyle = col; ctx.fill(); };
+    const lock = (n, y0, y1, len, wide, col) => {
+      const pts = [];
+      for (let i = 0; i <= 6; i++) { const f = i / 6; pts.push([31 - f * len, -20 + lift + y0 + (y1 - y0) * f + Math.sin(t * 1.7 - f * 3.4 + n * 1.3) * 3.4 * f]); }
+      limb(pts, [2.6, 3.4, 3.4, 2.9, 2.1, 1.2, 0.3].map(h => h * wide), col);
+    };
+    // behind her: the long hair, the far arm and the far hip fin
+    lock(0, -1, 3, 45, 1, hair2); lock(1, 2, 12, 37, 1, hair2);
+    const reach = Math.sin(v.ph * 2) * 1.6;
+    limb([[24, -8 + lift], [32, -5 + lift], [40, -5.4 + reach], [46.5, -7 + reach * 1.5]], [2, 1.6, 1.2, 1.3], shade);
+    // the tail
+    const pts = [[5, -1]], half = [5.9];
+    for (let i = 0; i <= 12; i++) { const f = i / 12; pts.push([-f * 60, Math.sin(w - f * 3) * 6 * f]); half.push(6.3 * Math.pow(1 - f, 0.85) + 1.3); }
+    const [ex, ey] = pts[13], turn = Math.atan2(pts[12][1] - ey, pts[12][0] - ex);
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(turn + Math.cos(w - 3.4) * 0.3); ctx.scale(1, 0.84 + 0.16 * Math.sin(w - 3));
+    fillWith(P(MER_FLUKE), tail2); ctx.strokeStyle = tail; ctx.lineWidth = 0.8; ctx.stroke(P(MER_RAYS)); ctx.restore();
     ctx.save();
-    taperPath([[-0.03, 0.001], [0.03, -0.002], [0.1, -0.013], [0.17, -0.025], [0.235, -0.037], [0.29, -0.05], [0.34, -0.06]].map(p => [p[0] * L, p[1] * L]), [0.05, 0.05, 0.04, 0.046, 0.05, 0.03, 0.024].map(w => w * L));
-    ctx.fillStyle = skin; ctx.fill(); ctx.clip();
-    ctx.fillStyle = sh("#8a5ad0"); ctx.beginPath(); ctx.ellipse(L * 0.205, L * 0.002, L * 0.036, L * 0.034, -0.2, 0, TAU); ctx.fill();
-    ctx.strokeStyle = sh("#8a5ad0"); ctx.lineWidth = L * 0.012; ctx.beginPath(); ctx.moveTo(L * 0.2, L * 0.03); ctx.lineTo(L * 0.185, -L * 0.1); ctx.stroke();
+    taperPath(pts, half, 3); ctx.fillStyle = tail; ctx.fill(); ctx.clip();
+    // a darker back and rows of scales inside the outline
+    ctx.strokeStyle = deep; ctx.lineWidth = 4.4; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y - half[i]) : ctx.moveTo(x, y - half[i])); ctx.stroke();
+    ctx.strokeStyle = tail2; ctx.lineWidth = 0.55; ctx.beginPath();
+    for (let i = 1; i < 11; i++) for (let r = -1; r <= 1; r++) {
+      const f = i % 2 ? 0.5 : 0, x = pts[i][0] - 2, y = pts[i][1] + (r + f) * half[i] * 0.72, s = 0.6 + half[i] * 0.24;
+      ctx.moveTo(x - s * 0.2, y - s); ctx.quadraticCurveTo(x - s * 1.7, y, x - s * 0.2, y + s);
+    }
+    ctx.stroke(); ctx.restore();
+    // the upper body, with the light on her back shaded and the top around the chest
+    ctx.save();
+    taperPath(MER_TORSO.map(([x, y], i) => [x, y + lift * Math.min(1, i / 4)]), MER_WIDE, 4); ctx.fillStyle = skin; ctx.fill(); ctx.clip();
+    ctx.fillStyle = top; ctx.beginPath(); ctx.ellipse(19.6, -1.6 + lift, 4.2, 3.7, -0.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = top; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(18.6, -2 + lift); ctx.lineTo(15.6, -11 + lift); ctx.moveTo(21, -3 + lift); ctx.quadraticCurveTo(23.6, -8 + lift, 25, -14 + lift); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = tail;
-    taperPath([[L * 0.035, -L * 0.002], ...pts], [L * 0.054, ...pts.map((p, i) => L * (0.06 - i * 0.004))], 3); ctx.fill();
-    ctx.fillStyle = tail2;
-    for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1] - L * 0.015, L * 0.008, 0, TAU); ctx.fill(); }
-    const [ex, ey] = pts[12];
-    ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.sin(v.ph * 3 - 3) * 0.4);
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath(); ctx.moveTo(L * 0.02, 0); ctx.quadraticCurveTo(-L * 0.08, -L * 0.04, -L * 0.15, -L * 0.12); ctx.quadraticCurveTo(-L * 0.1, 0, -L * 0.15, L * 0.12); ctx.quadraticCurveTo(-L * 0.08, L * 0.04, L * 0.02, 0); ctx.fill();
-    ctx.globalAlpha = 1;
+    // the tail closes over the hips with a scalloped edge, and carries a small fin there
+    ctx.fillStyle = tail2; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const y = -5.4 + i * 3.1; ctx.moveTo(5.6 - i * 0.7, y - 1.5); ctx.quadraticCurveTo(9 - i * 0.7, y, 5.6 - i * 0.7, y + 1.5); ctx.quadraticCurveTo(3.6 - i * 0.7, y, 5.6 - i * 0.7, y - 1.5); } ctx.fill();
+    ctx.save(); ctx.translate(-3, 4 + pts[2][1] * 0.6); ctx.rotate(Math.sin(w - 1) * 0.22); fillWith(P(MER_HIP), tail2); ctx.restore();
+    // head and hair; she turns her face up or down to the diver
+    const nod = Math.max(-0.35, Math.min(0.35, dy / (Math.abs(dx) + v.size * 0.4))) * q;
+    ctx.save(); ctx.translate(34.5, -18 + lift); ctx.rotate(-0.08 + Math.sin(v.ph) * 0.03 + nod);
+    fillWith(P(MER_HEAD), skin); eye(3.4, -1.1, 0.95, "#1a1a1a");
+    ctx.strokeStyle = hair2; ctx.lineWidth = 0.55; ctx.beginPath(); ctx.moveTo(2.3, -3.3); ctx.quadraticCurveTo(3.6, -4, 4.7, -3.2); ctx.stroke();
+    ctx.strokeStyle = sh("#a8483a"); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(5.7, 2.7); ctx.quadraticCurveTo(4.6, 3.2, 3.7, 2.3); ctx.stroke();
     ctx.restore();
-    ctx.strokeStyle = skin; ctx.lineWidth = L * 0.035;
-    ctx.beginPath(); ctx.moveTo(L * 0.25, -L * 0.02); ctx.quadraticCurveTo(L * 0.36, L * 0.04 + Math.sin(v.ph * 2) * L * 0.03, L * 0.48, L * 0.02 + Math.sin(v.ph * 2) * L * 0.04); ctx.stroke();
-    ctx.fillStyle = skin;
-    ctx.beginPath(); ctx.arc(L * 0.36, -L * 0.065, L * 0.06, 0, TAU); ctx.fill();
-    ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(L * 0.34, -L * 0.085, L * 0.058, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
-    ctx.fillStyle = "#1a1a1a";
-    ctx.beginPath(); ctx.arc(L * 0.39, -L * 0.07, L * 0.007, 0, TAU); ctx.fill();
+    lock(2, 0, 7, 41, 1.05, hair);
+    ctx.save(); ctx.translate(34.5, -18 + lift); ctx.rotate(-0.08 + Math.sin(v.ph) * 0.03 + nod);
+    fillWith(P(MER_FRINGE), hair);
+    ctx.fillStyle = tail2; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.8 : 2; ctx.lineTo(-4 + Math.sin(a) * r, -4.6 - Math.cos(a) * r); } ctx.fill();
+    ctx.restore();
+    // the near arm: a slow stroke along her side, or up in the air to wave
+    const stroke = Math.sin(v.ph * 2 + 1), hi = Math.sin(t * 7) * 3.4;
+    const mix = (a, b) => a + (b - a) * q;
+    limb([[21.5, -6.6 + lift], [mix(25 + stroke * 2, 29.5), mix(0.4, -1.5) + lift], [mix(30 + stroke * 4, 42), mix(3.6 - stroke, -6) + lift], [mix(36 + stroke * 5, 49 + hi), mix(3.4 - stroke * 2.4, -18.5 + Math.abs(hi) * 0.3) + lift]], [2.3, 1.9, 1.4, 1.7], skin);
     ctx.restore();
   }
 

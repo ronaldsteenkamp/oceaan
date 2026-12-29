@@ -1450,41 +1450,55 @@
     }
   }
 
-  // The Leviathan: an enormous shape far away in the dark, bigger than any whale, with one glowing eye.
+  // The Leviathan: an enormous shape far away in the dark, bigger than any whale, with one glowing eye. Like the megalodon it is
+  // one outline in one fill, 100 units long; the body bends in a slow wave, the flippers row and the jaw opens (see levShape).
+  const LEV_BODY = "M 50.4 0.4 C 50 -2.8 46.4 -4.4 42 -5.4 C 38 -6.6 35.4 -10.2 29 -10.8 C 14 -11.6 0 -9.4 -14 -6 C -28 -3 -38 -1.4 -47 -0.8 L -47 1 C -36 2.2 -24 5 -10 7.8 C 4 10.4 17 11.4 26 10 C 29.6 9.4 31.4 7.4 32.6 5 L 47.4 3.2 C 49.4 2.9 50.6 2 50.4 0.4 Z";
+  // the dark underside; flat colours, because a gradient or a haze this size is slow on a phone
+  const LEV_BELLY = "M 47.4 3.2 C 34 1.6 26 -2 12 -2 C -6 -1.8 -26 0.2 -47 1 C -36 2.2 -24 5 -10 7.8 C 4 10.4 17 11.4 26 10 C 29.6 9.4 31.4 7.4 32.6 5 Z";
+  const LEV_JAW = "M 49.6 4.4 C 44 5 38 5.4 33 5.4 L 24 7.6 C 27 11.4 37 12.4 45 9.6 C 49.4 8 51.4 5.4 49.6 4.4 Z";
+  const LEV_FIN1 = "M 5 8 C 3 12 -1.4 17 -8 20.6 C 3 20 15 15.4 19.4 9.4 Z", LEV_FIN2 = "M -17 5 C -18.6 8 -21.6 10.6 -26 12.4 C -18 12.2 -11 9.6 -7.6 6.6 Z";
+  const LEV_TAIL = "M -44 -0.8 C -48 -3 -53 -7.6 -59 -10 C -57 -5 -54.6 -1.4 -52.8 0 C -54.6 1.8 -57 5.4 -59 9.6 C -53 7.4 -48 3.4 -44 1.2 Z";
+  // a ridge of hooked spikes along the back: [x, y of the back there, height]
+  const LEV_SPIKES = [[27, -10.7, 3], [21, -11, 3.8], [14.6, -10.9, 4.2], [8, -10.3, 4.2], [1.6, -9.4, 3.8], [-4.8, -8.2, 3.4], [-11, -6.8, 2.9], [-17, -5.3, 2.4], [-22.8, -4, 2], [-28.4, -2.9, 1.6], [-33.6, -2.1, 1.3]]
+    .map(([x, y, h]) => `M ${x + 2} ${y + 1.4} C ${x + 0.8} ${y - h * 0.4} ${x - 1} ${y - h * 0.9} ${x - 3.4} ${y - h} C ${x - 2.4} ${y - h * 0.5} ${x - 2.2} ${y} ${x - 2.4} ${y + 1.6} Z`).join(" ");
+  const LEV_TOP_TEETH = "M 48 3 L 47 5.8 L 46 3.2 Z M 44.4 3.4 L 43.2 7 L 42 3.7 Z M 40.6 3.9 L 39.6 6.6 L 38.4 4.2 Z M 37 4.3 L 36 6.6 L 35 4.6 Z", LEV_LOW_TEETH = "M 46.4 5 L 45.4 2 L 44.4 5.2 Z M 42.6 5.3 L 41.4 1.8 L 40.2 5.5 Z M 38.8 5.5 L 37.8 3 L 36.8 5.6 Z";
+  const LEV_FOLDS = "M 31 -8 C 28 -3 28 3 30 7 M 26 -9 C 22.6 -3 22.6 4 24.6 8.6 M 44 7.6 C 34 9.6 22 8.6 12 6 M 40 9.4 C 30 11 18 10 7 7.6 M 14 -8.6 C 10.8 -5 10.4 -1 11.6 2 M 3 -7.4 C 0.4 -4 0 -1 1 1.6 M -9 -5.2 C -11 -2.8 -11.2 -0.6 -10.4 1.4";
+  // open: how far the eye is open (0..1), gape: the jaw
+  function levShape(x, y, dir, L, ph, a, open, gape) {
+    const bend = px => { const f = (50 - px) / 100; return Math.sin(ph * 2 - f * 5) * 5 * f * f + Math.sin(ph * 2) * 0.5; };
+    const row = Math.sin(ph * 3) * 0.28, jaw = px => bend(px) + gape * (px - 26);
+    const parts = [bendP(LEV_BODY + " " + LEV_SPIKES + " " + LEV_TAIL, bend), bendP(LEV_JAW, jaw)];
+    for (const [d, y0, r] of [[LEV_FIN1, 8, row], [LEV_FIN2, 5, -row]]) parts.push(pathFrom(stepsOf(d), (n, i, j) => j % 2 ? n[j] + bend(n[j - 1]) - Math.max(0, n[j] - y0) * r : n[j] - Math.max(0, n[j + 1] - y0) * r * 0.8));
+    const all = new Path2D(); for (const q of parts) all.addPath(q);
+    const dark = sc("#0a141c"), edge = sc("#2b4a58"), tooth = sca("#b8ccd0", 0.75);
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100);
+    ctx.globalAlpha *= a; ctx.lineCap = "round";
+    // no longer than the mouth is open, or they would shine through the skin
+    const bite = Math.min(1, 0.3 + gape * 4.6), teeth = (d, base, by) => pathFrom(stepsOf(d), (n, i, j) => j % 2 ? base + (n[j] - base) * bite + by(n[j - 1]) : n[j]);
+    ctx.fillStyle = tooth; ctx.fill(teeth(LEV_TOP_TEETH, 3.6, bend)); ctx.fill(teeth(LEV_LOW_TEETH, 5.3, jaw));
+    const under = bendP(LEV_BELLY, bend); parts.slice(1).forEach(q => under.addPath(q));
+    ctx.fillStyle = edge; ctx.fill(all); ctx.fillStyle = dark; ctx.fill(under);
+    ctx.strokeStyle = sca("#0a141c", 0.6); ctx.lineWidth = 0.35; ctx.stroke(bendP(LEV_FOLDS, bend));
+    // a row of small lights along its side, that wake up one after the other
+    const amber = hexRgb(sc("#ffd27a")).join(",");
+    for (let i = 0; i < 12; i++) { const px = 22 - i * 5.4; ctx.fillStyle = `rgba(${amber},${(0.22 + 0.4 * Math.max(0, Math.sin(ph * 4 - i * 0.55)) ** 3).toFixed(2)})`; ctx.beginPath(); ctx.arc(px, -4 + i * 0.28 + bend(px), 0.42 - i * 0.018, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    // the eye glows; its lids open while it passes in front of you
+    const ex = x + dir * L * 0.365, ey = y + L * (-0.021 + bend(36.5) / 100), h = 0.3 + 0.7 * open;
+    glow(ex, ey, L * (0.022 + 0.016 * open), amber, 0.35 + 0.3 * open);
+    ctx.save(); ctx.translate(ex, ey); ctx.scale(dir * L / 100, L / 100); ctx.rotate(0.16);
+    ctx.fillStyle = sca("#ffd27a", 0.95); ctx.beginPath(); ctx.moveTo(1.5, 0); ctx.quadraticCurveTo(0, -1.7 * h, -1.5, 0); ctx.quadraticCurveTo(0, 1.5 * h, 1.5, 0); ctx.fill();
+    ctx.fillStyle = "#0a0c10"; ctx.beginPath(); ctx.ellipse(0.1, -0.05, 0.2, 0.72 * h, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    return [ex, ey];
+  }
   function drawLeviathan(k) {
     const Lv = scene.leviathan;
     if (!Lv || !Lv.active) return;
-    Lv.x += Lv.dir * 0.4 * u * k; Lv.ph += 0.01 * k;
-    const L = Lv.size, n = 36, top = [], bot = [], mid = [], half = [];
-    for (let i = 0; i <= n; i += 0.5) {
-      const fr = i / n, x = Lv.x + Lv.dir * L * (0.5 - fr), y = Lv.y + Math.sin(Lv.ph * 2 - fr * 4) * L * 0.025 * fr;
-      // a rounded snout that swells into the head, then one long taper to the tail
-      const w = L * (0.094 - 0.0918 * Math.max(0, fr - 0.12)) * (fr < 0.16 ? Math.pow(Math.sin(fr / 0.16 * Math.PI / 2), 0.7) : 1);
-      mid.push([x, y - w * 0.1]); half.push(w * 0.9);
-      if (i % 1 === 0) { top.push([x, y - w]); bot.push([x, y + w * 0.8]); }
-    }
-    // Body, spikes, flippers and tail are one shape in one fill, so nothing shows through where they meet. For that every
-    // part has to run the same way round as the body does.
-    ctx.save(); ctx.globalAlpha = 0.6;
-    ctx.fillStyle = sh("#0a141c");
-    taperPath(mid, half, 2);
-    const part = (...p) => {
-      if (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) p.reverse();
-      p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
-    };
-    // a ridge of spikes along the back, two great flippers and a split tail
-    for (let i = 5; i < n - 2; i += 2) { const [x, y] = top[i], h = L * 0.03 * (1 - i / n), d = h * 0.3 + 2 * u; part([x - Lv.dir * L * 0.01, y + d], [x + Lv.dir * L * 0.008, y - h], [x + Lv.dir * L * 0.02, y + d]); }
-    for (const [i, len] of [[8, 0.16], [16, 0.12]]) { const [x, y] = bot[i], sw = Math.sin(Lv.ph * 3 + i) * 0.2; part([x, y - L * 0.02], [x - Lv.dir * L * len * Math.cos(0.9 + sw), y + L * len * Math.sin(0.9 + sw)], [x - Lv.dir * L * 0.05, y - L * 0.02]); }
-    const [ex, ey] = mid[mid.length - 1];
-    part([ex + Lv.dir * L * 0.03, ey], [ex - Lv.dir * L * 0.06, ey - L * 0.06], [ex - Lv.dir * L * 0.02, ey + L * 0.002], [ex - Lv.dir * L * 0.06, ey + L * 0.06]);
-    ctx.fill();
-    ctx.restore();
-    // the eye glows
-    const hx = top[2][0], hy = (top[2][1] + bot[2][1]) / 2 - L * 0.01;
-    Lv.eye = [hx, hy];
-    const blink = Math.sin(Lv.ph * 1.3) > 0.97 ? 0.2 : 1;
-    glow(hx, hy, L * 0.03, hexRgb(sc("#ffd27a")).join(","), 0.5 * blink);
-    ctx.fillStyle = sca("#ffd27a", 0.95 * blink); ctx.beginPath(); ctx.ellipse(hx, hy, L * 0.006, L * 0.004, 0, 0, TAU); ctx.fill();
+    Lv.x += Lv.dir * 0.8 * u * k; Lv.ph += 0.01 * k;
+    const L = Lv.size, ex = Lv.x + Lv.dir * L * 0.365, mid = smooth(Math.max(0, 1 - Math.abs(ex - W / 2) / (W * 0.42)));
+    const blink = 1 - 0.9 * smooth(Math.max(0, Math.sin(Lv.ph * 1.3) - 0.97) / 0.03);
+    const [hx, hy] = Lv.eye = levShape(Lv.x, Lv.y, Lv.dir, L, Lv.ph, 0.62, mid * blink, 0.02 + 0.17 * smooth(Math.max(0, Math.sin(Lv.ph * 0.9 - 0.6))) * (0.3 + 0.7 * mid));
     if (!Lv.logged && spot("leviathan", hx, hy, 80 * u)) { Lv.logged = true; seen("leviathan", [hx, hy]); }
     if (Lv.dir > 0 ? Lv.x > W + L * 0.6 : Lv.x < -L * 0.6) { if (Lv.shiny) Lv.dir *= -1; else Lv.active = false; }
   }
@@ -1603,15 +1617,7 @@
       glow(60, 42, 50, "214,84,48", 0.6);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(60, 42, 22, 0, TAU); ctx.fill();
     },
-    leviathan: () => {
-      ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = sh("#0a141c");
-      ctx.beginPath(); ctx.moveTo(116, 40); ctx.quadraticCurveTo(110, 26, 92, 24); ctx.quadraticCurveTo(50, 22, 14, 38); ctx.lineTo(2, 30); ctx.lineTo(8, 42); ctx.lineTo(2, 54); ctx.lineTo(14, 46); ctx.quadraticCurveTo(50, 60, 92, 56); ctx.quadraticCurveTo(110, 54, 116, 40); ctx.fill();
-      for (let i = 0; i < 8; i++) { const x = 92 - i * 10; ctx.beginPath(); ctx.moveTo(x - 3, 25 + i * 1.4); ctx.lineTo(x, 17 + i * 1.6); ctx.lineTo(x + 3, 25 + i * 1.4); ctx.fill(); }
-      ctx.beginPath(); ctx.moveTo(84, 54); ctx.lineTo(70, 74); ctx.lineTo(74, 54); ctx.fill();
-      ctx.restore();
-      glow(104, 36, 12, hexRgb(sc("#ffd27a")).join(","), 0.6);
-      ctx.fillStyle = sca("#ffd27a", 1); ctx.beginPath(); ctx.ellipse(104, 36, 2.6, 1.8, 0, 0, TAU); ctx.fill();
-    },
+    leviathan: () => { levShape(62, 40, 1, 104, 1.2, 0.95, 1, 0.12); },
     lighthouse: () => {
       ctx.fillStyle = "#081420"; ctx.fillRect(0, 0, TW, TH);
       const g = ctx.createLinearGradient(70, -10, 40, 84); g.addColorStop(0, sca("#dcffe6", 0.55)); g.addColorStop(1, sca("#dcffe6", 0));

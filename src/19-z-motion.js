@@ -59,11 +59,11 @@
     treasure: { waters: allWaters, light: "both", len: 16, need: S => !!S.treasure, start: S => { S.showT = 0; mapT = 8; }, rig: S => { if (S.showT !== undefined) { S.showT += showDt; if (S.showT > 10 && !S.treasure.dug) dig(); } }, on: S => S.showT !== undefined && S.showT < 17,
       at: S => [S.treasure.x, sandY(S.treasure.x) - 40 * u, 100 * u], diver: { at: 8, to: S => [S.treasure.x - 70 * u, sandY(S.treasure.x) - 50 * u], stay: 9 }, peak: 0.75 },
     task: { waters: allWaters, light: "both", len: 12, need: S => S.hidden.length === 3, start: S => { S.showT = 0; }, rig: S => { if (S.showT === undefined) return; S.showT += showDt; S.hidden.forEach((h, i) => { if (!h.found && S.showT > 2 + i * 2) foundHidden(h); }); }, on: S => S.showT !== undefined && S.showT < 12, at: S => [S.hidden[2].x || W / 2, (S.hidden[2].y || H / 2) - 5 * u, 50 * u], peak: 0.55, tempoAt: 0.48 },
-    mermaid: { waters: rareWaters("mermaid"), light: "both", len: 40, ...visiting("mermaid") },
+    mermaid: { waters: rareWaters("mermaid"), light: "both", len: 40, ...visiting("mermaid"), diver: { at: 14, to: S => S.visitor ? [S.visitor.x + S.visitor.dir * 150 * u, S.visitor.y - 20 * u] : [diver.x, diver.y], stay: 8 } },
     serpent: { waters: rareWaters("serpent"), light: "both", len: 30, start: S => { S.serpent.timer = 0; }, on: S => S.serpent.active, obj: S => S.serpent, at: S => S.serpent.active && S.serpent.hx !== undefined ? [S.serpent.hx - S.serpent.dir * 110 * u, S.serpent.y0, 170 * u] : null },
     kraken: { waters: rareWaters("kraken"), light: "both", len: 19, start: S => { S.kraken.timer = 0; }, on: S => S.kraken.active, obj: S => S.kraken, at: S => S.kraken.eye ? [S.kraken.side < 0 ? W * 0.25 : W * 0.75, H * 0.66, H * 0.36] : null },
     megalodon: { waters: rareWaters("megalodon"), light: "both", len: 50, start: S => { S.megalodon.timer = 0; }, on: S => S.megalodon.active, obj: S => S.megalodon, at: S => S.megalodon.active ? [S.megalodon.x, S.megalodon.y, S.megalodon.size * 0.52] : null, step: 250 },
-    leviathan: { waters: rareWaters("leviathan"), light: "both", len: 150, start: S => { S.leviathan.timer = 0; }, on: S => S.leviathan.active, obj: S => S.leviathan, at: S => S.leviathan.active && S.leviathan.eye ? [S.leviathan.eye[0] - S.leviathan.dir * 200 * u, S.leviathan.eye[1], 300 * u] : null, step: 400, peak: 0.35 },
+    leviathan: { waters: rareWaters("leviathan"), light: "both", len: 75, start: S => { S.leviathan.timer = 0; }, on: S => S.leviathan.active, obj: S => S.leviathan, at: S => S.leviathan.active && S.leviathan.eye ? [S.leviathan.eye[0] - S.leviathan.dir * 200 * u, S.leviathan.eye[1], 300 * u] : null, step: 400, peak: 0.3 },
     ghostdiver: { waters: rareWaters("ghostdiver"), light: "both", len: 40, start: S => { S.ghostDiver.x = S.ghostDiver.dir > 0 ? W * 0.35 : W * 0.65; }, on: () => true, obj: S => S.ghostDiver, at: S => [S.ghostDiver.x, S.ghostDiver.cy || S.ghostDiver.y, 70 * u] },
     ghostsub: { waters: rareWaters("ghostsub"), light: "both", len: 40, start: S => { S.ghostSub.x = S.ghostSub.dir > 0 ? W * 0.35 : W * 0.65; }, on: () => true, obj: S => S.ghostSub, at: S => [S.ghostSub.x + S.ghostSub.dir * 40 * u, S.ghostSub.cy || S.ghostSub.y, 130 * u], step: 350 },
     ghost: { waters: rareWaters("ghost"), light: "both", len: 40, start: S => { S.ghost.x = W / 2; }, on: () => true, obj: S => S.ghost, at: S => [S.ghost.x, S.ghost.y + tideDrop() - 60 * u, 270 * u], step: 350 },
@@ -124,7 +124,7 @@
       if (o.season) S.season = o.season;
       // the middle of the moment lies at noon or at midnight
       const lead = spec.lead || 2; sim.lead = lead; sim.f = 0; sim.o = o; sim.gone = false;
-      S.dayOffset = (o.night ? 0.5 : 0) - (t + lead + (key === "leviathan" ? 40 : spec.len / 2)) / 160;
+      S.dayOffset = (o.night ? 0.5 : 0) - (t + lead + (key === "leviathan" ? 20 : spec.len / 2)) / 160;
       if (o.bare) {
         S.species = key === "spawning" ? S.species.slice(0, 1) : []; S.jellies = []; S.snow = []; S.kelpBack = []; S.kelpFront = []; S.floes = []; if (key !== "task") S.hidden = [];
         for (const n of ["crabs", "starfish", "urchins", "slugs", "hermits", "squids", "combs", "penguins", "otters", "lobsters", "cassio", "isopods", "fauna", "sargassum", "seahorses"]) if (S[n]) S[n] = [];

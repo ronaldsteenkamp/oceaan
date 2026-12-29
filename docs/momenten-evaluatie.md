@@ -121,6 +121,14 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Minder beweging**: ook met die instelling is het hele verloop van elk onderdeel bekeken.
 - **Tekentijd op het hoogtepunt** (het moment min dezelfde oceaan zonder, op de computer): niets werd merkbaar zwaarder. Het noorderlicht ging van ongeveer 25 naar 12 ms; bij de witte potvis, de megalodon, de leviathan, de kraken, de zeeslang, de waterhoos en de draaikolk kwam er hooguit 1 ms bij. Gemeten op een pc zonder videokaart, dus alleen om te vergelijken.
 
+## Verbeterronde 1: legendes (gebouwd)
+
+- **Zeemeermin**: opnieuw getekend, met hals, schouders, twee armen, los haar, schubben en een brede vin. Zwemt de duiker dichtbij, dan kijkt ze naar hem en zwaait ze.
+- **Leviathan**: opnieuw getekend, met een kaak die open en dicht gaat, tanden, huidplooien, vinnen die roeien en een rij lichtjes langs zijn zij. Zijn oog gaat open als het midden in beeld is. Hij zwemt twee keer zo snel: 64 in plaats van 127 seconden.
+- **Zeeslang**: een drakenkop met hoorns, baarden en een kaak die beweegt, een doorlopende rugkam en buikplaten. In ongeveer zeven van de tien keer maakt hij onderweg een lus (niet bij minder beweging). In het donker geven zijn oog en een rij stippen licht.
+- **Megalodon**: een silhouet met licht langs de rug, kieuwen en een staart die slaat. In de diepzee staat er een lichte waas achter. Kleine vissen schieten weg voor zijn kop.
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): zeemeermin 0,9 en 0,8 ms, leviathan 1,3 en 0,8 ms, zeeslang 1,6 en 0,7 ms, megalodon 6,8 en 2,6 ms (was 5,8 en 2,2). De leviathan kreeg geen waas en geen kleurverloop: die kostten samen ruim 7 ms.
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
 ## Voorstel voor verbeterrondes
 

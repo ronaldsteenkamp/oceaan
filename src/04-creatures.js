@@ -61,6 +61,9 @@
     }
     if (scene.seal && scene.seal.y !== undefined) list.push([scene.seal.x, scene.seal.y, scene.seal.s * 1.6]);
     for (const f of scene.fauna || []) if (HOME_HUNTERS[f.key] && f.cy !== undefined) list.push([f.x, f.cy, f.s * 1.1]);
+    // small fish dart away from the head of a megalodon and its bow wave
+    const M = scene.megalodon;
+    if (M && M.active) for (const q of [0.46, 0.24]) list.push([M.x + M.dir * M.size * q, M.y, M.size * 0.2]);
     for (const T of [scene.kraken, scene.giant]) {
       if (T.active && T.reach > 0.3) for (const tc of T.list) if (tc.tip) list.push([tc.tip[0], tc.tip[1], 150 * u]);
     }
@@ -853,60 +856,6 @@
     ctx.fillStyle = sca("#0c1218", 0.9); ctx.beginPath(); ctx.ellipse(L * 0.31, 0, L * 0.012, L * 0.018, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = sc("#3b4b59"); ctx.beginPath(); ctx.arc(L * 0.235, -L * 0.02, Math.max(1.2, L * 0.014), 0, TAU); ctx.fill();
     eye(L * 0.235, -L * 0.02, Math.max(0.8, L * 0.01), "#0a0e12");
-    ctx.restore();
-  }
-
-  function drawShark(v) {
-    const L = v.size;
-    const body = sh("#56646f"), belly = sh("#b9c3c7");
-    ctx.save();
-    ctx.translate(v.x, v.y + v.yOff);
-    ctx.scale(faceOf(v), 1);
-    ctx.rotate(Math.sin(v.ph) * 0.03);
-    ctx.fillStyle = body;
-    ctx.save();
-    ctx.translate(-L * 0.47, 0);
-    ctx.rotate(Math.sin(v.ph * 2) * 0.22);
-    ctx.beginPath();
-    ctx.moveTo(L * 0.03, 0);
-    ctx.quadraticCurveTo(-L * 0.08, -L * 0.14, -L * 0.17, -L * 0.25);
-    ctx.quadraticCurveTo(-L * 0.11, -L * 0.08, -L * 0.1, 0);
-    ctx.quadraticCurveTo(-L * 0.1, L * 0.06, -L * 0.13, L * 0.13);
-    ctx.quadraticCurveTo(-L * 0.05, L * 0.05, L * 0.03, 0);
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    // the back fin stands well into the back
-    ctx.moveTo(L * 0.04, -L * 0.06);
-    ctx.quadraticCurveTo(L * 0.02, -L * 0.24, -L * 0.12, -L * 0.27);
-    ctx.quadraticCurveTo(-L * 0.07, -L * 0.15, -L * 0.14, -L * 0.04);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-L * 0.3, -L * 0.03); ctx.lineTo(-L * 0.36, -L * 0.1); ctx.lineTo(-L * 0.36, -L * 0.01); ctx.fill();
-    const hull = new Path2D();
-    hull.moveTo(L * 0.5, L * 0.02);
-    hull.bezierCurveTo(L * 0.42, -L * 0.1, L * 0.1, -L * 0.12, -L * 0.3, -L * 0.05);
-    hull.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.5, 0);
-    hull.quadraticCurveTo(-L * 0.35, L * 0.073, -L * 0.1, L * 0.09);
-    hull.bezierCurveTo(L * 0.1, L * 0.1036, L * 0.45, L * 0.08, L * 0.5, L * 0.02);
-    ctx.fill(hull);
-    ctx.save();
-    ctx.clip(hull);
-    ctx.fillStyle = belly;
-    ctx.beginPath(); ctx.ellipse(L * 0.05, L * 0.1, L * 0.5, L * 0.07, 0.02, 0, TAU); ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(L * 0.18, L * 0.06);
-    ctx.quadraticCurveTo(L * 0.08, L * 0.18, -L * 0.03, L * 0.23);
-    ctx.quadraticCurveTo(L * 0.06, L * 0.1, L * 0.05, L * 0.06);
-    ctx.fill();
-    ctx.strokeStyle = sh("#36414a"); ctx.lineWidth = Math.max(1, L * 0.006);
-    ctx.beginPath();
-    for (let i = 0; i < 4; i++) { ctx.moveTo(L * (0.27 - i * 0.025), -L * 0.04); ctx.quadraticCurveTo(L * (0.25 - i * 0.025), 0, L * (0.27 - i * 0.025), L * 0.04); }
-    ctx.stroke();
-    ctx.fillStyle = "#0c0f12";
-    ctx.beginPath(); ctx.arc(L * 0.38, -L * 0.02, L * 0.012, 0, TAU); ctx.fill();
     ctx.restore();
   }
 

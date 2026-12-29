@@ -859,6 +859,8 @@
         if (claim(22)) {
           Sp.active = true; Sp.dir = -rareSide(); Sp.len = Math.min(W * 1.1, 1100 * u);
           Sp.x = Sp.dir > 0 ? -40 * u : W + 40 * u; Sp.y0 = H * (0.3 + Math.random() * 0.25); Sp.logged = false;
+          // most of the time it makes one loop on its way (not for who asks for less motion)
+          Sp.loop = !reduceMotion && Math.random() < 0.7 ? W * (0.35 + Math.random() * 0.3) : null; Sp.y0 = Sp.loop ? Math.max(Sp.y0, H * 0.42) : Sp.y0;
         }
       }
     }
@@ -949,35 +951,85 @@
     }
   }
 
-  // A sea serpent winds through the middle of the water, a red crest along its back.
+  // A sea serpent winds through the middle of the water: a dragon's head with horns and a beard, a red comb along its whole back.
+  // The head is drawn in its own measure, with the neck at 0,0; the jaw turns on its hinge at (6, 5).
+  const SER_HEAD = "M -18 -14.5 C -8 -19 4 -20 13 -16.5 C 20 -13.6 26 -10.6 35 -11 C 42 -11.2 47 -7 46 -2.6 C 45.4 0.4 42 1.6 38 1.6 L 8 5 C -2 10 -10 13.6 -18 14.5 Z";
+  const SER_JAW = "M -8 2 C 2 2.4 14 0.6 32 -2.6 C 36 -2.6 37 0.6 34 2.4 C 24 8 6 11 -10 9 Z";
+  const SER_HORN = "M 3 -1 C -6 -4 -15 -11 -29 -11 C -20 -5 -13 2 -4 4 Z";
+  const SER_FRILL = "M 3 -7 C -8 -13 -17 -14 -25 -12 L -19 -6 L -27 -1 L -19 2 L -23 9 C -14 10 -5 8 3 6 Z";
+  const SER_TEETH = "M 37 0.6 L 34.6 7 L 32.6 1.4 Z M 29 1.8 L 27 6.4 L 25 2.4 Z M 21 2.8 L 19.4 6.6 L 17.6 3.2 Z";
   function drawSerpent(k) {
     const Sp = scene.serpent;
     if (!Sp.active) return;
     Sp.x += Sp.dir * 1.6 * u * k;
     const sc = Sp.sc || u, amp = Sp.amp || 55 * u, seg = 14 * sc, n = Math.floor(Sp.len / seg), pts = [];
+    // the loop is a circle in the path that the head follows; the body comes after it
+    const R = 74 * sc, round = TAU * R;
+    let top = -1;
     for (let i = 0; i <= n; i++) {
-      const x = Sp.x - Sp.dir * i * seg;
-      pts.push([x, Sp.y0 + Math.sin(x * 0.012 / sc * u - t * 1.8 * Sp.dir) * amp * (0.25 + 0.75 * smooth(Math.min(1, i / 14)))]);
+      let x = Sp.x - Sp.dir * i * seg, turn = 0, calm = 1;
+      if (Sp.loop) {
+        const d = (x - Sp.loop) * Sp.dir;
+        if (d > round) x -= Sp.dir * round; else if (d > 0) { turn = d / R; x = Sp.loop; if (top < 0 && turn < Math.PI) top = i; }
+        calm = smooth(Math.min(1, Math.abs(x - Sp.loop) / (260 * sc)));
+      }
+      const y = Sp.y0 + Math.sin(x * 0.012 / sc * u - t * 1.8 * Sp.dir) * amp * (0.25 + 0.75 * smooth(Math.min(1, i / 14))) * calm;
+      pts.push([x + Sp.dir * Math.sin(turn) * R, y - (1 - Math.cos(turn)) * R]);
     }
-    // the way its back points at each spot, so the crest and the belly follow the bends
+    // the way its back points at each spot, so the comb and the belly follow the bends
     const back = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[1] - b[1]) / l * Sp.dir, -(a[0] - b[0]) / l * Sp.dir]; });
-    const green = sh("#2f6a4a"), belly = sh("#a8c070"), fin = sh("#c84a3a"), width = i => 26 * sc * (1 - i / n) + 6 * sc;
-    ctx.lineCap = "round";
-    ctx.fillStyle = fin;
-    for (let i = 2; i < n; i += 2) {
-      const [x, y] = pts[i], w = width(i), [bx, by] = back[i];
-      ctx.beginPath(); ctx.moveTo(x + bx * w * 0.35 + by * 5 * sc, y + by * w * 0.35 - bx * 5 * sc); ctx.lineTo(x + bx * w * 0.85, y + by * w * 0.85); ctx.lineTo(x + bx * w * 0.35 - by * 5 * sc, y + by * w * 0.35 + bx * 5 * sc); ctx.fill();
-    }
-    ctx.fillStyle = green; taperPath(pts, pts.map((p, i) => width(i) / 2), 2); ctx.fill();
-    ctx.fillStyle = belly; taperPath(pts.map((p, i) => [p[0] - back[i][0] * width(i) * 0.25, p[1] - back[i][1] * width(i) * 0.25]), pts.map((p, i) => width(i) * 0.15), 2); ctx.fill();
+    const green = sh("#2f6a4a"), dark = sh("#1a3a28"), belly = sh("#a8c070"), fin = sh("#c84a3a"), width = i => 29 * sc * Math.pow(1 - i / n, 0.8) + 4 * sc;
+    const off = (i, h) => [pts[i][0] + back[i][0] * width(i) * h, pts[i][1] + back[i][1] * width(i) * h];
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // a piece of the body: the comb, the skin, darker bands from the back down, and the belly with its plates
+    const piece = (a, b) => {
+      if (b - a < 2) return;
+      ctx.fillStyle = fin; ctx.beginPath(); ctx.moveTo(...off(a, 0.3));
+      for (let i = a; i < b; i++) {
+        const h = (0.86 + 0.16 * Math.sin(t * 2.4 - i * 0.5)) * Math.min(1, 0.45 + i / 8), [x0, y0] = off(i, h * 0.78), [x1, y1] = off(i + 1, h * 1.12), m = off(i, 0.62);
+        ctx.lineTo(x0, y0); ctx.quadraticCurveTo(m[0], m[1], x1, y1);
+      }
+      for (let i = b; i > a; i--) ctx.lineTo(...off(i, 0.2)); ctx.closePath(); ctx.fill();
+      const P1 = pts.slice(a, b + 1);
+      ctx.fillStyle = green; taperPath(P1, P1.map((p, i) => width(a + i) / 2), 2); ctx.fill();
+      ctx.fillStyle = dark; ctx.beginPath();
+      for (let i = Math.max(a, 2); i < b - 1; i += 2) { const p = off(i, 0.49), q = off(i, 0.02), r = off(i + 1, 0.49); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(q[0], q[1], r[0], r[1]); } ctx.fill();
+      plates(a, b);
+    };
+    const plates = (a, b) => {
+      const at = pts.slice(a, b + 1);
+      ctx.fillStyle = belly; taperPath(at.map((p, i) => off(a + i, -0.29)), at.map((p, i) => width(a + i) * 0.17), 2); ctx.fill();
+      ctx.strokeStyle = green; ctx.lineWidth = 1.3 * sc; ctx.beginPath();
+      for (let i = Math.max(a, 1); i < b; i++) { ctx.moveTo(...off(i, -0.14)); ctx.lineTo(...off(i, -0.44)); } ctx.stroke();
+    };
+    // in the loop the front of the body crosses over the rest
+    if (top > 2 && top < n - 2) { piece(top, n); piece(0, top); plates(Math.max(0, top - 2), Math.min(n, top + 2)); } else piece(0, n);
+    // a small fan at the tip of the tail
+    const e = pts[n], f = pts[n - 2], ta = Math.atan2(e[1] - f[1], e[0] - f[0]);
+    ctx.save(); ctx.translate(e[0], e[1]); ctx.rotate(ta + Math.sin(t * 3) * 0.2); ctx.fillStyle = fin;
+    ctx.beginPath(); ctx.moveTo(-6 * sc, 0); ctx.quadraticCurveTo(8 * sc, -3 * sc, 22 * sc, -13 * sc); ctx.quadraticCurveTo(15 * sc, 0, 22 * sc, 13 * sc); ctx.quadraticCurveTo(8 * sc, 3 * sc, -6 * sc, 0); ctx.fill(); ctx.restore();
+    Sp.dots = []; for (let i = 3; i < n - 3; i += 3) Sp.dots.push(off(i, 0.1));
     const [hx, hy] = pts[0], ang = Math.atan2(pts[0][1] - pts[1][1], pts[0][0] - pts[1][0]);
-    Sp.hx = hx; Sp.hy = hy;
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1);
-    ctx.fillStyle = green; ctx.beginPath(); ctx.ellipse(10 * sc, 0, 26 * sc, 15 * sc, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = fin; ctx.beginPath(); ctx.moveTo(-4 * sc, -12 * sc); ctx.lineTo(-18 * sc, -28 * sc); ctx.lineTo(6 * sc, -13 * sc); ctx.fill();
-    ctx.fillStyle = "#f2d04a"; ctx.beginPath(); ctx.arc(18 * sc, -5 * sc, 3.5 * sc, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.ellipse(18.5 * sc, -5 * sc, 1 * sc, 3 * sc, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = sh("#1a3a28"); ctx.lineWidth = 1.5 * sc; ctx.beginPath(); ctx.moveTo(34 * sc, 4 * sc); ctx.lineTo(16 * sc, 6 * sc); ctx.stroke();
+    Sp.hx = hx; Sp.hy = hy; Sp.ang = ang;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); if (Sp.dir < 0) ctx.scale(1, -1);
+    ctx.scale(sc * 1.25, sc * 1.25);
+    const gape = 0.05 + 0.03 * Math.sin(t * 1.5) + 0.34 * Math.max(0, Math.sin(t * 0.55)) ** 8;
+    const horn = (x, y, a, z, col) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z, z); fillWith(P(SER_HORN), col); ctx.restore(); };
+    horn(2, -16, 0.25, 0.8, dark);
+    ctx.save(); ctx.translate(-9, 2); ctx.scale(1, 0.9 + 0.1 * Math.sin(t * 2)); fillWith(P(SER_FRILL), fin); ctx.restore();
+    // the lower jaw with two strands of beard
+    ctx.save(); ctx.translate(6, 5); ctx.rotate(gape);
+    ctx.strokeStyle = belly; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (const [x, l, a] of [[26, 17, 0], [17, 22, 1.2]]) { ctx.moveTo(x, 5); ctx.bezierCurveTo(x - 2, 5 + l * 0.4, x - 10 + Math.sin(t * 2 + a) * 3, 5 + l * 0.6, x - 13 + Math.sin(t * 2 - 0.8 + a) * 5, 5 + l); } ctx.stroke();
+    fillWith(P(SER_JAW), belly); ctx.restore();
+    ctx.fillStyle = sh("#f0ead8"); ctx.fill(P(SER_TEETH));
+    fillWith(P(SER_HEAD), green); paintInside(P(SER_HEAD), dark, P("M -20 -24 L 50 -24 L 50 -8 C 38 -8.4 28 -7 20 -10.4 C 8 -14 -6 -12 -20 -8 Z"));
+    horn(6, -15, 0.12, 1, fin);
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(40.5, -5.4, 2, 1.1, -0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#f2d04a"; ctx.beginPath(); ctx.ellipse(15, -6.6, 4.8, 3.9, 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.ellipse(16, -6.6, 1.2, 3.4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(14.2, -8, 0.9, 0, TAU); ctx.fill();
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(7, -11.4); ctx.quadraticCurveTo(15, -14.4, 23, -8.2); ctx.quadraticCurveTo(15, -10.6, 7, -11.4); ctx.fill();
     ctx.restore();
     const sp = !Sp.logged && pts.find((p, i) => i % 4 === 0 && lit(p[0], p[1], 20 * sc));
     if (sp && hold("serpent", sp)) { Sp.logged = true; seen("serpent", sp); }
@@ -987,39 +1039,52 @@
     }
   }
 
-  // The megalodon is only ever a huge dark shape, far behind everything else.
+  // At night the serpent gives a little light: its eye, and a row of dots along its side that light up one after the other.
+  function drawSerpentLight() {
+    const Sp = scene.serpent, lv = Math.min(1, night * 1.4);
+    if (!Sp.active || !Sp.dots || lv < 0.1) return;
+    const m = Sp.sc || u, x = Sp.hx + (Math.cos(Sp.ang) * 19 + Math.sin(Sp.ang) * 8 * Sp.dir) * m, y = Sp.hy + (Math.sin(Sp.ang) * 19 - Math.cos(Sp.ang) * 8 * Sp.dir) * m;
+    const dot = hexRgb(sc("#a8c070")).join(",");
+    Sp.dots.forEach(([px, py], i) => { ctx.fillStyle = `rgba(${dot},${(lv * (0.3 + 0.55 * Math.max(0, Math.sin(t * 2 - i * 0.5)) ** 2)).toFixed(2)})`; ctx.beginPath(); ctx.arc(px, py, (3 - 1.8 * i / Sp.dots.length) * m, 0, TAU); ctx.fill(); });
+    glow(x, y, 26 * m, "242,208,74", 0.6 * lv);
+    ctx.fillStyle = `rgba(242,208,74,${(0.8 * lv).toFixed(2)})`; ctx.beginPath(); ctx.arc(x, y, 3.6 * m, 0, TAU); ctx.fill();
+  }
+
+  // The megalodon is only ever a huge dark shape, far behind everything else. Body, fins and tail are one outline (all parts
+  // run the same way round) that is filled once, so nothing shows through where they meet. 100 units is its length.
+  const MEGA = "M 50 -1.4 C 47 -6.4 38 -10.8 23 -12.2 C 4 -13.8 -18 -8.4 -42 -2.2 L -43 1.8 C -22 6.6 -6 11 12 11.8 C 28 12.4 40 8.8 46 4.4 C 48.6 2.8 50.8 0.8 50 -1.4 Z"
+    + " M 10 -10.4 C 5 -18 0 -24 -7.6 -26.6 C -6.4 -20 -6.8 -14 -9 -8.4 Z M -25 -5 C -28 -8 -30 -9.6 -33 -10.2 C -32.4 -7.6 -32.4 -5 -33.4 -3.2 Z"
+    + " M 7 9.4 C 2.6 14 -2 20.6 -5.6 28 C 6 25.4 17 18 23 9.6 Z M -17 6 C -19 9 -21 11.4 -24.4 13 C -18 13 -12.6 10.4 -9.4 8 Z M -32 3 C -33 5 -34.4 6.6 -36.4 7.6 C -32.4 7.6 -29.4 6 -27.4 4.2 Z"
+    + " M -39 -2 C -45 -7 -50 -15 -56.6 -21 C -56 -13 -54 -5.6 -51.4 -0.6 C -52.6 4 -53.6 9 -54.6 14 C -48.6 10.6 -43.4 5.6 -39 2 Z";
+  function megaShape(x, y, dir, size, ph, a) {
+    const w = tailSway(ph * 1.5, 12, -58, 4.4), body = swayP(MEGA, w), col = sc("#040a12"), edge = sc("#2c5068");
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * size / 100, size / 100);
+    // a little light from above along its back
+    const g = ctx.createLinearGradient(0, -24, 0, 12); g.addColorStop(0, edge); g.addColorStop(0.36, edge); g.addColorStop(0.72, col); g.addColorStop(1, col);
+    ctx.globalAlpha *= a; ctx.lineJoin = "round"; ctx.fillStyle = g; ctx.fill(body);
+    // gills, the line of the mouth and a dull eye, just visible
+    ctx.strokeStyle = sca("#040a12", 0.5); ctx.lineWidth = 0.7; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const gx = 27 - i * 2.2; ctx.moveTo(gx, -5.4 + i * 0.2); ctx.quadraticCurveTo(gx - 1.8, -0.8, gx - 0.4, 4); }
+    ctx.moveTo(47, 3.4); ctx.quadraticCurveTo(41, 4.6, 35.6, 2.4); ctx.stroke();
+    ctx.fillStyle = sca("#8fb4c4", 0.55); ctx.beginPath(); ctx.arc(39.6, -3.6, 0.75, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // A faint light in the water behind something huge and dark, so its outline shows even in the deep sea.
+  function deepHaze(x, y, rx, ry, a) {
+    if (!water.noSun) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(rx / 100, ry / 100); glow(0, 0, 100, "70,130,160", a); ctx.restore();
+  }
   function drawMegalodon(k) {
     const M = scene.megalodon;
     if (!M.active) return;
     M.x += M.dir * 0.9 * u * k; M.ph += 0.03 * k;
-    if (!M.img || M.img.w !== M.size) M.img = megaShape(M.size);
-    ctx.save();
-    ctx.globalAlpha = 0.5;
-    ctx.translate(M.x, M.y + Math.sin(M.ph * 0.5) * 10 * u);
-    ctx.scale(faceOf(M), 1);
-    ctx.rotate(Math.sin(M.ph) * 0.03);
-    ctx.drawImage(M.img, -M.img.cw / 2, -M.img.ch / 2, M.img.cw, M.img.ch);
+    const y = M.y + Math.sin(M.ph * 0.5) * 10 * u;
+    deepHaze(M.x, y, M.size * 0.72, M.size * 0.34, 0.3);
+    ctx.save(); ctx.translate(M.x, y); ctx.rotate(Math.sin(M.ph * 0.5 + 1) * 0.03);
+    megaShape(0, 0, faceOf(M), M.size, M.ph, 0.6);
     ctx.restore();
     if (!M.logged && spot("megalodon", M.x, M.y, M.size * 0.3)) { M.logged = true; seen("megalodon", [M.x, M.y]); }
     if (M.dir > 0 ? M.x > W + M.size * 0.7 : M.x < -M.size * 0.7) { if (M.shiny) M.dir *= -1; else M.active = false; }
-  }
-
-  // The shark shape is drawn once and darkened, then reused every frame.
-  function megaShape(size) {
-    const c = document.createElement("canvas");
-    // as sharp as the screen
-    c.cw = size * 1.34; c.ch = size * 0.7;
-    c.width = Math.ceil(c.cw * dpr); c.height = Math.ceil(c.ch * dpr);
-    const saved = ctx;
-    ctx = c.getContext("2d");
-    ctx.scale(c.width / c.cw, c.height / c.ch);
-    drawShark({ x: c.cw / 2, y: c.ch / 2, dir: 1, size, ph: 0, yOff: 0 });
-    ctx.globalCompositeOperation = "source-atop";
-    ctx.fillStyle = sca("#040a12", 0.9);
-    ctx.fillRect(0, 0, c.cw, c.ch);
-    ctx = saved;
-    c.w = size;
-    return c;
   }
 
   // Sea sparkle: tiny plankton light up wherever the water moves.
@@ -1094,12 +1159,11 @@
       for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(88, 44, r, -0.8, 0.8); ctx.stroke(); }
     },
     serpent: () => {
-      scene.serpent = { active: true, dir: 1, len: 150, x: 94, y0: 46, logged: true, sc: 0.6, amp: 14 };
+      scene.serpent = { active: true, dir: 1, len: 116, x: 88, y0: 44, logged: true, sc: 0.5, amp: 13 };
       drawSerpent(0);
     },
     megalodon: () => {
-      const img = megaShape(98);
-      ctx.globalAlpha = 0.75; ctx.drawImage(img, 67 - img.cw / 2, 46 - img.ch / 2, img.cw, img.ch); ctx.globalAlpha = 1;
+      megaShape(63, 45, 1, 100, 0, 0.9);
       drawFishShape(100, 22, 0, 8, "#f2b134", "#8a5810", 0.5, false);
     },
   });
