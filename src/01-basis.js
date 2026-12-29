@@ -135,7 +135,7 @@
   // Everything the aquarium can switch on, and everything the logbook can record.
   const PROP_KEYS = ["wreck", "plane", "chest", "anchor", "cannon", "ruins", "statue", "city", "arch", "helmet", "mine", "bottle", "skull", "coral", "anemone", "vent", "volcano", "brine", "rocks", "canyon", "amphora", "car", "bell", "clam", "seagrass", "wheel", "idol", "phonebox", "sponges", "mussels", "driftwood",
     "glassfloat", "ducks", "pumice", "seabeans", "crate", "lobsterpot", "mammoth", "porcelain", "megtooth", "ammonite", "seaballs", "dropstone", "holdfast",
-    "dinghy", "netturtle", "sealock", "notebottle", "camera", "hatch", "nut", "jars", "shiplantern", "mortar"];
+    "dinghy", "sealock", "notebottle", "camera", "hatch", "nut", "jars", "shiplantern", "mortar"];
   const LIFE_KEYS = Object.keys(ANIMALS).filter(k => ANIMALS[k].life);
   const VIS_KEYS = [...Object.keys(ANIMALS).filter(k => ANIMALS[k].visits), "sub"];
   const RARE_KEYS = ["mermaid", "kraken", "ghost", "whalefall", "serpent", "megalodon", "goldpearl", "mobydick", "ghostdiver", "ghostsub", "leviathan", "lighthouse"];
@@ -152,9 +152,9 @@
     "dinghy", "netturtle", "sealock", "notebottle", "camera", "hatch", "nut", "jars", "shiplantern",
     "seahare", "tunicate", "mortar"];
   const AQ_ALL = [...AQ_BASE, ...Object.keys(ANIMALS).filter(k => (ANIMALS[k].life || ANIMALS[k].visits) && !AQ_BASE.includes(k))];
-  // Keys that can no longer be chosen in the aquarium: animals taken out of the game, and the northern lights,
-  // which became an ordinary weather moment. They keep their place in AQ_BASE.
-  const RETIRED = new Set(["whale", "shark", "frogfish", "blenny", "aurora"]);
+  // Keys that can no longer be chosen in the aquarium: animals taken out of the game, the northern lights, which became
+  // an ordinary weather moment, and the net on the floor, which made way for the ghost net. They keep their place in AQ_BASE.
+  const RETIRED = new Set(["whale", "shark", "frogfish", "blenny", "aurora", "netturtle"]);
   // Only a few oceans hold something rare, and every rare thing has its own waters.
   const RARE_RATE = 0.15;
   const RARES_BY_WATER = {
@@ -178,7 +178,7 @@
     idol: "Gouden beeldje", phonebox: "Telefooncel", mortar: "Gouden vijzel", mussels: "Mosselbank", driftwood: "Drijfhout met eendenmosselen",
     glassfloat: "Glazen visdrijver", ducks: "Badeendjes", pumice: "Puimsteenvlot", seabeans: "Zeebonen", crate: "Expeditiekist", lobsterpot: "Kreeftenfuik",
     mammoth: "Mammoetkies", porcelain: "VOC-porselein", megtooth: "Megalodontand", ammonite: "Ammoniet", seaballs: "Zeeballen", dropstone: "Zwerfsteen", holdfast: "Kelpwortel",
-    dinghy: "Gezonken sloep", netturtle: "Schildpad in een net", sealock: "Zeeslot", notebottle: "Fles met briefje", camera: "Oude duikcamera",
+    dinghy: "Gezonken sloep", sealock: "Zeeslot", notebottle: "Fles met briefje", camera: "Oude duikcamera",
     hatch: "Luik in de bodem", nut: "Kokosnoot", jars: "Drie amforen", shiplantern: "Scheepslantaarn", aurora: "Noorderlicht", baitball: "Bait-ball",
     bubblerings: "Bellenringen", coralspawn: "Koraalpaai", crabmarch: "Krabbentrek", eclipse: "Maansverduistering",
     eelmigration: "Palingtrek", eruption: "Vulkaanuitbarsting", ghostnet: "Spooknet", glowtide: "Zeevonken",
@@ -202,7 +202,7 @@
     idol: "Golden idol", phonebox: "Phone box", mortar: "Golden mortar", mussels: "Mussel bed", driftwood: "Driftwood with goose barnacles",
     glassfloat: "Glass fishing float", ducks: "Rubber ducks", pumice: "Pumice raft", seabeans: "Sea beans", crate: "Expedition crate", lobsterpot: "Lobster pot",
     mammoth: "Mammoth tooth", porcelain: "VOC porcelain", megtooth: "Megalodon tooth", ammonite: "Ammonite", seaballs: "Sea balls", dropstone: "Dropstone", holdfast: "Kelp holdfast",
-    dinghy: "Sunken dinghy", netturtle: "Turtle in a net", sealock: "Sea lock", notebottle: "Bottle with a note", camera: "Old diving camera",
+    dinghy: "Sunken dinghy", sealock: "Sea lock", notebottle: "Bottle with a note", camera: "Old diving camera",
     hatch: "Hatch in the seabed", nut: "Coconut", jars: "Three amphorae", shiplantern: "Ship's lantern", aurora: "Northern lights", baitball: "Bait ball",
     bubblerings: "Bubble rings", coralspawn: "Coral spawning", crabmarch: "Crab march", eclipse: "Lunar eclipse",
     eelmigration: "Eel migration", eruption: "Volcanic eruption", ghostnet: "Ghost net", glowtide: "Sea sparkle",
@@ -730,6 +730,7 @@
   const turnWidth = o => Math.abs(o.turn) < 1 ? 0.35 + 0.65 * Math.abs(o.turn) : 1;
   // and one under an animal that stands, walks or lies on the floor: narrow, close under its feet; higher up (a hop) wider and fainter
   function floorShade(o, x, y, w, high = 0) {
+    if (o.held) return; // held up in a ghost net, it does not stand on the floor
     const h = Math.min(1, high / w);
     w *= turnWidth(o);
     ctx.fillStyle = `rgba(0,0,0,${(0.17 - 0.09 * h).toFixed(3)})`;

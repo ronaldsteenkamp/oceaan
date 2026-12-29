@@ -112,12 +112,14 @@
         if (audio.next) audio.next.note = 0;
         try { audioStep(); } catch (e) { errors.push(`geluid in oceaan ${sd} (${water.name}): ${e.message}`); }
         for (let i = 0; i < 45; i++) { if (i % 9 === 0) busyUntil = 0; if (i === 20) { feeding = false; pointer.active = false; } frame(last + 33, true); }
+        if (S.ground.some(g => g.kind === "netturtle" || g.kind === "gone")) errors.push(`oceaan ${sd}: er staat nog een net op de bodem`);
         checkRarePaths(errors, sd);
         oceans++;
       } catch (e) { errors.push(`oceaan ${sd}: ${e.message}`); }
     }
     forceEvent = null;
     checkPlay(errors);
+    checkNet(errors);
     checkStillAndClose(errors);
     checkWeb(errors);
     thumbErrors.length = 0;

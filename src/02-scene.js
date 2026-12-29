@@ -596,6 +596,7 @@
     buildWave2(s, Lf, remap);
     buildFauna(s, Lf, remap);
     buildWave6(s);
+    s.ground = s.ground.filter(g => g.kind !== "gone"); // the empty place of a find that no longer exists
 
     s.watch = [];
     // the water itself is logged as soon as the diver goes in

@@ -265,7 +265,7 @@
         }
       }
       if (key === "ghostnet") {
-        const nets = []; for (const an of NET_ANIMALS) { begin(home, 1440, 900, { bare: "#7fa3b5", dpr: 2.2, noDiver: true }); for (let f = 0; f < 900; f++) { if (f === 180) { const N = scene.net, F = FAUNA[an]; N.key = N.animal.key = an; N.animal.s = (F.size[0] + F.size[1]) / 2 * u; N.w = Math.max(120 * u, N.animal.s * 1.8); N.h = Math.max(76 * u, N.animal.s); } tick(nullCtx); } nets.push({ c: close(spec.at(scene), 500, 380), label: an }); }
+        const nets = []; for (const an of netAnimals()) { begin(home, 1440, 900, { bare: "#7fa3b5", dpr: 2.2, noDiver: true }); for (let f = 0; f < 900; f++) { if (f === 180) startNet(scene.net, an); tick(nullCtx); } nets.push({ c: close(spec.at(scene), 500, 380), label: an }); }
         row("elk dier dat vast kan zitten", nets, 250, 190);
       }
       const pics = [["logboek", renderThumb(key, true, 4)]]; if (shinyToo) pics.push(["shiny", renderThumb("shiny:" + key, true, 4)]); pics.push(["nog niet gevonden", renderThumb(key, false, 4)]);
