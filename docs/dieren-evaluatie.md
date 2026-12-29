@@ -117,8 +117,8 @@ Tekentijd: blauwe vinvis van 0,20 naar 0,27 ms; de andere negen ongeveer gelijk.
 - **Grondel**: ademt met kieuwdeksels, waaiert met zijn borstvin en kijkt rond terwijl hij stilzit. De slijkspringer en de grondel bij de pistoolgarnaal doen dit ook.
 - **Barracuda**: kop en onderkaak uit één stuk, met tanden; buik-, aars- en borstvinnen erbij, de aarsvin recht onder de tweede rugvin. Het achterlijf slaat mee.
 - **Geep**: rug- en aarsvin ver naar achteren, een borstvin, en een golf door het achterlijf.
-- **Sargassovis**: rafelige omtrek, een staart en handjes die een wiersliert vasthouden; hij schudt af en toe met zijn hengeltje.
-- **Schaapskopvis**: voorhoofd met bult in één lijn, ronde witte kin; de staart zwaait en de borstvinnen roeien.
+- **Sargassumvis**: rafelige omtrek, een staart en handjes die een wiersliert vasthouden; hij schudt af en toe met zijn hengeltje.
+- **Californische schapenkop**: voorhoofd met bult in één lijn, ronde witte kin; de staart zwaait en de borstvinnen roeien.
 
 Tekentijd: koraalduivel van 0,16 naar 0,29 ms (er zwemt er hooguit één per oceaan), barracuda van 0,03 naar 0,08 ms, schuttersvis van 0,08 naar 0,11 ms, zeepaardje van 0,14 naar 0,17 ms; de andere zes hooguit 0,02 ms verschil.
 
