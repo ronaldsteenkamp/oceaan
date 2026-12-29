@@ -3,6 +3,6 @@ status: klaar
 laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Alle 146 dieren zijn apart bekeken op een eigen bewegingsblad (`python beweging.py <sleutel>`). Van de 316 gevonden tekenfouten zijn er 312 hersteld; de cijfers en voorstellen staan in docs/dieren-evaluatie.md. Dit staat op de branch dieren-evaluatie en is nog niet online.
-Volgende stap: Kiezen welke verbeterronde uit docs/dieren-evaluatie.md als eerste komt.
-Wacht op: Ronalds keuze van de verbeterrondes en toestemming om de herstelde dieren online te zetten.
+Laatste resultaat: Verbeterronde 1 (bodem) is klaar: 25 bodemdieren hebben nu dezelfde zachte schaduw en negen dieren zijn opnieuw getekend en bewegen beter. Eerder zijn alle 146 dieren bekeken en 312 van de 316 tekenfouten hersteld; zie docs/dieren-evaluatie.md. Dit staat op de branch dieren-evaluatie en is nog niet online.
+Volgende stap: Ronde 2 (zeezoogdieren en vogels) uit docs/dieren-evaluatie.md uitvoeren.
+Wacht op: Ronalds akkoord op ronde 1, en toestemming om de branch online te zetten.

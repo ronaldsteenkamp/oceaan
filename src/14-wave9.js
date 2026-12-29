@@ -102,51 +102,52 @@
   // A pale, almost blind crab of the hot springs on the deep-sea floor, with long arms covered in fine hairs where
   // it grows bacteria to eat. It stays close to the vent, slowly waving its arms in the warm water; when the
   // diver comes close it crouches and folds its arms in.
+  const YETI_SHELL = "M 0 -11 C 3 -8 10 -9 14 -5 C 19 0 18 8 12 11 C 5 14 -5 14 -12 11 C -18 8 -19 0 -14 -5 C -10 -9 -3 -8 0 -11 Z";
   function drawYetiCrab(f) {
-    const s = f.s, tuck = f.tuck || 0, wave = Math.sin(f.ph * 1.2) * (1 - tuck);
+    const s = f.s, tuck = f.tuck || 0, awake = 1 - tuck;
+    floorShade(f, f.x, f.cy, s * 0.42);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const shell = sh("#d8c8a8"), top = sh("#ece2cc"), limb = sh("#b8a684"), hair = sh("#f2ecdc");
-    ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(0, 1, 30, 3, 0, 0, TAU); ctx.fill();
-    const lift = 14 - tuck * 6;
-    // walking legs: four on the side we see, bent at the knee
-    ctx.strokeStyle = limb; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const x0 = 8 - i * 6, step = Math.sin(f.ph * 3 + i * 1.6) * (f.walk ? 2 : 0);
-      ctx.moveTo(x0, -lift + 2); ctx.lineTo(x0 - 6 - i * 2 + step, -lift - 6 + i); ctx.lineTo(x0 - 10 - i * 3 + step, 0);
+    const up = 21 - tuck * 7 + Math.sin(f.ph * 0.9) * 0.6 * awake;
+    // seen from the front: three walking legs on either side, bent at the knee
+    ctx.strokeStyle = limb; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const go = f.walk ? Math.sin(f.ph * 3 + i * 2.1 + (side > 0 ? 0 : Math.PI)) : 0;
+      ctx.moveTo(side * (11 + i), -up + 5); ctx.lineTo(side * (22 + i * 5.5) + go * 1.5, -up - 3 + i * 5 - Math.max(0, go) * 2); ctx.lineTo(side * (20 + i * 9) + go * 2.5, -Math.max(0, go) * 3);
     }
     ctx.stroke();
-    // the body
-    ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(0, -lift, 18, 10, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = top; ctx.beginPath(); ctx.ellipse(-1, -lift - 3.5, 14, 5.5, 0, 0, TAU); ctx.fill();
-    // the two hairy arms
-    const arm = [];
-    for (const side of [0, 1]) {
-      const a = -0.35 - wave * 0.3 + side * 0.15 - tuck * 0.35, b = a + 0.7 + tuck * 1.4; // scared, it folds its arms in front of its face
-      const ex = 14 + Math.cos(a) * 22, ey = -lift - 2 + Math.sin(a) * 22;
-      const hx = ex + Math.cos(b) * (18 - tuck * 4), hy = ey + Math.sin(b) * (18 - tuck * 4);
-      arm.push([[14, -lift - 2], [ex, ey], [hx, hy]]);
-    }
-    ctx.strokeStyle = limb; ctx.lineWidth = 3.6; ctx.beginPath();
-    for (const [p0, p1, p2] of arm) { ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
-    ctx.stroke();
-    // the fine pale hairs along the arms, swaying a little
-    ctx.strokeStyle = hair; ctx.lineWidth = 0.8; ctx.beginPath();
-    for (const [p0, p1, p2] of arm) {
-      for (const [a0, a1] of [[p0, p1], [p1, p2]]) {
+    // the two long arms, each waving in its own time; scared, it folds them in front of its face
+    const arms = [-1, 1].map(side => {
+      const w = Math.sin(f.ph * 1.2 + (side > 0 ? 0 : 2.1)) * awake, a = 0.62 + w * 0.2 - tuck * 0.55, b = 1.15 + w * 0.42 + tuck * 1.55;
+      const p0 = [side * 12, -up - 3], p1 = [p0[0] + side * Math.cos(a) * 24, p0[1] - Math.sin(a) * 24], p2 = [p1[0] + side * Math.cos(b) * 24, p1[1] - Math.sin(b) * 24];
+      return { side, b, p0, p1, p2 };
+    });
+    const hairs = () => {
+      ctx.strokeStyle = hair; ctx.lineWidth = 1; ctx.beginPath();
+      for (const { side, p0, p1, p2 } of arms) for (const [a0, a1, from] of [[p0, p1, 0.35], [p1, p2, 0.02]]) {
         const dx = a1[0] - a0[0], dy = a1[1] - a0[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-        for (let t = a0 === p0 ? 0.42 : 0.1; t < 1; t += 0.12) {
-          const x = a0[0] + dx * t, y = a0[1] + dy * t, sway = Math.sin(f.ph * 2 + t * 6) * 1.2;
-          ctx.moveTo(x, y); ctx.lineTo(x + nx * 5 + sway, y + ny * 5);
-          ctx.moveTo(x, y); ctx.lineTo(x - nx * 5 + sway, y - ny * 5);
+        for (let q = from; q < 0.98; q += 0.085) {
+          const x = a0[0] + dx * q, y = a0[1] + dy * q, sway = Math.sin(f.ph * 2 + q * 5 + side) * 1.3, l = 5.5 + Math.sin(q * 40) * 1.2;
+          ctx.moveTo(x + nx * l + sway, y + ny * l + 1.2); ctx.lineTo(x, y); ctx.lineTo(x - nx * l + sway, y - ny * l + 1.2);
         }
       }
-    }
-    ctx.stroke();
-    // small pincers at the ends
-    ctx.fillStyle = limb;
-    for (const [, , p2] of arm) { ctx.beginPath(); ctx.ellipse(p2[0], p2[1], 3.6, 2, 0.4, 0, TAU); ctx.fill(); }
-    // tiny pale eyes, nearly blind
-    ctx.fillStyle = sh("#f2ecdc"); ctx.beginPath(); ctx.arc(16, -lift - 5, 1.1, 0, TAU); ctx.fill();
+      ctx.stroke();
+    };
+    const drawArms = () => {
+      hairs();
+      ctx.strokeStyle = limb; ctx.lineWidth = 4.4; ctx.beginPath(); for (const { p0, p1, p2 } of arms) { ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); } ctx.stroke();
+      // the pincers: two fingers with a gap between them
+      for (const { side, b, p2 } of arms) { const gap = 0.16 + Math.max(0, Math.sin(f.ph * 1.7 + side)) * 0.16 * awake; ctx.save(); ctx.translate(p2[0], p2[1]); ctx.scale(side, 1); ctx.rotate(-b); ctx.fillStyle = limb; for (const e of [-1, 1]) { ctx.save(); ctx.rotate(e * gap); ctx.beginPath(); ctx.ellipse(5, e * 1.3, 6.5, 2.1, 0, 0, TAU); ctx.fill(); ctx.restore(); } ctx.restore(); }
+    };
+    if (tuck < 0.5) drawArms();
+    ctx.save(); ctx.translate(0, -up);
+    fillWith(P(YETI_SHELL), shell);
+    paintInside(P(YETI_SHELL), top, P("M -30 -20 L 30 -20 L 30 -3 C 14 3 -14 3 -30 -3 Z"));
+    // tiny pale eyes, nearly blind, and the mouth
+    ctx.fillStyle = hair; ctx.beginPath(); for (const x of [-4.5, 4.5]) { ctx.moveTo(x + 1.5, -4.5); ctx.arc(x, -4.5, 1.5, 0, TAU); } ctx.fill();
+    ctx.strokeStyle = limb; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-4, 5); ctx.quadraticCurveTo(0, 7, 4, 5); ctx.moveTo(-1.5, 6); ctx.lineTo(-2, 9.5); ctx.moveTo(1.5, 6); ctx.lineTo(2, 9.5); ctx.stroke();
+    ctx.restore();
+    if (tuck >= 0.5) drawArms();
     ctx.restore();
   }
   function moveYetiCrab(f, F, k) {

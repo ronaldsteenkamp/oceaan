@@ -32,7 +32,7 @@ Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout o
   - Wel: rog, sidderrog, gitaarrog, luipaardhaai, ijsvis, holenvis, garnaal en remipede (zij zweven), schol en bot als ze opzwemmen, en de driepootvis en yetikrab met een eigen ovaal.
   - Niet: alle andere bodemdieren, zoals krab, kreeft, zeester, zee-egel, heremietkreeft, zeekomkommer, grondel, degenkrab en kokosnootoctopus. Strandkrab en wulk roepen `sandShadow` wel aan, maar er verschijnt niets, omdat ze niet zweven.
   - Het donkere ovaal onder de bidsprinkhaankreeft en de pistoolgarnaal is een hol, geen schaduw.
-  - Voorstel: één gedeelde schaduw onder elk dier dat op de bodem loopt of ligt, smal en zacht, en breder en lichter als het dier zweeft. Niet onder dieren die half in het zand zitten (kokkel, wadpier, ingegraven schol) of vastgegroeid zijn (koraal, spons, anemoon). Dit is ronde 1.
+  - Voorstel: één gedeelde schaduw onder elk dier dat op de bodem loopt of ligt, smal en zacht, en breder en lichter als het dier zweeft. Niet onder dieren die half in het zand zitten (kokkel, wadpier, ingegraven schol) of vastgegroeid zijn (koraal, spons, anemoon). **Opgelost in ronde 1** (`floorShade` in `src/01-basis.js`).
 - **Stijf lijf.** Haaien, walvissen en veel vissen kantelen alleen hun staart. Eén gedeelde buiging van het achterlijf verbetert in één keer ongeveer veertig dieren: zijwaarts voor vissen en haaien (de staart wordt smaller en breder), op en neer voor walvissen.
 - **Slakken zonder kruipgolf.** Zeenaaktslakken, zeehaas en wulk schuiven als een geheel.
 
@@ -42,9 +42,27 @@ Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout o
 - **Niet hersteld:** aalscholver, eidereend, papegaaiduiker en jan-van-gent hebben een losse tekening voor boven en voor onder water, die in één beeld wisselen. Dat vraagt een nieuwe tussenhouding en hoort dus in fase 3.
 - Tekentijd van alle dieren samen: van 12,6 naar 13,6 ms. Geen dier werd meer dan ongeveer 0,1 ms zwaarder. De grootste verschillen zitten bij walvishaai, blauwe vinvis, gewone vinvis, orka en zeepaardje.
 
+## Ronde 1: bodem (fase 3)
+
+Alle cijfers hieronder bij de dieren zijn van fase 1. Dit is er in ronde 1 veranderd:
+
+- **Schaduw**: 25 bodemdieren hebben nu dezelfde smalle, zachte schaduw. Hij wordt smaller als het dier omdraait, en breder en lichter als de slijkspringer springt. Geen schaduw onder dieren die half in het zand zitten of vastgegroeid zijn, onder de grondel en de zeewolf in hun hol, en onder krabben in het zeewier van de Sargassozee.
+- **Schorpioenvis**: grote kop met brede bek, stekels met huid ertussen, gebandeerde staart en een waaiervin. Komt de duiker dichtbij, dan gaan de stekels en de vin omhoog.
+- **Reuzenpissebed**: overlappende platen, zeven poten met een loopgolf, een staartschild. Hij drukt zich plat als hij schrikt.
+- **Yetikrab**: van voren gezien, met twee harige armen die elk in een eigen ritme zwaaien.
+- **Wulk**: huis met vier windingen, kop en voet uit één stuk. Hij trekt zich terug in zijn huis.
+- **Krill**: elk dier met eigen stand, pootjes, sprieten en staart.
+- **Garnaal**: gebogen achterlijf met staartwaaier; vlucht met een klap van de staart.
+- **Sponzen**: gebogen buizen met rand, poriën en een gedeelde voet; de vaasspons heeft ribbels.
+- **Zeekomkommer**: platte buik en een kruipgolf door het lijf.
+- **Zee-egel**: spitse stekels die naar het gevaar wijzen.
+- **Reuzenschelp**: alleen de schaduw; de tekening is ongemoeid gelaten.
+
+Tekentijd: de reuzenpissebed is het meest gestegen (van 0,05 naar ongeveer 0,14 ms); de andere bewegende dieren hoogstens enkele honderdsten. De sponzen worden in het spel één keer in de achtergrond getekend en kosten daarna niets.
+
 ## Voorstel voor verbeterrondes
 
-1. **Bodem**: gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
+1. **Bodem** (gedaan, wacht op akkoord): gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
 2. **Zeezoogdieren en vogels**: `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
 3. **Haaien en roggen**: gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
 4. **Grote walvissen**: gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.

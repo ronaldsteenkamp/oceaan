@@ -141,24 +141,44 @@
     ctx.restore();
   }
 
+  // A sponge stands still, so its outlines are made once per spot and size. Each layer is a path and how it is painted:
+  // c and d are the light and dark colour, lit a veil of light, and a line has a width.
+  function spongeLayers(p, x, y) {
+    const w = p.w, h = p.h, L = [], put = (how, wide) => { const path = new Path2D(); L.push({ path, how, wide }); return path; };
+    const foot = (o, r) => { o.ellipse(x, y, r, w * 0.3, 0, Math.PI, TAU); o.closePath(); };
+    if (p.type === "barrel") {
+      let o = put("c"); foot(o, w * 1.05);
+      o.moveTo(x - w * 0.62, y); o.bezierCurveTo(x - w * 0.95, y - h * 0.35, x - w * 1.2, y - h * 0.7, x - w * 0.88, y - h); o.lineTo(x + w * 0.88, y - h); o.bezierCurveTo(x + w * 1.2, y - h * 0.7, x + w * 0.95, y - h * 0.35, x + w * 0.62, y); o.closePath();
+      // its ridges run from the foot to the rim, and the light falls along the left side
+      o = put("d", Math.max(0.8, w * 0.08));
+      for (const q of [-0.72, -0.38, 0, 0.38, 0.72]) { o.moveTo(x + q * w * 0.62, y - w * 0.04); o.bezierCurveTo(x + q * w * 0.95, y - h * 0.35, x + q * w * 1.2, y - h * 0.7, x + q * w * 0.95, y - h); }
+      o = put("lit"); o.moveTo(x - w * 0.62, y); o.bezierCurveTo(x - w * 0.95, y - h * 0.35, x - w * 1.2, y - h * 0.7, x - w * 0.88, y - h); o.lineTo(x - w * 0.5, y - h); o.bezierCurveTo(x - w * 0.68, y - h * 0.7, x - w * 0.54, y - h * 0.35, x - w * 0.35, y); o.closePath();
+      put("c").ellipse(x, y - h, w * 0.98, w * 0.3, 0, 0, TAU); L.push({ path: L[3].path, how: "lit" });
+      put("d").ellipse(x, y - h, w * 0.74, w * 0.19, 0, 0, TAU);
+      return L;
+    }
+    // three tubes that lean away from each other, wider towards the top, with a thick rim and pores
+    // (they never cross, so all three go in one path per layer)
+    const body = put("c"), side = put("lit", w * 0.13), rim = put("lit"), dark = put("d");
+    foot(body, w * 1.2);
+    for (let i = 0; i < 3; i++) {
+      const th = h * (0.6 + 0.2 * ((i + 1) % 3)), bx = x + (i - 1) * w * 0.55, tx = bx + ((i - 1) * 0.38 + 0.1) * w, ty = y - th, a = w * 0.23, b = w * 0.31, at = q => bx + (tx - bx) * q * q;
+      let o = body; o.moveTo(bx - a, y); o.quadraticCurveTo(bx - a * 0.9, y - th * 0.55, tx - b, ty); o.lineTo(tx + b, ty); o.quadraticCurveTo(bx + a * 1.1, y - th * 0.55, bx + a, y); o.closePath();
+      o.moveTo(tx + b * 1.12, ty); o.ellipse(tx, ty, b * 1.12, w * 0.14, 0, 0, TAU);
+      o = side; o.moveTo(at(0.15) - a * 0.45, y - th * 0.15); o.quadraticCurveTo(bx - a * 0.4, y - th * 0.6, tx - b * 0.5, ty + w * 0.17);
+      rim.moveTo(tx + b * 1.12, ty); rim.ellipse(tx, ty, b * 1.12, w * 0.14, 0, 0, TAU);
+      o = dark; for (let j = 0; j < 5; j++) { const q = 0.22 + j * 0.15, px = at(q) + (j % 2 ? 0.45 : -0.1) * a, r = w * 0.035; o.moveTo(px + r, y - th * q); o.arc(px, y - th * q, r, 0, TAU); }
+      o.moveTo(tx + b * 0.74, ty); o.ellipse(tx, ty, b * 0.74, w * 0.08, 0, 0, TAU);
+    }
+    return L;
+  }
   function drawSponges(g) {
+    ctx.lineCap = "butt";
     for (const p of g.parts) {
-      const x = g.x + p.dx, y = sandY(x) + 6 * u, c = sh(p.color), d = sh(p.color, 0.25);
-      if (p.type === "barrel") {
-        ctx.fillStyle = c;
-        ctx.beginPath(); ctx.moveTo(x - p.w * 0.7, y); ctx.quadraticCurveTo(x - p.w * 1.1, y - p.h * 0.6, x - p.w * 0.9, y - p.h); ctx.lineTo(x + p.w * 0.9, y - p.h); ctx.quadraticCurveTo(x + p.w * 1.1, y - p.h * 0.6, x + p.w * 0.7, y); ctx.fill();
-        ctx.save(); ctx.clip(); // the rings follow the wall of the vase
-        ctx.strokeStyle = d; ctx.lineWidth = Math.max(0.8, p.w * 0.06);
-        for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - p.w * 1.1, y - p.h * i / 4); ctx.lineTo(x + p.w * 1.1, y - p.h * i / 4); ctx.stroke(); }
-        ctx.restore();
-        ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(x, y - p.h, p.w * 0.9, p.w * 0.25, 0, 0, TAU); ctx.fill();
-      } else {
-        for (let i = 0; i < 3; i++) {
-          const tx = x + (i - 1) * p.w * 0.7, th = p.h * (0.6 + 0.2 * ((i + 1) % 3));
-          ctx.fillStyle = c; ctx.fillRect(tx - p.w * 0.25, y - th, p.w * 0.5, th);
-          ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(tx, y - th, p.w * 0.25, p.w * 0.1, 0, 0, TAU); ctx.fill();
-        }
-      }
+      const x = g.x + p.dx, y = sandY(x) + 6 * u, spot = x + " " + y + " " + p.w + " " + p.h;
+      if (p.spot !== spot) { p.spot = spot; p.layers = spongeLayers(p, x, y); }
+      const paint = { c: sh(p.color), d: sh(p.color, 0.25), lit: "rgba(255,255,255,0.13)" };
+      for (const l of p.layers) if (l.wide) { ctx.strokeStyle = paint[l.how]; ctx.lineWidth = l.wide; ctx.stroke(l.path); } else fillWith(l.path, paint[l.how]);
     }
   }
   Object.assign(GROUND_DRAW, { wheel: drawWheel, idol: drawIdol, phonebox: drawPhonebox, sponges: drawSponges });
@@ -346,6 +366,7 @@
     if (c.x < scene.floorL + 40 * u) c.dir = 1;
     if (c.x > scene.floorR - 40 * u) c.dir = -1;
     const s = c.s, y = sandY(c.x) + 5 * u, body = sh("#d8783a"), joint = sh("#f0d8b0");
+    floorShade(c, c.x, y, s * 1.5);
     ctx.save(); ctx.translate(c.x, y);
     ctx.strokeStyle = body; ctx.lineWidth = Math.max(1, s * 0.06); ctx.lineCap = "round"; ctx.lineJoin = "round";
     for (let i = 0; i < 4; i++) {

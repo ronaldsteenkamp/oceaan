@@ -12,7 +12,7 @@
     const s = f.s, walk = Math.sin(f.ph * 6);
     if (f.raise === undefined) f.raise = 0;
     f.raise += ((near(f.x, f.cy - s * 0.2, 110 * u) > 0 ? 1 : 0) - f.raise) * 0.08 * frameK;
-    sandShadow(f, s * 0.42);
+    floorShade(f, f.x, f.cy, s * 0.46);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const shell = sh("#5e6a38"), dark = sh("#3e4824"), rim = sh("#7a8446"), leg = sh("#4c5630"), tip = sh("#2a2e1c"), belly = sh("#c8803a");
     // four walking legs on each side, stepping in turn
@@ -90,39 +90,46 @@
   // ---- whelk -----------------------------------------------------------------------------------------------
   // A big sea snail with a pointed, ribbed shell. It creeps over the bottom on its broad foot and smells its way
   // with a long siphon held up like a snorkel. When the diver comes close it pulls the siphon in.
-  const WHK_SHELL = "M 30 -16 C 28 -36 8 -44 -12 -40 L -56 -44 C -44 -34 -38 -26 -32 -18 C -22 -8 10 -4 30 -16 Z";
+  // four round whorls from the tip to the opening: x, y, half length, half height
+  const WHORLS = [[-46, -37, 6.5, 5.5], [-36, -33, 11, 10], [-20, -27.5, 17, 15.5], [4, -21, 26, 20]];
+  const WHK_FOOT = "M -40 0 C -40 -5 -26 -9 -8 -10 L 26 -13 C 32 -18 42 -18 46 -13 C 49 -9 48 -5 43 -3 C 40 -1 38 0 34 0 Z";
   function drawWhelk(f) {
     const s = f.s;
     if (f.tube === undefined) f.tube = 1;
     f.tube += ((near(f.x, f.cy - s * 0.3, 100 * u) > 0 ? 0 : 1) - f.tube) * 0.06 * frameK;
-    sandShadow(f, s * 0.45);
+    floorShade(f, f.x, f.cy, s * 0.46);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const foot = sh("#d6c7a2"), mottle = sh("#a8946a"), tube = sh("#8a7656"), shell = sh("#c9b48a"), dark = sh("#9c8560"), mouth = sh("#e8d8b0");
-    // the broad foot, a little mottled, rippling as it creeps
-    ctx.fillStyle = foot; ctx.beginPath(); ctx.ellipse(6, -4, 38, 6 + Math.sin(f.ph * 2) * 0.6, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = mottle; ctx.beginPath();
-    for (const x of [-22, -6, 10, 26]) { ctx.moveTo(x + 3, -4); ctx.ellipse(x, -4, 3, 1.4, 0, 0, TAU); }
-    ctx.fill();
-    // two feelers with tiny eyes, and the siphon held up like a snorkel
-    ctx.fillStyle = foot; ctx.beginPath(); ctx.ellipse(36, -9, 8, 5.5, -0.3, 0, TAU); ctx.fill(); // the head
-    ctx.strokeStyle = tube; ctx.lineCap = "round"; ctx.lineWidth = 1.3;
-    for (const dy of [0, 3]) { ctx.beginPath(); ctx.moveTo(41, -11 + dy); ctx.lineTo(54, -16 + dy + Math.sin(f.ph * 2 + dy) * 1.5); ctx.stroke(); }
-    if (f.tube > 0.05) {
-      const t = f.tube, sway = Math.sin(f.ph * 1.6) * 3;
-      ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(26, -18); ctx.quadraticCurveTo(38 + sway, -22 - 6 * t, 40 + sway * 1.4, -20 - 16 * t); ctx.stroke();
-      ctx.fillStyle = mouth; ctx.beginPath(); ctx.ellipse(40 + sway * 1.4, -20 - 16 * t, 2.6, 1.4, 0, 0, TAU); ctx.fill();
+    // it creeps: the head reaches out and the shell follows with a small tug; scared, the head draws in under the shell
+    const creep = Math.sin(f.ph * 1.6), out = f.tube, reach = (1 + creep * 0.05) * (0.8 + 0.2 * out);
+    if (out > 0.05) {
+      const sway = Math.sin(f.ph * 1.6 + 1) * 3;
+      ctx.strokeStyle = tube; ctx.lineCap = "round"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(25, -19); ctx.quadraticCurveTo(38 + sway, -24 - 6 * out, 40 + sway * 1.4, -22 - 16 * out); ctx.stroke();
+      ctx.fillStyle = mouth; ctx.beginPath(); ctx.ellipse(40 + sway * 1.4, -22 - 16 * out, 2.6, 1.4, 0, 0, TAU); ctx.fill();
     }
-    // the shell: a light body whorl, darker towards the pointed top, with the lines of the whorls and a few ribs
-    fillWith(P(WHK_SHELL), shell);
-    paintInside(P(WHK_SHELL), dark, P("M -70 -60 L -6 -60 C -4 -40 -12 -24 -24 -6 L -70 -6 Z"));
-    ctx.save(); ctx.clip(P(WHK_SHELL));
-    // the seams between the smaller whorls run along with the first one; the ribs stand on the big whorl only
-    ctx.strokeStyle = shell; ctx.lineWidth = 1.2;
-    for (const x of [-22, -33, -43]) { ctx.beginPath(); ctx.moveTo(x + 5, -48); ctx.quadraticCurveTo(x + 5, -34, x - 6, -14); ctx.stroke(); }
-    ctx.strokeStyle = dark;
-    for (const x of [2, 11, 20]) { ctx.beginPath(); ctx.moveTo(x, -46); ctx.quadraticCurveTo(x + 1, -26, x - 9, -4); ctx.stroke(); }
+    // the foot and the head are one piece, with two feelers and an eye at the foot of the front one
+    ctx.save(); ctx.scale(reach, 1);
+    ctx.strokeStyle = foot; ctx.lineCap = "round"; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (const [x, y, d] of [[40, -14, 0], [44, -11, 1]]) { ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 6 * out, y - 5, x + 12 * out, y - 4 + Math.sin(f.ph * 2 + d) * 1.5); }
+    ctx.stroke();
+    fillWith(P(WHK_FOOT), foot);
+    ctx.fillStyle = mottle; ctx.beginPath(); for (const [x, y] of [[-26, -3.5], [-12, -5], [2, -3.5], [16, -5], [29, -4], [37, -9]]) { ctx.moveTo(x + 2.6, y); ctx.ellipse(x, y, 2.6, 1.3, 0, 0, TAU); } ctx.fill();
+    ctx.fillStyle = "#1a1612"; ctx.beginPath(); ctx.arc(41.5, -13, 1.3 * Math.min(1, out * 2), 0, TAU); ctx.fill();
     ctx.restore();
-    ctx.fillStyle = mouth; ctx.beginPath(); ctx.ellipse(22, -18, 7, 4, -0.5, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(-creep * 0.9, (1 - out) * 3); ctx.rotate(creep * 0.015);
+    // from the tip to the opening: each whorl lies over the smaller one, with a dark seam and curved ribs
+    for (const [x, y, a, b] of WHORLS) {
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(x - a * 0.07 - 0.6, y + 0.3, a, b, 0.25, 0, TAU); ctx.fill();
+      ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(x, y, a * 0.97, b * 0.97, 0.25, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.1 + a * 0.02; ctx.beginPath();
+      for (const q of a > 9 ? [-0.5, -0.12, 0.26] : [-0.1]) { const h = b * 0.8 * Math.sqrt(1 - q * q); ctx.moveTo(x + q * a + h * 0.1, y - h); ctx.quadraticCurveTo(x + q * a + a * 0.26, y, x + q * a - h * 0.18, y + h * 0.9); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.ellipse(5, -33, 15, 4.5, 0.2, 0, TAU); ctx.fill();
+    // the opening, with its pale lip and the notch where the siphon comes out
+    ctx.fillStyle = mouth; ctx.beginPath(); ctx.moveTo(24, -30); ctx.bezierCurveTo(32, -26, 34, -16, 29, -9); ctx.bezierCurveTo(24, -7, 16, -8, 14, -12); ctx.bezierCurveTo(19, -16, 23, -22, 24, -30); ctx.fill();
+    ctx.fillStyle = tube; ctx.beginPath(); ctx.moveTo(25, -25); ctx.bezierCurveTo(29.5, -22, 30, -15, 27, -11); ctx.bezierCurveTo(24, -10, 20, -10.5, 19, -12.5); ctx.bezierCurveTo(23, -16, 25, -20, 25, -25); ctx.fill();
+    ctx.restore();
     ctx.restore();
   }
 

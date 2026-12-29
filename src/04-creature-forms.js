@@ -140,6 +140,7 @@
   function drawCrabShape(c, x, y) {
     const cl = climateHere(c), s = c.s, deep = cl === "deep", cold = cl === "cold";
     const col = sh(CRAB_TINTS[cl][c.color] || c.color), dark = sh("#5a2418"), leg = [0, 1, 2, 3];
+    if (!(scene.decor && scene.decor.crabY)) floorShade(c, x, y, s * (deep ? 1.35 : 1.0));
     ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100);
     ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
     const step = (i, side) => c.pause > 0 ? 0 : Math.max(0, Math.sin(c.leg + i * 2 + (side > 0 ? 0 : Math.PI))) * 13;

@@ -79,33 +79,44 @@
 
   // A brown shrimp: sand-coloured and almost see-through, with speckles, long feelers and a tail fan. It glides
   // just over the sand; when the diver comes close it flicks its tail and darts off.
-  const SHRIMP_BODY = "M 40 -1 C 36 -7 24 -10 10 -10 C -6 -10 -22 -8 -32 -4 L -34 2 C -24 5 -8 6 8 6 C 24 6 36 4 40 -1 Z";
-  const SHRIMP_FAN = "M 3 -2.4 L 0 -2.8 L -11 -8 L -15 -2 L -15 2 L -11 8 L 0 2.8 L 3 2 Z";
+  const SHRIMP_HEAD = "M 43 -7 C 38 -12 26 -14 12 -13 C 6 -12 2 -8 2 -3 C 3 2 8 4 16 4 C 28 4 38 0 43 -7 Z";
+  const SHRIMP_FAN = "M 4 -1.7 C -4 -4 -10 -8 -15 -9 C -18 -5 -18 5 -15 9 C -10 8 -4 4 4 1.7 Z";
   function drawShrimp(f) {
     const s = f.s;
+    // scared it claps its tail under its body: quick beats that die away
+    const flap = f.flick > 0 ? Math.sin(Math.min(1, f.flick * 3 % 1) * Math.PI) * Math.min(1, f.flick * 1.5) : 0;
     sandShadow(f, s * 0.28);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.9) * 0.05);
     const body = sh("#c8bca0"), dark = sh("#7a6a50");
-    ctx.save(); ctx.translate(-33, -1); ctx.rotate(Math.sin(f.ph * 2.4) * 0.25); fillWith(P(SHRIMP_FAN), dark); ctx.restore();
-    fillWith(P(SHRIMP_BODY), body);
-    // the segments of the tail and a scatter of dark speckles
-    ctx.save(); ctx.clip(P(SHRIMP_BODY));
-    ctx.strokeStyle = dark; ctx.lineWidth = 0.9;
-    ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = -26 + i * 7; ctx.moveTo(x, -12); ctx.quadraticCurveTo(x + 2, -2, x, 8); } ctx.stroke();
-    ctx.fillStyle = dark;
-    ctx.beginPath(); for (const [x, y] of [[-20, -4], [-8, -6], [4, -3], [14, -7], [24, -4], [-14, 1], [10, 2]]) { ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, TAU); } ctx.fill();
-    ctx.restore();
-    // walking legs underneath, paddling
-    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.lineCap = "round";
-    ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = 22 - i * 7, sw = Math.sin(f.ph * 6 + i) * 2; ctx.moveTo(x, 5); ctx.lineTo(x - 2 + sw, 11); } ctx.stroke();
-    // two long feelers that sweep forward, and the eyes on top of the head
-    ctx.strokeStyle = sh("#a8987a"); ctx.lineWidth = 0.8;
-    ctx.beginPath(); for (const [a, b] of [[0, 0.6], [1, -0.4]]) { ctx.moveTo(36, -5); ctx.quadraticCurveTo(58, -14 + a * 6, 74 + Math.sin(f.ph * 1.5 + b) * 4, -6 + b * 10); } ctx.stroke();
-    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(32, -9, 2.4, 0, TAU); ctx.arc(28, -9.5, 2, 0, TAU); ctx.fill();
+    // the tail part: a chain of segments that arches up behind the head and bends down towards the fan
+    const bend = 0.27 + Math.sin(f.ph * 1.8) * 0.035 + flap * 0.42, pts = [[12, -4]];
+    let a = Math.PI + 0.42;
+    for (let i = 0; i < 6; i++) { const p = pts[i]; pts.push([p[0] + Math.cos(a) * 8.6, p[1] + Math.sin(a) * 8.6]); a -= bend * (i ? 1 : 0.6); }
+    // swimming legs under the tail, walking legs under the chest, all in a wave from back to front
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 1; i < 5; i++) { const p = pts[i], w = Math.sin(f.ph * 6 + i * 0.9) * 2.6; ctx.moveTo(p[0], p[1] + 3); ctx.lineTo(p[0] - 1 + w, p[1] + 12 - i); }
+    for (let i = 0; i < 4; i++) { const x = 28 - i * 6, w = Math.sin(f.ph * 4 + i * 1.3) * 2; ctx.moveTo(x, 2); ctx.lineTo(x + 3 + w * 0.4, 7); ctx.lineTo(x - 1 + w, 12.5); }
+    ctx.stroke();
+    taperPath(pts, [8, 8.2, 8, 7.2, 6, 4.6, 3.2], 2); ctx.fillStyle = body; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = dark; ctx.lineWidth = 0.9; ctx.beginPath();
+    for (let i = 1; i < 6; i++) { const p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], n = 1.1; ctx.moveTo(p[0] - dy * n, p[1] + dx * n); ctx.quadraticCurveTo(p[0] + dx * 0.35, p[1] + dy * 0.35, p[0] + dy * n, p[1] - dx * n); }
+    ctx.stroke(); ctx.restore();
+    const end = pts[6], tail = a + bend - Math.PI;
+    ctx.save(); ctx.translate(end[0], end[1]); ctx.rotate(tail); fillWith(P(SHRIMP_FAN), dark); ctx.restore();
+    fillWith(P(SHRIMP_HEAD), body);
+    ctx.fillStyle = dark; ctx.beginPath(); for (const [x, y] of [[8, -7], [16, -9], [14, -2], [23, -5], [30, -3]]) { ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, TAU); }
+    for (const [i, q] of [[2, -3], [3, 2], [4, -2]]) { ctx.moveTo(pts[i][0] + 1.1, pts[i][1] + q); ctx.arc(pts[i][0], pts[i][1] + q, 1.1, 0, TAU); }
+    ctx.fill();
+    // two long feelers that sweep forward, folded back when it shoots away, and the eyes on top of the head
+    ctx.strokeStyle = sh("#a8987a"); ctx.lineWidth = 0.9;
+    ctx.beginPath(); for (const [b, q] of [[0, 0.6], [1, -0.4]]) { ctx.moveTo(41, -8); ctx.quadraticCurveTo(58, -18 + b * 6, 74 + Math.sin(f.ph * 1.5 + q) * 4, -9 + b * 10); } ctx.stroke();
+    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(35, -11.5, 2.4, 0, TAU); ctx.moveTo(33, -12.5); ctx.arc(31, -12.5, 2, 0, TAU); ctx.fill();
     ctx.restore();
   }
-  function dartShrimp(f) {
-    if (near(f.x, f.cy || 0, 100 * u) > 0) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 140 * u));
+  function dartShrimp(f, F, k) {
+    const scared = near(f.x, f.cy || 0, 100 * u) > 0;
+    f.flick = scared && !f.fled ? 1 : Math.max(0, (f.flick || 0) - 0.022 * k); f.fled = scared;
+    if (scared) f.tx = Math.max(30 * u, Math.min(W - 30 * u, f.x + (Math.sign(f.x - nearX) || 1) * 140 * u));
   }
 
   // A common eider, a drake: a white back and breast, a black belly and cap, a pale green nape and a long sloping

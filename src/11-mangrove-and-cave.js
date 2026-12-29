@@ -225,6 +225,7 @@
     if (k === 0) g.open = target;
     const s = g.s, y = sandY(g.x) + 5 * u, lip = s * (0.06 + g.open * 0.3), cy = -s * 0.38;
     const shell = sh("#d8d0c0"), ridge = sh("#a89c88");
+    floorShade(g, g.x, y, s * 0.95);
     ctx.save(); ctx.translate(g.x, y);
     ctx.fillStyle = sh(g.mantle);
     ctx.beginPath(); ctx.ellipse(0, cy, s * 0.85, lip + s * 0.04, 0, 0, TAU); ctx.fill();
@@ -416,6 +417,7 @@
     if (l.x < scene.floorL + 30 * u) l.dir = 1;
     if (l.x > scene.floorR - 30 * u) l.dir = -1;
     const s = l.s, body = sh("#3f62a0"), dark = sh("#2c4272"), light = sh("#7a98c8");
+    floorShade(l, l.x, sandY(l.x) + 3 * u, s * 0.5);
     ctx.save(); ctx.translate(l.x, sandY(l.x) + 3 * u); ctx.scale(faceOf(l) * s / 100, s / 100);
     // walking legs
     ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -473,24 +475,48 @@
     ctx.restore();
   }
 
+  // A giant isopod: a woodlouse the size of a cat. Seven broad plates overlap like roof tiles, then come the narrow
+  // ones of the tail and a wide tail shield. A wave runs through its legs; when the diver comes close it ducks down.
+  const ISO_HEAD = "M 28 -23 C 36 -22 44 -17 46 -10 C 46 -6 43 -4 38 -3 L 27 -3 Z";
+  const ISO_TAIL = "M -30 -20 C -42 -20 -53 -14 -59 -5 L -56 -4.6 L -56 -2.2 L -52.6 -2.6 L -52 0 L -48 -1.2 C -42 0 -36 -0.5 -30 -1 Z";
+  const ISO_BACK = "M 7.3 -20.5 C 6.4 -24.5 4.6 -27.4 2 -29 L -9 -29 L -8.6 -21.5 Z";
+  const ISO_EDGE = "M -9.2 -28.6 C -8.6 -18 -8.8 -8 -11.4 2.2";
+  const ISO_PLATE = "M 9 -2 C 9 -15 7 -25 2 -29 L -9 -29 C -8 -18 -8 -9 -11 3 C -4 4 5 3 9 -2 Z";
+  // x, height and slope of the seven plates, and of the four narrow ones behind them
+  const ISO_PLATES = [[-20, 0.82, -0.13], [-11.5, 0.9, -0.1], [-2.5, 0.96, -0.05], [6.5, 0.98, 0.01], [15.5, 0.97, 0.05], [24, 0.91, 0.1], [32, 0.82, 0.16]];
   function drawIsopod(o, k) {
-    o.x += o.dir * o.speed * u * k; o.leg += 0.3 * k;
+    const s = o.s, scared = k > 0 && near(o.x, sandY(o.x) - s * 0.2, 110 * u) > 0;
+    o.duck = (o.duck || 0) + ((scared ? 1 : 0) - (o.duck || 0)) * Math.min(1, 0.06 * k);
+    const go = 1 - o.duck;
+    o.x += o.dir * o.speed * u * k * go; o.leg += 0.16 * k * go;
     if (o.x < scene.floorL + 20 * u) o.dir = 1;
     if (o.x > scene.floorR - 20 * u) o.dir = -1;
-    const s = o.s;
-    ctx.save(); ctx.translate(o.x, sandY(o.x) + 4 * u); ctx.scale(faceOf(o), 1);
-    ctx.strokeStyle = sh("#8a7a8a"); ctx.lineWidth = Math.max(0.7, s * 0.03);
-    for (let i = 0; i < 7; i++) { const x0 = -s * 0.4 + i * s * 0.12, sw = Math.sin(o.leg + i * 0.9) * s * 0.04; ctx.beginPath(); ctx.moveTo(x0, -s * 0.14); ctx.lineTo(x0 + sw * 0.5 - s * 0.02, -s * 0.05); ctx.lineTo(x0 + sw, 0); ctx.stroke(); }
-    ctx.translate(0, -s * 0.12); // its body stands on its legs
-    ctx.fillStyle = sh("#a898a8"); ctx.beginPath(); ctx.moveTo(-s * 0.45, -s * 0.08); ctx.lineTo(-s * 0.62, -s * 0.16); ctx.lineTo(-s * 0.62, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = sh("#b8a8b8"); ctx.beginPath(); ctx.ellipse(0, -s * 0.1, s * 0.5, s * 0.17, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = sh("#857585"); ctx.lineWidth = Math.max(0.7, s * 0.025);
-    for (let i = 1; i < 8; i++) {
-      const x = -s * 0.5 + i * s * 0.11, h = s * 0.16 * Math.sqrt(Math.max(0, 1 - (x / (s * 0.5)) ** 2));
-      ctx.beginPath(); ctx.moveTo(x, -s * 0.1 - h); ctx.lineTo(x + s * 0.02, -s * 0.1 + h * 0.6); ctx.stroke();
+    const y = sandY(o.x) + 4 * u;
+    floorShade(o, o.x, y, s * 0.55);
+    ctx.save(); ctx.translate(o.x, y); ctx.scale(faceOf(o) * s / 100, s / 100);
+    const body = sh("#b8a8b8"), mid = sh("#a898a8"), dark = sh("#857585"), limb = sh("#8a7a8a");
+    const stand = 7 * go;
+    // seven legs on the side we see: each lifts, swings forward and pushes back, one after the other
+    ctx.strokeStyle = limb; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 0; i < 7; i++) { const a = o.leg - i * 0.9, x = -19 + i * 8.6, fx = x + Math.cos(a) * 4.5 * go, up = Math.max(0, -Math.sin(a)) * 4 * go; ctx.moveTo(x, -stand - 3); ctx.lineTo(x + 3 + Math.cos(a) * 2 * go, -stand * 0.55 - up * 0.6); ctx.lineTo(fx, -up); }
+    ctx.stroke();
+    ctx.translate(0, -stand);
+    // two short feelers and a long one, which taps the ground
+    ctx.strokeStyle = limb; ctx.lineWidth = 1.6; const tap = Math.sin(o.leg * 0.5) * 3 * go;
+    ctx.beginPath(); ctx.moveTo(43, -13); ctx.quadraticCurveTo(54, -24 + tap + o.duck * 6, 66 - o.duck * 18, -9 + tap * 1.5 + o.duck * 5); ctx.moveTo(44, -10); ctx.quadraticCurveTo(50, -13, 54 - o.duck * 6, -7 + tap * 0.4); ctx.stroke();
+    fillWith(P(ISO_TAIL), mid);
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-33, -13); ctx.lineTo(-49, -5.5); ctx.stroke(); ctx.lineWidth = 1.7; ctx.lineCap = "butt";
+    // from tail to head every plate lies over the one behind it, with a dark edge where it overlaps
+    // the head stands behind the first plate
+    fillWith(P(ISO_HEAD), mid);
+    for (let i = -4; i < 7; i++) {
+      const tail = i < 0, [x, h, slope] = tail ? [-19.8 + i * 3.8, 0.8 + i * 0.045, -0.16] : ISO_PLATES[i];
+      ctx.save(); ctx.translate(x, Math.sin(o.leg - i * 0.9) * 0.9 * go); ctx.rotate(slope); ctx.scale(tail ? 0.62 : 1, h);
+      fillWith(P(ISO_PLATE), body); fillWith(P(ISO_BACK), "rgba(60,40,62,0.16)"); ctx.stroke(P(ISO_EDGE)); ctx.restore();
     }
-    ctx.strokeStyle = sh("#8a7a8a"); ctx.beginPath(); ctx.moveTo(s * 0.45, -s * 0.12); ctx.quadraticCurveTo(s * 0.65, -s * 0.3, s * 0.75, -s * 0.12); ctx.stroke();
-    ctx.fillStyle = "#1a141a"; ctx.beginPath(); ctx.ellipse(s * 0.38, -s * 0.14, s * 0.04, s * 0.025, 0, 0, TAU); ctx.fill();
+    // the wide eye of a deep-sea animal
+    ctx.fillStyle = "#1a141a"; ctx.beginPath(); ctx.moveTo(37.5, -17.5); ctx.quadraticCurveTo(43, -16.5, 44.5, -11.5); ctx.quadraticCurveTo(39, -11.5, 37.5, -17.5); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.beginPath(); ctx.arc(40.3, -15.2, 0.9, 0, TAU); ctx.fill();
     ctx.restore();
   }
 

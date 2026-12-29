@@ -311,6 +311,7 @@
 
   function drawStarfish(f) {
     const x = f.x, y = sandY(x) + 3 * u, s = f.s;
+    floorShade(f, x, y + s * 0.62, s * 0.75);
     ctx.save();
     ctx.translate(x, y - s * 0.55);
     ctx.rotate(f.rot + Math.sin(t * 0.1 + f.rot) * 0.05);
@@ -318,19 +319,28 @@
     ctx.restore();
   }
 
+  // a sea urchin: a low round body with sharp spines, which it turns towards whatever comes too close
   function drawUrchin(o) {
-    const x = o.x, y = sandY(x) + 5 * u, s = o.s;
-    ctx.strokeStyle = sh(o.color); ctx.lineWidth = Math.max(0.8, s * 0.08);
-    ctx.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const a = Math.PI + (i / 25) * Math.PI;
-      const l = s * (1.6 + ((i * 7) % 5) * 0.12) + Math.sin(t * 1.5 + i) * s * 0.06;
-      ctx.moveTo(x + Math.cos(a) * s * 0.6, y - s * 0.4 + Math.sin(a) * s * 0.6);
-      ctx.lineTo(x + Math.cos(a) * l, y - s * 0.4 + Math.sin(a) * l);
-    }
-    ctx.stroke();
-    ctx.fillStyle = sh(o.color);
-    ctx.beginPath(); ctx.ellipse(x, y - s * 0.35, s, s * 0.75, 0, 0, TAU); ctx.fill();
+    const x = o.x, y = sandY(x) + 5 * u, s = o.s, cy = y - s * 0.56;
+    const danger = near(x, cy, 110 * u) > 0;
+    o.aim = (o.aim || 0) + ((danger ? 1 : 0) - (o.aim || 0)) * Math.min(1, 0.07 * frameK);
+    if (danger) o.to = Math.atan2(Math.min(-20 * u, nearY - cy), nearX - x);
+    floorShade(o, x, y, s * 1.15);
+    const col = sh(o.color);
+    const spine = (a, from, l, w) => {
+      if (o.aim > 0.01) { let d = o.to - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += d * 0.42 * o.aim * Math.max(0, 1 - Math.abs(d) / 2.6); }
+      const c = Math.cos(a), n = Math.sin(a), bx = x + c * from * 1.1, by = cy + n * from * 0.75;
+      ctx.moveTo(bx - n * w, by + c * w); ctx.lineTo(x + c * l, Math.min(y + s * 0.02, cy + n * l * 0.94)); ctx.lineTo(bx + n * w, by - c * w);
+    };
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < 27; i++) spine(Math.PI * 0.95 + i / 26 * Math.PI * 1.1 + Math.sin(t * 0.8 + i * 1.7) * 0.05, s * 0.7, s * (1.62 + ((i * 7) % 5) * 0.12), s * 0.085);
+    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, cy + s * 0.04, s, s * 0.62, 0, 0, TAU); ctx.fill();
+    // light from above on the shell, and the short spines on the side we see
+    ctx.fillStyle = "rgba(255,255,255,0.08)"; for (const q of [1, 0.72]) { ctx.beginPath(); ctx.ellipse(x, cy - s * (0.32 - q * 0.17), s * 0.84 * q, s * 0.42 * q, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath();
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, r = s * (0.16 + (i % 4) * 0.13), px = x + Math.cos(a) * r * 1.3, py = cy + Math.sin(a) * r * 0.75, q = a + Math.sin(t * 0.8 + i) * 0.12, l = s * 0.42, w = s * 0.035; ctx.moveTo(px - Math.sin(q) * w, py + Math.cos(q) * w); ctx.lineTo(px + Math.cos(q) * l, py + Math.sin(q) * l * 0.8 - s * 0.05); ctx.lineTo(px + Math.sin(q) * w, py - Math.cos(q) * w); }
+    ctx.fill();
   }
 
   function drawOctopus(o, k) {
@@ -385,6 +395,7 @@
     const col = P0 ? `hsl(${P0.bodyHue + Math.sin(t * 0.15) * 12} ${P0.bodySat - o.scare * 15}% ${Math.min(90, light * P0.bodyLight * (1 - water.tintK * 0.6))}%)`
       : `hsl(${o.hue + Math.sin(t * 0.15) * 25} ${55 - o.scare * 25}% ${light * (1 - water.tintK * 0.6)}%)`;
     const x = o.x;
+    floorShade(o, x, y, s * 0.95);
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = "round";
     for (let i = 0; i < 8; i++) {
       const spread = (i - 3.5) / 3.5;

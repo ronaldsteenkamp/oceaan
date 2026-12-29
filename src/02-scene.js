@@ -118,12 +118,12 @@
   const range = (a, b) => a + rng() * (b - a);
   const chance = p => rng() < p;
   // The creatures only react to the diver, never to the mouse or a finger.
-  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX is where it came from.
-  let danger = null, nearX = 0;
+  // It also feels the hunter an animal is afraid of (danger, set per animal in 14-z-behaviour.js); nearX, nearY is where it came from.
+  let danger = null, nearX = 0, nearY = 0;
   const near = (x, y, R) => {
     let n = 0;
-    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) nearX = diver.x; }
-    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; } }
+    if (diverMode) { n = Math.max(0, 1 - Math.hypot(x - diver.x, y - diver.y) / R); if (n > 0) { nearX = diver.x; nearY = diver.y; } }
+    if (danger) { const h = 1 - Math.hypot(x - danger.x, y - danger.y) / Math.max(R, danger.r); if (h > n) { n = h; nearX = danger.x; nearY = danger.y; } }
     return n;
   };
 

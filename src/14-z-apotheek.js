@@ -332,6 +332,7 @@
     f.inkCool -= frameK / 60;
     if (f.inkCool <= 0 && near(f.x, f.cy - s * 0.15, 110 * u) > 0) { f.ink = 1; f.inkCool = 10; }
     f.ink = Math.max(0, f.ink - 0.006 * frameK);
+    floorShade(f, f.x, f.cy, s * 0.46);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100 * (1 + Math.sin(f.ph * 1.2) * 0.03));
     // the ink drifts up behind it and fades
     if (f.ink > 0) {

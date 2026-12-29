@@ -68,6 +68,7 @@
     if (f.hide === undefined) f.hide = 0;
     const scared = near(f.x, f.cy - s * 0.3, 120 * u) > 0;
     f.hide = Math.max(0, Math.min(1, f.hide + (scared ? 0.08 : -0.005) * frameK));
+    floorShade(f, f.x, f.cy - s * 0.03, s * 0.34);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const shell = sh("#7a4a26"), inner = sh("#e8d8b8"), fibre = sh("#4a2a12"), skin = sh("#b8763a"), dark = sh("#6a3a18"), suck = sh("#e8c8a0");
     // It hides in two steps: first it sinks into its bowl, then the other half shuts over it like a lid.
@@ -170,6 +171,7 @@
   // A crown-of-thorns starfish: a low purple dome with many short arms, all covered in long red spines.
   function drawCrownThorns(f) {
     const s = f.s;
+    floorShade(f, f.x, f.cy + s * 0.03, s * 0.54);
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.02); ctx.scale(s / 100, s / 100);
     const body = sh("#8a3a6a"), spine = sh("#e05a4a"), tip = sh("#f2c060");
     // the arms show as lumps along the bottom edge, curling up at the tips
@@ -238,6 +240,7 @@
     const s = f.s;
     if (Math.random() < 0.01 * frameK && f.cy !== undefined && f.dir) puff(f.x - f.dir * s * 0.2, f.cy, 1);
     const roll = f.roll || 0, legs = 3 + roll * 10;
+    floorShade(f, f.x, f.cy, s * 0.46);
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.04); ctx.scale(faceOf(f) * s / 100, s / 100);
     // on its back: the dome on the sand, the legs in the air, rocking
     if (roll > 0.01) { const up = 1 - 2 * roll; ctx.translate(0, -19 * roll - 10 * Math.sin(roll * Math.PI)); ctx.rotate(Math.sin(roll * Math.PI) * 0.7 + Math.sin(f.ph * 2.2) * 0.12 * roll); ctx.scale(1, Math.abs(up) < 0.15 ? 0.15 * (up < 0 ? -1 : 1) : up); }
@@ -284,6 +287,7 @@
   function drawMudskipper(f) {
     const s = f.s;
     f.flag = (f.flag || 0) + ((!f.hop && Math.sin(f.ph * 0.5) > 0.55 ? 1 : 0) - (f.flag || 0)) * Math.min(1, 0.16 * frameK);
+    floorShade(f, f.x, sandY(f.x) + 4 * u, s * 0.42, sandY(f.x) + 4 * u - f.cy);
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.12); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.hop ? -0.25 : -0.1);
     const sail = () => {
       if (f.flag < 0.03) return;
@@ -568,6 +572,7 @@
   const WOLF_TAIL = "M 0 -6 C -6 -10 -12 -8 -12 -3 C -12 0 -6 1 0 0 Z";
   function drawWolffish(f) {
     const s = f.s, gape = f.shell === undefined ? Math.max(0, Math.sin(f.ph * 0.4)) * 3 : f.threat * 6 + (1 - f.threat) * (f.shell > 0.05 ? Math.abs(Math.sin(f.ph * 4)) * 4 * f.shell : Math.max(0, Math.sin(f.ph * 0.4)) * 2);
+    if (f.home === undefined) floorShade(f, f.x, f.cy + s * 0.04, s * 0.5); // in a den the stone would cut it off
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.02); ctx.scale(faceOf(f) * s / 100, s / 100);
     const skin = sh("#6a7480"), band = sh("#3a424c"), fin = sh("#5a646e");
     ctx.save(); ctx.translate(-52, -2); ctx.rotate(Math.sin(f.ph * 1.5) * 0.15); fillWith(P(WOLF_TAIL), fin); ctx.restore();
@@ -767,16 +772,28 @@
   // A swarm of krill: dozens of tiny pink shrimp, the food of whales, penguins and seals.
   const KRILL = Array.from({ length: 34 }, (_, i) => [Math.cos(i * 2.4) * ((i * 37) % 100) / 100, Math.sin(i * 2.4) * ((i * 53) % 100) / 100 * 0.6, (i * 0.7) % TAU]);
   function drawKrill(f) {
-    const s = f.s, d = faceOf(f), l = Math.max(3, s * 0.07);
+    const s = f.s, d = faceOf(f), l = Math.max(3, s * 0.08);
     ctx.save(); ctx.translate(f.x, f.cy);
-    ctx.strokeStyle = sh("#e86a5a"); ctx.lineWidth = Math.max(1, l * 0.32); ctx.lineCap = "round";
+    ctx.strokeStyle = sh("#e86a5a"); ctx.lineCap = "round"; ctx.lineJoin = "round";
     const pts = KRILL.map(([ox, oy, p]) => [ox * s * 0.5 + Math.sin(f.ph * 0.7 + p) * s * 0.05, oy * s * 0.5 + Math.cos(f.ph * 0.9 + p) * s * 0.04]);
     if (f.shun) pts.forEach((q, i) => { const [mx, my] = krillDodge(f, i, q[0], q[1]); q[0] += mx; q[1] += my; });
-    ctx.beginPath();
-    for (const [x, y] of pts) { ctx.moveTo(x + d * l * 0.5, y); ctx.quadraticCurveTo(x, y - l * 0.25, x - d * l * 0.5, y + l * 0.15); }
+    // each has its own slant, rising and sinking on its paddling legs; to and from its own axes: a forward, b down
+    KRILL.forEach(([, , p], i) => { const a = Math.sin(f.ph * 0.6 + p * 1.7) * 0.5 - 0.12; pts[i].push(Math.cos(a) * l, Math.sin(a) * l, p); });
+    const to = (q, a, b, first) => { const x = q[0] + d * (q[2] * a - q[3] * b), y = q[1] + q[3] * a + q[2] * b; if (first) ctx.moveTo(x, y); else ctx.lineTo(x, y); };
+    // the body: a straight front and a tail that bends down
+    ctx.lineWidth = Math.max(1, l * 0.27); ctx.beginPath();
+    for (const q of pts) { to(q, 0.5, 0, 1); to(q, 0.05, -0.05); to(q, -0.28, 0.04); to(q, -0.5, 0.2); }
+    ctx.stroke();
+    // the tail fan, the paddling legs and the feelers
+    ctx.lineWidth = Math.max(0.6, l * 0.09); ctx.beginPath();
+    for (const q of pts) {
+      to(q, -0.5, 0.2, 1); to(q, -0.75, 0.2); to(q, -0.5, 0.2, 1); to(q, -0.66, 0.42);
+      for (let j = 0; j < 4; j++) { const w = Math.sin(f.ph * 7 + q[4] - j * 0.9) * 0.08; to(q, 0.24 - j * 0.15, 0.05, 1); to(q, 0.18 - j * 0.15 + w, 0.32); }
+      to(q, 0.5, 0, 1); to(q, 0.95, -0.12);
+    }
     ctx.stroke();
     ctx.fillStyle = "#101010"; ctx.beginPath();
-    for (const [x, y] of pts) { ctx.moveTo(x + d * l * 0.42, y - l * 0.05); ctx.arc(x + d * l * 0.38, y - l * 0.05, l * 0.09, 0, TAU); }
+    for (const q of pts) { const x = q[0] + d * (q[2] * 0.42 + q[3] * 0.04), y = q[1] + q[3] * 0.42 - q[2] * 0.04; ctx.moveTo(x + l * 0.09, y); ctx.arc(x, y, l * 0.09, 0, TAU); }
     ctx.fill();
     ctx.restore();
   }

@@ -669,8 +669,17 @@
     ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.36, r * 0.34, 0, TAU); ctx.fill();
   }
   function paintInside(path, col, region) { ctx.save(); ctx.clip(path); ctx.fillStyle = col; ctx.fill(region); ctx.restore(); }
+  // turning round, an animal is narrow for a moment (see faceOf), and so is its shadow
+  const turnWidth = o => Math.abs(o.turn) < 1 ? 0.35 + 0.65 * Math.abs(o.turn) : 1;
+  // and one under an animal that stands, walks or lies on the floor: narrow, close under its feet; higher up (a hop) wider and fainter
+  function floorShade(o, x, y, w, high = 0) {
+    const h = Math.min(1, high / w);
+    w *= turnWidth(o);
+    ctx.fillStyle = `rgba(0,0,0,${(0.17 - 0.09 * h).toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(x, y, w * (1 + 0.2 * h), w * (0.13 + 0.03 * h), 0, 0, TAU); ctx.fill();
+  }
   // a soft shadow on the sand under something that hovers
-  function sandShadow(f, w) { if (!f.lift) return; ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(f.x, f.cy + f.lift, w, w * 0.18, 0, 0, TAU); ctx.fill(); }
+  function sandShadow(f, w) { if (!f.lift) return; w *= turnWidth(f); ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(f.x, f.cy + f.lift, w, w * 0.18, 0, 0, TAU); ctx.fill(); }
 
   // The outline of a body that bends and tapers: a smooth curve through the points, with at each point its own half
   // width. It leaves the path open for fill() and clip(), so a pattern can stay inside the body.

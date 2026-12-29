@@ -289,6 +289,7 @@
     if (o.x < scene.floorL + 10) o.dir = 1;
     if (o.x > scene.floorR - 10) o.dir = -1;
     const s = o.s, x = o.x, y = sandY(x) + 5 * u;
+    floorShade(o, x, y, s * 0.46);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(faceOf(o), 1);
@@ -334,6 +335,7 @@
     if (h.x > scene.floorR - 15) h.dir = -1;
     if (Math.random() < 0.002 * k) h.dir *= -1;
     const x = h.x, y = sandY(x) + 5 * u, out = 1 - h.hide;
+    floorShade(h, x, y, s * 0.75);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(faceOf(h), 1);
