@@ -3,45 +3,39 @@
   // animals that sit or crawl on the floor, animals at the surface, a diving cormorant, and visitors that pass by.
 
   // ---- shared shapes ------------------------------------------------------------
-  // the outline of a shark's body on its own, to paint a pattern inside it
-  function sharkBody(L) {
-    ctx.beginPath(); ctx.moveTo(L * 0.5, 0);
-    ctx.bezierCurveTo(L * 0.42, -L * 0.1, L * 0.05, -L * 0.11, -L * 0.37, -L * 0.02);
-    ctx.lineTo(-L * 0.37, L * 0.02);
-    ctx.bezierCurveTo(L * 0.05, L * 0.09, L * 0.42, L * 0.08, L * 0.5, 0);
-  }
-  // A shark seen from the side, facing right, in local coordinates where L is its length.
-  function sharkForm(L, top, belly, o = {}) {
-    const upper = o.upper === undefined ? 0.2 : o.upper, tip = o.tip, fin = o.fin === undefined ? 1 : o.fin;
-    ctx.fillStyle = top;
-    // tail
-    ctx.beginPath(); ctx.moveTo(-L * 0.36, -L * 0.01);
-    ctx.quadraticCurveTo(-L * (0.36 + upper * 0.5), -L * (upper * 0.55), -L * (0.36 + upper), -L * (upper * 0.75));
-    ctx.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.44, 0);
-    ctx.lineTo(-L * 0.5, L * 0.1); ctx.quadraticCurveTo(-L * 0.42, L * 0.04, -L * 0.36, L * 0.02); ctx.closePath(); ctx.fill();
-    // body
-    sharkBody(L); ctx.fill();
-    // fins (fin: 0 leaves out the first dorsal fin, for a shark that brings its own)
-    const dorsal = () => { ctx.beginPath(); ctx.moveTo(L * 0.1, -L * 0.075); ctx.quadraticCurveTo(L * 0.02, -L * (0.08 + 0.14 * fin), -L * 0.06, -L * (0.08 + 0.16 * fin)); ctx.lineTo(-L * 0.06, -L * 0.05); ctx.closePath(); };
-    if (fin) { dorsal(); ctx.fill(); }
-    ctx.beginPath(); ctx.moveTo(L * 0.18, L * 0.05); ctx.quadraticCurveTo(L * 0.06, L * 0.18, -L * 0.02, L * 0.19); ctx.lineTo(L * 0.06, L * 0.05); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-L * 0.2, -L * 0.04); ctx.lineTo(-L * 0.25, -L * 0.1); ctx.lineTo(-L * 0.27, -L * 0.035); ctx.fill();
-    if (tip) {
-      // the white tips are the ends of the fins themselves
-      ctx.fillStyle = sc(tip);
-      ctx.save(); dorsal(); ctx.clip(); ctx.fillRect(-L * 0.1, -L * 0.3, L * 0.2, L * 0.115); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.moveTo(L * 0.18, L * 0.05); ctx.quadraticCurveTo(L * 0.06, L * 0.18, -L * 0.02, L * 0.19); ctx.lineTo(L * 0.06, L * 0.05); ctx.clip(); ctx.fillRect(-L * 0.1, L * 0.158, L * 0.3, L * 0.1); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.moveTo(-L * 0.36, -L * 0.01); ctx.quadraticCurveTo(-L * (0.36 + upper * 0.5), -L * (upper * 0.55), -L * (0.36 + upper), -L * (upper * 0.75)); ctx.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.44, 0); ctx.closePath(); ctx.clip(); ctx.fillRect(-L * (0.4 + upper), -L * upper, L * 0.085, L * upper); ctx.restore();
-    }
-    // belly
-    ctx.fillStyle = belly;
-    ctx.beginPath(); ctx.moveTo(L * 0.46, L * 0.02);
-    if (o.jagged) { for (let i = 0; i <= 8; i++) ctx.lineTo(L * (0.46 - i * 0.09), L * (0.02 + (i % 2) * 0.012)); }
-    else ctx.quadraticCurveTo(L * 0.1, L * 0.02, -L * 0.3, L * 0.025);
-    ctx.quadraticCurveTo(L * 0.05, L * 0.08, L * 0.46, L * 0.02); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = Math.max(0.7, L * 0.005);
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(L * (0.3 - i * 0.025), -L * 0.035); ctx.lineTo(L * (0.29 - i * 0.025), L * 0.02); ctx.stroke(); }
-    if (o.eye !== false) eye(L * 0.4, -L * 0.025, L * 0.013, "#0b0f12");
+  // A shark seen from the side, facing right, 100 units long. The belly and the darker back share their outer edge with the body.
+  const SHARK = {
+    body: "M 50 0.4 C 47 -4 38 -8 24 -8.6 C 8 -9.2 -8 -7.6 -20 -4.8 C -27 -3.2 -32 -2.2 -38 -1.8 L -38 1.8 C -32 2.4 -26 3.4 -18 4.8 C -4 7.4 12 8 26 6.8 C 38 5.6 47 3.4 50 0.4 Z",
+    back: "M 50 0.4 C 47 -4 38 -8 24 -8.6 C 8 -9.2 -8 -7.6 -20 -4.8 C -27 -3.2 -32 -2.2 -38 -1.8 C -30 -1.8 -24 -2.4 -18 -3 C -4 -4.6 12 -5.6 26 -5 C 38 -4.2 45 -2 50 0.4 Z",
+    belly: "M 50 0.4 C 42 2.4 34 2.6 24 2.4 C 8 2.2 -8 2 -20 1.4 C -27 1 -32 1.2 -38 1.7 L -38 1.8 C -32 2.4 -26 3.4 -18 4.8 C -4 7.4 12 8 26 6.8 C 38 5.6 47 3.4 50 0.4 Z",
+    dorsal: "M 13 -7 C 8 -13 2 -20 -6 -24 C -5.4 -17 -5.4 -12 -8 -5 Z",
+    second: "M -19 -3 C -22 -7 -25 -9 -29 -10 C -28 -7 -28 -5 -29 -1.6 Z",
+    under: "M -8 5 C -11 9 -14 11.6 -18.6 12.4 C -17.6 9 -17.6 6 -18.6 3 Z M -25 2 C -27 5 -29 6.8 -32 7.4 C -31.2 5 -31.2 3 -32 1 Z",
+    pec: "M 22 5 C 17 13 8 19 -1 21 C 3 14 5 10 7 5 C 10 2.6 19 2.6 22 5 Z",
+    tail: "M 5 -1.5 C -2 -4 -11 -11 -20 -17 C -16 -9 -11 -4 -9.4 -0.4 C -10 4 -12 8 -14.6 11 C -8 8 -2 3.4 5 1.5 Z",
+    gills: [29, 26.6, 24.2, 21.8, 19.4], eye: [40, -2.6, 1.3], beat: 2, amp: 2.6,
+  };
+  // o changes the shape: other parts, "tip" for white ends to the fins, "paint" for a pattern on the skin under the belly
+  function sharkForm(L, top, belly, ph, o = {}) {
+    const S = Object.assign({}, SHARK, o), w = tailSway(ph * S.beat, 12, -37, S.amp), body = swayP(S.body, w);
+    ctx.save(); ctx.scale(L / 100, L / 100);
+    // the far flipper lies in the shade of the body
+    ctx.save(); ctx.translate(6, 0); ctx.scale(0.94, 0.8 - Math.sin(ph * 1.3) * 0.05); fillWith(P(S.pec), top); fillWith(P(S.pec), "rgba(0,0,0,0.18)"); ctx.restore();
+    if (S.lobe) S.lobe(w);
+    swayTail(P(S.tail), top, w);
+    if (S.tip) swayTail(P(S.tail), S.tip, w, P("M -13.4 -40 L -40 -40 L -40 -4 L -10 -4 Z"));
+    if (S.dorsal) { const fin = swayP(S.dorsal, w); fillWith(fin, top); if (S.tip) paintInside(fin, S.tip, P("M -40 -40 L 40 -40 L 40 -15.4 L -40 -17 Z")); }
+    fillWith(swayP(S.second, w), top); fillWith(swayP(S.under, w), top);
+    fillWith(body, top); fillWith(swayP(S.back, w), "rgba(0,0,0,0.13)");
+    if (S.paint) S.paint(w, body);
+    fillWith(swayP(S.belly, w), belly);
+    ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 0.6; ctx.lineCap = "round"; ctx.beginPath();
+    for (const x of S.gills) { ctx.moveTo(x + 0.5, -3.6); ctx.quadraticCurveTo(x - 0.7, -0.8, x, 2); } ctx.stroke();
+    if (S.mouth) { ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.stroke(P(S.mouth)); }
+    // the near flipper tilts a little to steer
+    ctx.save(); ctx.translate(16, 4); ctx.rotate(Math.sin(ph * 1.3) * 0.07); ctx.translate(-16, -4); fillWith(P(S.pec), top); ctx.restore();
+    if (S.eye) eye(...S.eye, "#0b0f12");
+    ctx.restore();
   }
 
   // A wavy body for snakes, from the head at +0.5 to the tail at -0.5.
@@ -242,28 +236,26 @@
   }
   // A guitarfish, seen from above at a slant: a shovel-shaped front like a ray, and the back half of a shark.
   const GUIT_BODY = "M 50 0 C 48 -5 40 -12 26 -18 C 14 -22 4 -21 -2 -15 C -6 -10 -10 -7 -16 -6 L -19 0 L -16 6 C -10 7 -6 10 -2 15 C 4 21 14 22 26 18 C 40 12 48 5 50 0 Z";
-  const GUIT_STEM = "M -8 -5 L -16 -6 L -60 -2.2 C -65 -1.8 -65 1.8 -60 2.2 L -16 6 L -8 5 Z";
-  const GUIT_PELVIC = "M -10 -6 C -16 -16 -24 -14 -24 -5 L -23 0 L -10 0 Z";
-  const GUIT_TAIL = "M 10 -1 C 2 -2 -8 -6 -16 -11 C -12 -3 -12 3 -14 8 C -8 5 2 2 10 1 Z";
+  const GUIT_STEM = "M -6 -6 L -16 -6 C -30 -5 -46 -3 -61 -2 L -61 2 C -46 3 -30 5 -16 6 L -6 6 Z", GUIT_RIDGE = "M 6 -1.4 C -10 -1.8 -34 -1.6 -60 -0.8 L -60 0.8 C -34 1.6 -10 1.8 6 1.4 C 7 0.6 7 -0.6 6 -1.4 Z";
+  const GUIT_PELVIC = "M -8 -6 C -14 -17 -25 -16 -26 -5 L -25 0 L -8 0 Z M -8 6 C -14 17 -25 16 -26 5 L -25 0 L -8 0 Z";
+  const GUIT_TAIL = "M 6 -2 C -2 -4 -10 -12 -19 -17 C -15 -8 -13 -2 -14 3 C -14 6 -15 8 -16 10 C -9 8 0 3 6 2 Z";
+  // two shark-like dorsal fins; they stand up from the tail, so from this slant they point up
+  const GUIT_FINS = "M -25 0 C -28 -9 -33 -16 -40 -19 C -38.6 -12 -38.6 -6 -40 0 Z M -44 0 C -46.6 -8 -51 -14 -57 -17 C -56 -10 -56 -5 -57 0 Z";
   function drawGuitar(f) {
     const s = f.s;
     sandShadow(f, s * 0.5);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 110, s / 110 * 0.55);
     const sand = sh("#c8a878"), dark = sh("#8a6a48");
-    ctx.save(); ctx.translate(-16, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.07); ctx.translate(16, 0);
-    ctx.save(); ctx.translate(-60, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(GUIT_TAIL), sand); ctx.restore();
-    fillWith(P(GUIT_PELVIC), sand); ctx.save(); ctx.scale(1, -1); fillWith(P(GUIT_PELVIC), sand); ctx.restore();
-    fillWith(P(GUIT_STEM), sand);
-    const pale = sh("#e8d4a8");
-    ctx.fillStyle = pale; for (const [x, y] of [[-21, 3.7], [-32, -3.1], [-39, 2.8]]) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill(); }
-    // the dark ridge along its back, and two shark-like dorsal fins on it, seen from above as slivers
-    ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-60, -1.5, 50, 3, 1.5); ctx.fill();
-    for (const x of [-28, -46]) { ctx.beginPath(); ctx.ellipse(x, 0, 6, 2.4, 0, 0, TAU); ctx.fill(); }
-    ctx.restore();
+    // the tail waves like that of a shark; seen from above, so the wave itself is to be seen
+    const w = tailSway(f.ph * 2.4, 2, -60, 9), pale = sh("#e8d4a8");
+    swayTail(P(GUIT_TAIL), sand, w);
+    fillWith(swayP(GUIT_PELVIC, w), sand); fillWith(swayP(GUIT_STEM, w), sand);
+    ctx.fillStyle = pale; ctx.beginPath(); for (const [x, y] of [[-21, 3.7], [-32, -3.1], [-41, 2.4]]) { ctx.moveTo(w.to(x) + 1.1, y + w.at(x)); ctx.arc(w.to(x), y + w.at(x), 1.1, 0, TAU); } ctx.fill();
     fillWith(P(GUIT_BODY), sand);
     ctx.fillStyle = pale;
     for (let i = 0; i < 8; i++) { const x = 38 - i * 6.6, y = i === 2 ? 12 : ((i * 7) % 5 - 2) * 4; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-20, -1.5, 26, 3, 1.5); ctx.fill();
+    fillWith(swayP(GUIT_RIDGE, w), dark);
+    const fins = swayP(GUIT_FINS, w); fillWith(fins, sand); fillWith(fins, "rgba(0,0,0,0.16)");
     ctx.fillStyle = "#101010"; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(24, sd * 5, 2, 0, TAU); ctx.fill(); }
     ctx.restore();
   }
@@ -685,16 +677,27 @@
   const THRESH_LOBE = "M 0 -1 C -8 -6 -20 -14 -34 -27 C -40 -32 -46 -34 -50 -33.5 C -40 -25 -26 -13 -6 1.5 Z";
   function drawThresher(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.save(); ctx.translate(-L * 0.36, 0); ctx.rotate(Math.sin(ph * 2) * 0.12);
-    ctx.scale(L / 100, L / 100); ctx.fillStyle = sh("#5a6a8a"); ctx.fill(P(THRESH_LOBE));
-    ctx.restore();
-    sharkForm(L, sh("#5a6a8a"), sh("#dfe4ea"), { upper: 0 });
+    const col = sh("#5a6a8a");
+    sharkForm(L, col, sh("#dfe4ea"), ph, {
+      tail: "M 5 -1.5 C 0 -2 -5 -2 -8 -1 C -10 4 -12 8 -14.6 11 C -8 8 -2 3.4 5 1.5 Z", mouth: "M 46 2.6 Q 41 3.4 38 4.4",
+      lobe: w => { const c = Math.cos(w.beat - 1.2); ctx.save(); ctx.translate(w.to(-37), w.at(-37)); ctx.rotate(Math.sin(w.beat - 1.4) * 0.12); ctx.scale(1 - 0.2 * c * c, 1); fillWith(P(THRESH_LOBE), col); ctx.restore(); },
+    });
     ctx.restore();
   }
-  // A whitetip reef shark: slim and grey with a blunt snout, ordinary fins, and bright white tips on the first dorsal fin and the tail.
+  // A whitetip reef shark: slim and grey with a broad blunt snout, and bright white tips on the first dorsal fin and the tail.
+  const REEF_SHARK = {
+    body: "M 50 0.8 C 50.4 -2.4 46 -4.8 39 -5.6 C 30 -6.6 16 -7 4 -6.4 C -8 -5.6 -22 -3.2 -38 -1.5 L -38 1.5 C -31 1.8 -25 2.6 -18 3.6 C -4 5.6 12 6 26 5.4 C 38 4.8 49 4 50 0.8 Z",
+    back: "M 50 0.8 C 50.4 -2.4 46 -4.8 39 -5.6 C 30 -6.6 16 -7 4 -6.4 C -8 -5.6 -22 -3.2 -38 -1.5 C -22 -1.8 -8 -2.6 4 -3.4 C 16 -4 30 -4 39 -3.2 C 44 -2.6 48 -1 50 0.8 Z",
+    belly: "M 50 0.8 C 42 2 34 2 26 1.8 C 12 1.6 -4 1.6 -18 1 C -25 0.8 -31 0.9 -38 1.4 L -38 1.5 C -31 1.8 -25 2.6 -18 3.6 C -4 5.6 12 6 26 5.4 C 38 4.8 49 4 50 0.8 Z",
+    dorsal: "M 5 -5 C 1 -11 -4 -17 -11 -20 C -10 -14 -10 -10 -13 -3.6 Z",
+    second: "M -18 -2.6 C -21 -6.4 -24 -9 -28 -10 C -27 -7 -27 -4 -28.6 -1.4 Z",
+    under: "M -9 4 C -12 7.4 -15 9.6 -19 10 C -18 7 -18 5 -19 2.4 Z M -23 1.6 C -25 5 -27.4 7.4 -31 8 C -30 5 -30 3 -31 1 Z",
+    pec: "M 24 3.6 C 20 9 12 14 4 15.6 C 7 10.6 9 7 11 3.6 C 14 1.8 21 1.8 24 3.6 Z",
+    gills: [30, 27.8, 25.6, 23.4, 21.2], eye: [41, -2, 1.1], mouth: "M 48 2.6 Q 44 2.4 41 3.4",
+  };
   function drawWhitetip(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.save(); ctx.scale(1, 0.7); sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), { upper: 0.22, tip: "#f4f4f4" }); ctx.restore();
+    sharkForm(L, sh("#7a8288"), sh("#d8dcdf"), ph, Object.assign({ tip: sc("#f4f4f4") }, REEF_SHARK));
     ctx.restore();
   }
   // The great white is a barrel of muscle: a heavy cone of a snout, a deep chest, a big upright fin, long pointed flippers,
@@ -703,16 +706,17 @@
   const GW_BELLY = "M 49 2 C 43 3 40 2 35 4 L 31 2.5 L 26 5 L 20 3 L 12 5.5 L 4 3.5 L -6 5 L -14 3 L -24 3.4 L -34.6 2.6 C -30 3.6 -25 5.6 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 49 2 Z";
   const GW_TAIL = "M 3 -2 C -3 -5 -9 -13 -15 -22 C -13 -13 -9 -5 -8 0 C -9 5 -11 11 -14 18 C -8 12 -3 5 3 2 Z";
   const GW_FIN = "M 14 -13 C 9 -20 4 -27 -4 -31 C -3 -24 -3 -18 -5 -11 Z";
-  const GW_PEC = "M 0 0 C -4 8 -13 18 -24 23 C -20 14 -15 6 -11 -1 Z";
+  const GW_SMALL = "M -20 -6 C -22 -8.4 -24.6 -9.8 -27.6 -10 C -27 -8 -27 -6 -28 -3.4 Z M -19 5 C -21 8 -24 10 -27 10.4 C -26 8 -26 6 -27 3.6 Z";
+  const GW_PEC = "M 0 0 C -4 8 -13 18 -24 23 C -20 14 -15 6 -11 -1 C -8 -3.4 -2 -3.2 0 0 Z";
   function drawGreatWhite(x, y, dir, L, ph) {
     const back = sh("#5e6870"), belly = sh("#f2f2ee");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.015);
     ctx.fillStyle = back;
-    ctx.save(); ctx.translate(-37, 0); ctx.rotate(Math.sin(ph * 2) * 0.12); ctx.fill(P(GW_TAIL)); ctx.restore();
-    ctx.fill(P(GW_FIN));
-    ctx.beginPath(); ctx.moveTo(-22, -6.5); ctx.lineTo(-27, -9.5); ctx.lineTo(-27.5, -4.6); ctx.moveTo(-20, 6); ctx.lineTo(-26, 10); ctx.lineTo(-27, 4.6); ctx.fill();
-    ctx.fill(P(GW_BODY));
-    ctx.fillStyle = belly; ctx.fill(P(GW_BELLY));
+    const w = tailSway(ph * 2, 12, -37, 3);
+    ctx.save(); ctx.translate(26, 5.5); ctx.scale(0.94, 0.78); fillWith(P(GW_PEC), back); fillWith(P(GW_PEC), "rgba(0,0,0,0.2)"); ctx.restore();
+    swayTail(P(GW_TAIL), back, w);
+    fillWith(swayP(GW_FIN, w), back); fillWith(swayP(GW_SMALL, w), back);
+    fillWith(swayP(GW_BODY, w), back); fillWith(swayP(GW_BELLY, w), belly);
     ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.ellipse(12, -10, 20, 2.4, 0.03, 0, TAU); ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.7; ctx.beginPath();
     for (let i = 0; i < 5; i++) { const gx = 26 - i * 2.4; ctx.moveTo(gx + 0.6, -5.5); ctx.quadraticCurveTo(gx - 1, -1, gx, 4); } ctx.stroke();
@@ -815,14 +819,31 @@
     ctx.beginPath(); ctx.moveTo(26, -10); ctx.quadraticCurveTo(22, 0, 26, 10); ctx.stroke();
     ctx.restore();
   }
+  // A sawfish is a ray in the shape of a shark: a flat body, broad pointed wings, and two big dorsal fins of the same size.
+  const SAW_BODY = "M 25 0.6 C 22 -3.6 14 -6.6 2 -6.8 C -10 -6.6 -22 -4 -32 -2.6 C -36 -2 -40 -1.7 -45 -1.6 L -45 1.6 C -38 1.8 -32 2.2 -25 3 C -12 4.6 0 5.4 10 4.8 C 18 4.2 23 3 25 0.6 Z";
+  const SAW_BELLY = "M 25 0.6 C 16 2.2 6 2.4 -6 2 C -18 1.6 -30 1 -45 1.5 L -45 1.6 C -38 1.8 -32 2.2 -25 3 C -12 4.6 0 5.4 10 4.8 C 18 4.2 23 3 25 0.6 Z";
+  const SAW_BACK = "M 25 0.6 C 22 -3.6 14 -6.6 2 -6.8 C -10 -6.6 -22 -4 -32 -2.6 C -36 -2 -40 -1.7 -45 -1.6 C -34 -1.4 -20 -2.2 -8 -3.4 C 4 -4.2 16 -3 25 0.6 Z";
+  const SAW_FINS = "M -5 -5 C -8.6 -10.6 -13 -14.6 -18.6 -16 C -17.6 -11.6 -17.8 -8 -19.6 -3 Z M -24 -2.4 C -27 -8 -31 -11.8 -36 -13 C -35.2 -9 -35.2 -5.6 -37 -1 Z";
+  const SAW_WING = "M 18 1.4 C 13 7 3 13.4 -10 16 C -8.6 11 -9 7 -11.6 3 C -8 0.4 8 -1.4 18 1.4 Z", SAW_PELVIC = "M -14 2.4 C -17 6 -20.6 8.4 -25 9 C -24 6.4 -24 4.4 -25 2 C -22 0.6 -17 0.8 -14 2.4 Z";
+  const SAW_TAIL = "M 5 -1.5 C -2 -3.4 -9 -9 -16 -13.6 C -13.4 -7.6 -10.6 -3 -10 0 C -10 3 -10.6 5 -12 7 C -7 5.4 -1 2.6 5 1.5 Z";
+  const SAW_TEETH = Array.from({ length: 13 }, (_, i) => [-1, 1].map(sd => { const x = 5 + i * 2.8, y = sd * (1.3 - i * 0.035), e = sd * (3.1 - i * 0.05); return `M ${x} ${y} L ${x + 1.1} ${e} L ${x + 1.7} ${y} Z`; }).join(" ")).join(" ");
   function drawSawfish(x, y, dir, L, ph) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    // the long saw, toothed on both sides; its root is hidden in the head
-    ctx.fillStyle = sh("#8a7a5a");
-    ctx.beginPath(); ctx.moveTo(L * 0.22, -L * 0.012); ctx.lineTo(L * 0.6, -L * 0.008); ctx.lineTo(L * 0.6, L * 0.008); ctx.lineTo(L * 0.22, L * 0.012); ctx.fill();
-    ctx.fillStyle = sh("#f2ead8");
-    for (let i = 0; i < 12; i++) { const tx = L * (0.26 + i * 0.03); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx, sd * L * 0.009); ctx.lineTo(tx + L * 0.008, sd * L * 0.025); ctx.lineTo(tx + L * 0.014, sd * L * 0.009); ctx.fill(); } }
-    ctx.save(); ctx.translate(-L * 0.12, 0); ctx.scale(0.75, 0.75); sharkForm(L, sh("#9a8a6a"), sh("#e8e0cc"), { upper: 0.16 }); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.02);
+    const skin = sh("#9a8a6a"), w = tailSway(ph * 2, 4, -44, 2.6), body = swayP(SAW_BODY, w), sweep = Math.sin(ph * 2 + 0.6);
+    // the long saw, toothed on both sides, sweeps from side to side; its root is hidden in the head
+    ctx.save(); ctx.translate(20, 0.4); ctx.rotate(sweep * 0.035); ctx.scale(0.95 + 0.05 * Math.cos(ph * 4 + 1.2), 1);
+    fillWith(P(SAW_TEETH), sh("#f2ead8"));
+    fillWith(P("M 0 -1.7 L 40 -0.8 C 41.4 -0.6 41.4 0.6 40 0.8 L 0 1.7 Z"), sh("#8a7a5a")); ctx.restore();
+    // the far wing shows over its back, in the shade
+    ctx.save(); ctx.translate(3, -3); ctx.scale(0.96, -0.36); fillWith(P(SAW_WING), skin); fillWith(P(SAW_WING), "rgba(0,0,0,0.2)"); ctx.restore();
+    swayTail(P(SAW_TAIL), skin, w);
+    fillWith(swayP(SAW_FINS, w), skin);
+    fillWith(body, skin); fillWith(swayP(SAW_BACK, w), "rgba(0,0,0,0.13)"); fillWith(swayP(SAW_BELLY, w), sh("#e8e0cc"));
+    fillWith(swayP(SAW_PELVIC, w), skin);
+    // the near wing beats softly
+    ctx.save(); ctx.translate(0, 1); ctx.scale(1, 1 + Math.sin(ph * 2) * 0.08); fillWith(P(SAW_WING), skin); ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(13.4, -2.6, 1.3, 0.7, 0.2, 0, TAU); ctx.fill();
+    eye(17, -2, 1.1, "#0b0f12");
     ctx.restore();
   }
   function drawBigWhale(x, y, dir, L, ph, top, belly, dorsalAt, dorsalH, marks) {

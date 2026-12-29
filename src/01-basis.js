@@ -677,6 +677,18 @@
     const d = x0 - end;
     return { at: x => x < x0 ? amp * ((x0 - x) / d) ** 2 : 0, turn: -2 * amp / d };
   }
+  // A tail that beats from side to side, the way sharks swim: a wave that starts behind x0 and grows towards the end. Seen from
+  // the side the body sways a little, the back half gets a bit shorter as it swings away, and the tail fin narrower and wider.
+  // at(x) is the sway at x and to(x) where x ends up; swayP bends an outline with it, swayAt puts a loose part (a fin) in place.
+  function tailSway(beat, x0, end, amp) {
+    const d = x0 - end, part = x => x < x0 ? ((x0 - x) / d) ** 2 : 0, short = Math.cos(beat - 0.9) ** 2 * 0.05 * d;
+    return { end, part, beat, at: x => amp * part(x) * Math.sin(beat - part(x) * 0.9), to: x => x + short * part(x) };
+  }
+  const swayP = (d, w) => pathFrom(stepsOf(d), (n, i, j) => j % 2 ? n[j] + w.at(n[j - 1]) : w.to(n[j]));
+  function swayTail(path, col, w, region) {
+    const c = Math.cos(w.beat - 1.2);
+    ctx.save(); ctx.translate(w.to(w.end), w.at(w.end)); ctx.rotate(c * 0.07); ctx.scale(1 - 0.36 * c * c, 1 + 0.06 * Math.sin(w.beat - 0.9)); if (region) paintInside(path, col, region); else fillWith(path, col); ctx.restore();
+  }
   // The water line over a bird that is on its way down or up (q from 0 floating to 1 under water; sink is how deep it is):
   // the veil and the bright line fade away while it sinks.
   function sinkVeil(path, q, sink, x0, x1, ph) {

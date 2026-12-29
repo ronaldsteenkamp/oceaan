@@ -438,9 +438,9 @@
     });
   }
 
-  const RAY_DISC = "M 66 0 C 52 -6 26 -18 -4 -24 C -20 -22 -40 -13 -54 -4 L -54 4 C -40 13 -20 22 -4 24 C 26 18 52 6 66 0 Z";
-  const RAY_TAIL = "M 0 -2.6 C -40 -1.8 -80 -0.6 -100 0 C -80 0.8 -40 2 0 2.6 Z";
-  const RAY_PELVIC = "M -46 -5 C -54 -10 -62 -8 -62 -2 L -50 0 Z";
+  const RAY_DISC = "M 56 0 C 53 -5 46 -9 37 -14 C 25 -21 10 -27 -6 -27 C -24 -27 -40 -17 -48 -6 L -50 0 L -48 6 C -40 17 -24 27 -6 27 C 10 27 25 21 37 14 C 46 9 53 5 56 0 Z";
+  const RAY_TAIL = "M 2 -3.2 C -16 -2.6 -34 -1.8 -52 -1.2 C -68 -0.8 -84 -0.4 -98 0 C -84 0.5 -68 0.9 -52 1.3 C -34 1.9 -16 2.6 2 3.2 Z", RAY_SPINE = "M -30 -1.6 C -36 -3 -42 -5 -48 -5.6 C -44 -3 -40 -1 -36 0.4 Z";
+  const RAY_PELVIC = "M -38 -3 C -44 -13 -56 -15 -60 -8 C -60 -4 -54 -1.4 -46 0 L -38 0 Z M -38 3 C -44 13 -56 15 -60 8 C -60 4 -54 1.4 -46 0 L -38 0 Z";
   function drawRay(r, k) {
     // startled by the diver, it beats its wings, lifts off and glides away fast
     const gy0 = Math.min(sandY(r.x), H * (1 - scene.sand.frac) + 12 * u) + 6 * u;
@@ -459,21 +459,25 @@
     ctx.translate(r.x, y);
     ctx.scale(faceOf(r) * s / 100, s / 100);
     const col = sh("#7c6a55"), spot = sh("#3e342a");
-    ctx.fillStyle = col;
-    ctx.save(); ctx.translate(-52, 0); ctx.rotate(Math.sin(r.ph) * 0.06); ctx.scale(1, 1); ctx.fill(P(RAY_TAIL));
-    ctx.fillStyle = sh("#4a3e30"); ctx.beginPath(); ctx.moveTo(-34, -1); ctx.lineTo(-44, -4); ctx.lineTo(-40, 0); ctx.fill(); ctx.restore();
-    ctx.fillStyle = col; ctx.fill(P(RAY_PELVIC)); ctx.save(); ctx.scale(1, -1); ctx.fill(P(RAY_PELVIC)); ctx.restore();
-    // the wings ripple as it glides
-    ctx.save(); ctx.scale(1, 1 + Math.sin(r.ph * 3) * 0.12);
-    ctx.fill(P(RAY_DISC));
-    ctx.save(); ctx.clip(P(RAY_DISC));
-    ctx.fillStyle = "rgba(255,240,210,0.12)"; ctx.beginPath(); ctx.ellipse(10, 0, 30, 8, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (const [x, y] of [[-37, -5], [-7, 8], [27, 1], [-23, -6], [14, -11], [-34, 6], [-2, -4], [22, -8], [-14, -14], [18, 10], [-20, 12]]) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    ctx.restore();
-    ctx.fillStyle = sh("#4a3e30");
-    ctx.beginPath(); ctx.ellipse(36, -5, 3.4, 2.2, 0, 0, TAU); ctx.ellipse(36, 5, 3.4, 2.2, 0, 0, TAU); ctx.fill();
+    // the tail trails behind and snakes a little
+    ctx.save(); ctx.translate(-46, 0);
+    const trail = x => 7 * (x / 100) ** 2 * Math.sin(r.ph * 1.6 + x * 0.05) - 4 * (x / 100) ** 2;
+    fillWith(bendP(RAY_TAIL, trail), col); fillWith(bendP(RAY_SPINE, trail), sh("#4a3e30")); ctx.restore();
+    // a wave runs along the edge of its disc, from the head to the tail; the middle stays still
+    const beat = r.ph * 3, wave = (x, y) => 4.2 * (y / 27) ** 2 * Math.sin(beat + x * 0.075), disc = pathFrom(stepsOf(RAY_DISC), (n, i, j) => j % 2 ? n[j] + wave(n[j - 1], n[j]) : n[j]);
+    fillWith(P(RAY_PELVIC), col); fillWith(P(RAY_PELVIC), "rgba(0,0,0,0.12)");
+    fillWith(disc, col);
+    // the thick middle catches the light
+    fillWith(P("M 48 0 C 40 -8 16 -10 -4 -9 C -22 -8 -38 -4 -46 0 C -38 4 -22 8 -4 9 C 16 10 40 8 48 0 Z"), "rgba(255,240,210,0.12)");
+    ctx.fillStyle = spot; ctx.beginPath();
+    for (const [x, y] of [[-37, -5], [-7, 9], [22, 1], [-23, -8], [12, -15], [-34, 8], [-2, -5], [27, -11], [-14, -18], [20, 13], [-22, 16], [2, 19]]) { const py = y + wave(x, y); ctx.moveTo(x + 2.3, py); ctx.arc(x, py, 2.3, 0, TAU); } ctx.fill();
+    // the eyes stand up on its head, each with a breathing hole behind it
+    const deep = sh("#4a3e30");
+    for (const sd of [-1, 1]) {
+      ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(28.6, sd * 6.4, 2.6, 1.5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(35, sd * 6, 4, 3, 0, 0, TAU); ctx.fill();
+      eye(35.6, sd * 6 - 0.6, 1.9, deep);
+    }
     ctx.restore();
   }
 
@@ -783,47 +787,53 @@
     if (c < 0.43) return Math.cos(Math.PI * c / 0.43);
     return -Math.cos(Math.PI * Math.min(1, (c - 0.43) / 0.57 / 0.85));
   }
+  const MANTA_BODY = "M 31 0 C 30 -3.6 25 -6 16 -6.8 C 4 -7.4 -10 -5.8 -20 -3.4 C -25 -2.2 -29 -1 -32 0 C -27 2 -20 3.6 -12 4.8 C 0 6.6 14 7 23 5 C 28 3.8 31 2 31 0 Z";
+  const MANTA_BELLY = "M 31 0 C 24 1.6 10 1.4 -4 1.2 C -16 1 -24 0.6 -32 0 C -27 2 -20 3.6 -12 4.8 C 0 6.6 14 7 23 5 C 28 3.8 31 2 31 0 Z";
   function drawManta(v) {
     const L = v.size, c = v.ph * 1.3 / TAU;                            // about 0.3 beats a second, as measured
-    const base = mantaStroke(c), tip = mantaStroke(c - 0.09);          // the tip follows the base a little later
-    const reach = p => L * (p > 0 ? 0.36 : 0.26) * p;                   // higher up than down
+    const base = mantaStroke(c), tip = mantaStroke(c - 0.07);          // the tip follows the base a little later
+    const lead = mantaStroke(c + 0.03);
     const down = (c % 1 + 1) % 1 < 0.43;
     ctx.save();
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v), 1);
     ctx.rotate((down ? -1 : 1) * 0.035 * Math.abs(Math.sin(Math.PI * base)));
     const back = sc("#2a3846"), white = sc("#dce6eb");
-    // one wing from the shoulder to the tip; its underside shows as a white band when the wing is up
-    // while the tip still lags behind, the middle never goes further than the tip: the wing passes the body edge on
-    const middle = ty => { const m = -reach(base) * 0.55; return ty < 0 ? Math.max(ty * 0.8, Math.min(0, m)) : Math.min(ty * 0.8, Math.max(0, m)); };
-    const wing = (dx, k, col) => {
-      const ty = -reach(tip) * k, my = middle(-reach(tip)) * k;
-      ctx.beginPath(); ctx.moveTo(L * 0.18 + dx, -L * 0.02);
-      ctx.quadraticCurveTo(L * 0.08 + dx, my, -L * 0.06 + dx, ty);
-      ctx.quadraticCurveTo(-L * 0.1 + dx, my * 0.8, -L * 0.27 + dx, 0); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-      if (tip > 0.15) {
-        ctx.save(); ctx.clip(); ctx.fillStyle = white; ctx.globalAlpha *= Math.min(1, (tip - 0.15) * 4);
-        ctx.beginPath(); ctx.moveTo(L * 0.18 + dx, -L * 0.005); ctx.quadraticCurveTo(L * 0.08 + dx, my + L * 0.025, -L * 0.06 + dx, ty + L * 0.03);
-        ctx.quadraticCurveTo(L * 0.07 + dx, my + L * 0.09, L * 0.18 + dx, L * 0.02); ctx.fill();
-        ctx.restore();
+    // One wing, from the shoulder to the tip. We look down on the manta a little, so a wing that is level still shows its
+    // top; and the front edge goes ahead of the back edge, so it twists through the middle and never folds up to a line.
+    const lift = (p, out, near) => -L * ((p > 0 ? near > 0 ? 0.42 : 0.35 : near > 0 ? 0.2 : 0.26) * p * out ** 1.3 - (near > 0 ? 0.15 : -0.05) * out);
+    const wing = (dx, near, col) => {
+      const k = near > 0 ? 1 : 0.82, tx = -L * 0.1 + dx, ty = lift(tip, 1, near) * k;
+      // the middle goes along with the tip and never past it, so the wing keeps the shape of a wing on its way through
+      const along = v => ty < 0 ? Math.max(ty * 1.05, Math.min(ty * 0.38, v)) : Math.min(ty * 1.05, Math.max(ty * 0.38, v));
+      const a = along(lift(lead, 0.55, near) * k), b = along(lift(base, 0.5, near) * k + L * 0.012);
+      const path = new Path2D(); path.moveTo(L * 0.2 + dx, -L * 0.012);
+      path.bezierCurveTo(L * 0.16 + dx, a * 0.5, L * 0.06 + dx, a * 1.25, tx, ty);
+      path.bezierCurveTo(tx + L * 0.015, ty * 0.55 + b * 0.45, -L * 0.13 + dx, b * 0.7, -L * 0.26 + dx, -L * 0.012);
+      path.quadraticCurveTo(-L * 0.04 + dx, -L * 0.03, L * 0.2 + dx, -L * 0.012); path.closePath();
+      fillWith(path, col);
+      // raised high, the near wing shows its white underside, with a dark edge
+      const up = Math.max(0, Math.min(1, Math.min(tip, base, lead) * 2.4 - 1.1));
+      if (near > 0 && up > 0) {
+        const pale = new Path2D(); pale.moveTo(L * 0.165, -L * 0.03);
+        pale.bezierCurveTo(L * 0.13, a * 0.5, L * 0.05, a * 1.1, tx + L * 0.012, ty * 0.84);
+        pale.bezierCurveTo(L * 0.0, ty * 0.5, -L * 0.02, b * 0.55, -L * 0.1, -L * 0.02); pale.closePath();
+        ctx.save(); ctx.globalAlpha *= up; paintInside(path, white, pale); ctx.restore();
       }
     };
-    // the far wing first, a little behind and smaller, then the tail
-    wing(L * 0.06, 0.8, sc("#3a4a58"));
+    // the far wing first, a little behind, then the tail with the small fin at its root
+    wing(L * 0.03, -1, sc("#3a4a58"));
     ctx.strokeStyle = back; ctx.lineWidth = Math.max(1, L * 0.012); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-L * 0.28, 0); ctx.quadraticCurveTo(-L * 0.42, Math.sin(v.ph * 2) * L * 0.02, -L * 0.52, L * 0.01); ctx.stroke();
+    ctx.save(); ctx.scale(L / 100, L / 100);
+    fillWith(P("M -21 -3 C -24 -6 -27 -7.4 -31 -7.4 C -30 -5 -30 -2 -31 0 Z"), back);
     // the flat body: dark above, white below, with five gill slits behind the head
-    ctx.fillStyle = back;
-    ctx.beginPath(); ctx.ellipse(0, 0, L * 0.31, L * 0.065, 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, L * 0.31, L * 0.065, 0, 0, TAU); ctx.clip();
-    ctx.fillStyle = white; ctx.fillRect(-L * 0.32, L * 0.015, L * 0.64, L * 0.06); ctx.restore();
-    ctx.strokeStyle = sc("#2a3947"); ctx.lineWidth = Math.max(0.6, L * 0.004);
-    for (let i = 0; i < 5; i++) { const gx = L * (0.17 - i * 0.025); ctx.beginPath(); ctx.moveTo(gx, L * 0.025); ctx.lineTo(gx - L * 0.008, L * 0.05); ctx.stroke(); }
-    // the near wing, with the white shoulder mark on its upper side
+    fillWith(P(MANTA_BODY), back); fillWith(P(MANTA_BELLY), white);
+    ctx.strokeStyle = sc("#2a3947"); ctx.lineWidth = 0.5; ctx.stroke(P("M 18 2.6 L 17.2 5 M 15.5 2.7 L 14.7 5.3 M 13 2.8 L 12.2 5.5 M 10.5 2.9 L 9.7 5.6 M 8 3 L 7.2 5.6"));
+    ctx.restore();
+    // the near wing, and the white shoulder mark behind the head
     wing(0, 1, back);
-    ctx.fillStyle = white;
-    ctx.beginPath(); ctx.moveTo(L * 0.2, -L * 0.036); ctx.quadraticCurveTo(L * 0.17, -L * 0.012, L * 0.1, -L * 0.012); ctx.quadraticCurveTo(L * 0.14, -L * 0.03, L * 0.2, -L * 0.036); ctx.fill();
+    ctx.save(); ctx.scale(L / 100, L / 100); fillWith(P("M 21 -4.4 C 18 -2.4 14 -1.6 9.6 -1.8 C 12 -3.4 16 -4.8 21 -4.4 Z"), white); ctx.restore();
     // the two head fins, curled forward on either side of the wide mouth
     ctx.fillStyle = back;
     for (const [y, r] of [[-L * 0.02, -0.25], [L * 0.02, 0.25]]) {

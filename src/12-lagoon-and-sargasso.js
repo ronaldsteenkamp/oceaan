@@ -441,32 +441,40 @@
     ctx.restore();
   }
 
+  // A whale shark: a broad flat head with the mouth right at the front, ridges along its flanks, and a checkerboard of pale
+  // spots and stripes. Its tail stands as tall as a door and beats slowly.
+  const WSH_BODY = "M 50 -3.6 C 49 -8 42 -10.6 32 -11.4 C 18 -12.6 2 -12.4 -12 -9.6 C -24 -7 -33 -4 -42 -2.2 L -42 2.2 C -32 3.4 -22 5.4 -10 7.4 C 4 9.6 20 9.6 32 8.4 C 42 7.4 49 6 50 3 Z";
+  const WSH_BELLY = "M 50 1.6 C 42 3.6 32 3.8 20 3.8 C 4 3.8 -12 3 -24 1.8 C -32 1.2 -36 1.4 -42 2.1 L -42 2.2 C -32 3.4 -22 5.4 -10 7.4 C 4 9.6 20 9.6 32 8.4 C 42 7.4 49 6 50 3 Z";
+  const WSH_RIDGES = "M 34 -7.8 C 14 -8.8 -8 -7 -40 -1.5 C -8 -6.2 14 -7.9 34 -7.8 Z ";
+  const WSH_FINS = "M -5 -9.6 C -9 -17 -14 -22.4 -21 -24.6 C -19.4 -18 -19.4 -13 -21.6 -5.6 Z M -27 -5 C -29.4 -9 -32 -11 -36 -11.6 C -35 -8.6 -35 -6 -36.4 -2 Z M -18 4 C -21 8.4 -24 10.6 -28 11 C -27 8 -27 5.4 -28.4 2 Z";
+  const WSH_PEC = "M 24 4 C 19 13 9 21.6 -4 25 C 0 17 3 10 5.6 4.6 C 10 1.8 20 1.6 24 4 Z", WSH_TAIL = "M 6 -2 C -2 -5 -10 -16 -19 -27 C -16 -14 -12.6 -5 -11 0 C -12.6 5 -14.6 11 -17 18 C -10 12 -2 5 6 2 Z";
+  const WSH_GILLS = [31.4, 29.5, 27.6, 25.7, 23.8].map(x => `M ${x} -2.6 Q ${x - 1.2} 0.6 ${x} 3.6 Q ${x + 0.1} 0.6 ${x} -2.6 Z`).join(" ");
+  // the pattern: a pale bar across the back, then a row of spots, and so on towards the tail
+  const WSH_SPOTS = []; let WSH_BARS = "";
+  const wshSpot = (x, y, r) => WSH_SPOTS.push([x, y, r]);
+  for (let i = 0; i < 11; i++) {
+    const x = 27 - i * 5.6, m = x > -6 ? 1 : Math.max(0.25, 1 - (-6 - x) / 44);
+    for (let j = 0; j < 3; j++) wshSpot(x, (-8.4 + j * 4.4) * m, (j ? 1.25 : 1) * (0.5 + 0.5 * m));
+    if (i < 9) WSH_BARS += `M ${x - 3.1} ${-10 * m} L ${x - 2.5} ${-10 * m} L ${x - 2.9} ${-4.2 * m} L ${x - 2.5} ${1.6 * m} L ${x - 3.1} ${1.6 * m} L ${x - 3.5} ${-4.2 * m} Z `;
+  }
+  for (const [x, y] of [[44, -5.6], [40, -8], [38, -4.4], [34, -9], [33, -6], [45.6, -2.6], [41, -1.6], [35.4, -1.4]]) wshSpot(x, y, 0.8);
   function drawWhaleshark(v) {
     const L = v.size, skin = sh("#3a5068"), spot = sh("#dfe8ee"), belly = sh("#c8d4dc");
-    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1);
-    ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(-L * 0.42, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.12);
-    ctx.beginPath(); ctx.moveTo(L * 0.02, 0); ctx.lineTo(-L * 0.12, -L * 0.2); ctx.lineTo(-L * 0.08, 0); ctx.lineTo(-L * 0.12, L * 0.12); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.beginPath(); ctx.moveTo(L * 0.5, -L * 0.02);
-    ctx.bezierCurveTo(L * 0.45, -L * 0.13, L * 0.0, -L * 0.13, -L * 0.42, -L * 0.02);
-    ctx.lineTo(-L * 0.42, L * 0.02);
-    ctx.bezierCurveTo(L * 0.0, L * 0.11, L * 0.45, L * 0.1, L * 0.5, L * 0.02); ctx.closePath(); ctx.fill();
-    // the pale belly, the mouth and the rows of spots stay inside the body
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.moveTo(L * 0.52, L * 0.024); ctx.bezierCurveTo(L * 0.3, L * 0.052, -L * 0.1, L * 0.05, -L * 0.42, L * 0.02); ctx.lineTo(-L * 0.42, L * 0.12); ctx.lineTo(L * 0.52, L * 0.12); ctx.fill();
-    // the wide mouth filters plankton
-    ctx.fillStyle = "#0e1820"; ctx.beginPath(); ctx.ellipse(L * 0.49, L * 0.0, L * 0.012, L * 0.03 + Math.sin(v.ph) * L * 0.008, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 40; i++) {
-      const x = L * (0.4 - (i % 10) * 0.08), y = -L * 0.09 + Math.floor(i / 10) * L * 0.035 + ((i * 7) % 3) * L * 0.004;
-      if (Math.abs(y) < L * 0.092 * (1 - Math.abs(x) / (L * 0.55))) { ctx.beginPath(); ctx.arc(x, y, L * 0.007, 0, TAU); ctx.fill(); }
-    }
-    ctx.restore();
-    ctx.fillStyle = skin;
-    ctx.beginPath(); ctx.moveTo(L * 0.03, -L * 0.095); ctx.quadraticCurveTo(-L * 0.04, -L * 0.17, -L * 0.1, -L * 0.22); ctx.lineTo(-L * 0.14, -L * 0.07); ctx.quadraticCurveTo(-L * 0.05, -L * 0.082, L * 0.03, -L * 0.095); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(L * 0.2, L * 0.03); ctx.lineTo(L * 0.05, L * 0.2); ctx.lineTo(L * 0.08, L * 0.03); ctx.fill();
-    eye(L * 0.42, -L * 0.03, L * 0.008, "#101010");
+    const w = tailSway(v.ph * 2, 10, -41, 3.6), body = swayP(WSH_BODY, w);
+    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v) * L / 100, L / 100);
+    ctx.save(); ctx.translate(6, 0); ctx.scale(0.94, 0.76); fillWith(P(WSH_PEC), sh("#2c3e52")); ctx.restore();
+    swayTail(P(WSH_TAIL), skin, w);
+    fillWith(swayP(WSH_FINS, w), skin);
+    fillWith(body, skin); fillWith(swayP(WSH_BELLY, w), belly);
+    fillWith(swayP(WSH_RIDGES + WSH_BARS, w), "rgba(255,255,255,0.3)"); 
+    ctx.fillStyle = spot; // one by one: a single path with all of them takes far longer
+    for (const [x, y, r] of WSH_SPOTS) { ctx.beginPath(); ctx.arc(w.to(x), y + w.at(x), r, 0, TAU); ctx.fill(); }
+    // five long gill slits, and the wide mouth that opens to sieve plankton
+    fillWith(P(WSH_GILLS), "rgba(0,0,0,0.35)");
+    const open = 0.5 + 0.5 * Math.sin(v.ph);
+    ctx.fillStyle = "#0e1820"; ctx.beginPath(); ctx.moveTo(50, -3.4); ctx.bezierCurveTo(47.8 - open, -2.4, 47.8 - open, 2.2, 50, 2.9); ctx.fill();
+    ctx.save(); ctx.translate(16, 4); ctx.rotate(Math.sin(v.ph * 1.3) * 0.08); ctx.translate(-16, -4); fillWith(P(WSH_PEC), skin); ctx.restore();
+    eye(45, 0.8, 0.95, "#101010");
     ctx.restore();
   }
 

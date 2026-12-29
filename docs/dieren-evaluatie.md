@@ -33,7 +33,7 @@ Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout o
   - Niet: alle andere bodemdieren, zoals krab, kreeft, zeester, zee-egel, heremietkreeft, zeekomkommer, grondel, degenkrab en kokosnootoctopus. Strandkrab en wulk roepen `sandShadow` wel aan, maar er verschijnt niets, omdat ze niet zweven.
   - Het donkere ovaal onder de bidsprinkhaankreeft en de pistoolgarnaal is een hol, geen schaduw.
   - Voorstel: één gedeelde schaduw onder elk dier dat op de bodem loopt of ligt, smal en zacht, en breder en lichter als het dier zweeft. Niet onder dieren die half in het zand zitten (kokkel, wadpier, ingegraven schol) of vastgegroeid zijn (koraal, spons, anemoon). **Opgelost in ronde 1** (`floorShade` in `src/01-basis.js`).
-- **Stijf lijf.** Haaien, walvissen en veel vissen kantelen alleen hun staart. Eén gedeelde buiging van het achterlijf verbetert in één keer ongeveer veertig dieren: zijwaarts voor vissen en haaien (de staart wordt smaller en breder), op en neer voor walvissen.
+- **Stijf lijf.** Haaien, walvissen en veel vissen kantelen alleen hun staart. Eén gedeelde buiging van het achterlijf verbetert in één keer ongeveer veertig dieren: zijwaarts voor vissen en haaien (de staart wordt smaller en breder), op en neer voor walvissen. **Voor de haaien opgelost in ronde 3** (`tailSway` in `src/01-basis.js`).
 - **Slakken zonder kruipgolf.** Zeenaaktslakken, zeehaas en wulk schuiven als een geheel.
 
 ## Na het herstel (fase 2)
@@ -75,11 +75,27 @@ Tekentijd: de reuzenpissebed is het meest gestegen (van 0,05 naar ongeveer 0,14 
 
 Tekentijd: zeekoe van 0,09 naar 0,19 ms, zeehond van 0,05 naar 0,13 ms; de andere acht ongeveer gelijk.
 
+## Ronde 3: haaien en roggen (fase 3)
+
+- **Gedeelde staartslag**: bij alle haaien en de zaagvis loopt de zijwaartse slag door het achterlijf. Buik, rug, vinnen en patroon buigen mee en de staart wordt smaller en breder. De voshaai gebruikt dezelfde code en is ook nagekeken.
+- **Walvishaai**: brede platte kop, richel over de rug, strepen tussen de stippen, tweede rugvin, hoge staart en een trage slag.
+- **Hamerhaai**: de hamer staat schuin naar voren, met één oog op de dichtstbijzijnde punt.
+- **Luipaardhaai**: zadelvlekken die meebuigen, kleinere rugvinnen.
+- **Witte haai**: de staartslag loopt door het achterlijf. De shiny is lichter (koper), zodat hij in donker water opvalt.
+- **Witpuntrifhaai**: stompe kop. Witte punten alleen op rugvin en staart; de witte punt op de borstvin is weg.
+- **Groenlandse haai**: een heel trage slag.
+- **Zaagvis**: platter lijf, brede borstvinnen, twee even grote rugvinnen. De zaag zwaait heen en weer.
+- **Vioolrog**: golvende staart met twee rugvinnen.
+- **Pijlstaartrog**: rondere schijf met een golf van voor naar achter, ogen met spuitgaten, een kronkelende staart.
+- **Manta**: de vleugel houdt tijdens de hele slag zijn breedte en toont bij de opslag de witte onderkant.
+
+Tekentijd, zwaarder: walvishaai van 0,35 naar 0,60 ms (eerst 0,8; daarna vereenvoudigd), zaagvis van 0,11 naar 0,26, hamerhaai van 0,08 naar 0,19, voshaai van 0,08 naar 0,18, witpuntrifhaai van 0,06 naar 0,10, luipaardhaai van 0,02 naar 0,06. Manta en Groenlandse haai zijn lichter geworden; de rest is ongeveer gelijk.
+
 ## Voorstel voor verbeterrondes
 
 1. **Bodem** (gedaan, akkoord): gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
-2. **Zeezoogdieren en vogels** (gedaan, wacht op akkoord): `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
-3. **Haaien en roggen**: gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
+2. **Zeezoogdieren en vogels** (gedaan, akkoord): `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
+3. **Haaien en roggen** (gedaan, wacht op akkoord): gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
 4. **Grote walvissen**: gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.
 5. **Rif**: `seahorse`, `lionfish`, `puffer`, `wrasse`, `archer`, `goby`, `barracuda`, `needlefish`, `sargassumfish`, `sheephead`.
 6. **Koud, donker en overig**: `angler`, `icefish`, `polarcod`, `lantern`, `viperfish`, `nautilus`, `squid`, `sargslug`, `comb`, `iguana`.

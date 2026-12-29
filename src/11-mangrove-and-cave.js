@@ -622,31 +622,25 @@
     ctx.restore();
   }
 
+  // A scalloped hammerhead: the hammer is as wide as a wing and seen at a slant, with the near tip towards us and its eye on the end.
+  const HAMMER = {
+    dorsal: "M 13 -7 C 9 -15 3 -25 -7 -30 C -3 -21 -3 -13 -8 -5 Z", second: "M -18 -3 C -21 -8 -25 -11.6 -30 -12.4 C -28.6 -8.6 -28.6 -5 -30 -1.6 Z",
+    tail: "M 5 -1.5 C -2 -4 -12 -13 -22 -21 C -17 -11 -11 -4 -9.4 -0.4 C -10 4 -12 8 -14.6 11 C -8 8 -2 3.4 5 1.5 Z", eye: null, gills: [23.6, 21.4, 19.2, 17, 14.8],
+  };
+  const HAM_FAR = "M 37 -3 C 40 -7 42.6 -12 46.6 -14 C 50 -15 52.6 -12.6 51.6 -9 L 49.6 0 L 38 2 Z", HAM_NEAR = "M 33 -6 C 40 -6.6 48 -5.6 51 -2.4 C 53.6 1.6 52 8 50.6 13.4 C 49.4 17.4 43 17.6 41.8 13.8 C 41 9.4 39.4 5.6 36 3.6 C 33 2.2 29 1.8 24 2.2 C 26 -1 28 -4.6 33 -6 Z";
   function drawHammerhead(v) {
     const L = v.size, skin = sh("#7a8a94"), belly = sh("#d8dde0"), dark = sh("#4a5862");
     ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1); ctx.rotate(Math.sin(v.ph) * 0.02);
-    sharkForm(L, skin, belly, { upper: 0.24, fin: 0, eye: false }); // its own dorsal fin follows, and its eyes sit on the hammer
-    // the tall, sickle-shaped first dorsal fin of a great hammerhead
-    ctx.fillStyle = skin;
-    ctx.beginPath(); ctx.moveTo(L * 0.12, -L * 0.075); ctx.quadraticCurveTo(L * 0.06, -L * 0.3, -L * 0.06, -L * 0.33); ctx.quadraticCurveTo(-L * 0.01, -L * 0.2, -L * 0.06, -L * 0.05); ctx.fill();
-    // the hammer, seen a little from the front: a wide crescent across the snout with an eye at each tip
-    const hx = L * 0.45, half = L * 0.16;
-    ctx.fillStyle = skin;
-    ctx.beginPath(); ctx.moveTo(L * 0.36, -L * 0.04);
-    ctx.quadraticCurveTo(L * 0.4, -half * 0.9, hx - L * 0.01, -half);
-    ctx.quadraticCurveTo(hx + L * 0.035, -half * 0.98, hx + L * 0.04, -half * 0.7);
-    ctx.quadraticCurveTo(hx + L * 0.07, 0, hx + L * 0.04, half * 0.7);
-    ctx.quadraticCurveTo(hx + L * 0.035, half * 0.98, hx - L * 0.01, half);
-    ctx.quadraticCurveTo(L * 0.4, half * 0.9, L * 0.36, L * 0.04);
-    ctx.quadraticCurveTo(L * 0.42, L * 0.036, L * 0.462, L * 0.02); ctx.quadraticCurveTo(L * 0.4, -L * 0.004, L * 0.36, -L * 0.04); ctx.closePath(); ctx.fill(); // (the pale belly runs on to a point under the head)
-    // the underside of the far half is in shadow
-    ctx.fillStyle = dark; ctx.globalAlpha *= 0.55;
-    ctx.beginPath(); ctx.moveTo(L * 0.4, L * 0.05); ctx.quadraticCurveTo(L * 0.42, half * 0.85, hx - L * 0.01, half); ctx.quadraticCurveTo(hx + L * 0.035, half * 0.98, hx + L * 0.04, half * 0.7); ctx.quadraticCurveTo(hx + L * 0.05, half * 0.3, L * 0.46, L * 0.026); ctx.fill();
-    ctx.globalAlpha /= 0.55;
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.7, L * 0.004);
-    ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(hx + L * 0.036, -half * 0.6); ctx.quadraticCurveTo(hx + L * 0.056, 0, hx + L * 0.036, half * 0.6); ctx.stroke();
-    ctx.fillStyle = "#0b0f12";
-    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(hx + L * 0.02, sd * half * 0.9, L * 0.012, 0, TAU); ctx.fill(); }
+    sharkForm(L, skin, belly, v.ph, HAMMER);
+    // it swings its hammer from side to side as it searches, so it gets wider and narrower
+    ctx.scale(L / 100, L / 100); ctx.translate(42, 0); ctx.scale(1, 1 + Math.sin(v.ph * 2 + 0.8) * 0.07); ctx.translate(-42, 0);
+    fillWith(P(HAM_FAR), dark);
+    fillWith(P(HAM_NEAR), skin);
+    fillWith(P("M 33 -6 C 40 -6.6 48 -5.6 51 -2.4 C 45 -4.6 38 -5.1 30.4 -5.2 Z"), "rgba(0,0,0,0.13)");
+    // the paler front edge, and the mouth far back under the head
+    fillWith(P("M 51 -2.4 C 53.6 1.6 52 8 50.6 13.4 C 50.24 14.60 49.41 15.46 48.40 15.97 C 49.8 10 50.6 3 49 -3.8 Z"), "rgba(255,255,255,0.16)");
+    ctx.strokeStyle = dark; ctx.lineWidth = 0.8; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(39.4, 5.6); ctx.quadraticCurveTo(36.6, 3.8, 33, 4.2); ctx.stroke();
+    eye(46.4, 13.4, 1.5, "#0b0f12");
     ctx.restore();
   }
 

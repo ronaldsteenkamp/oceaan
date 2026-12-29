@@ -644,16 +644,26 @@
     ctx.restore();
   }
   // A leopard shark: slim and bronze-grey, with dark saddles across its back and spots on its sides.
+  const LEOPARD = {
+    body: "M 50 1 C 47 -2.4 42 -4.6 35 -5.6 C 26 -6.8 14 -7.2 4 -6.6 C -8 -5.8 -22 -3.4 -38 -1.7 L -38 1.7 C -31 2 -25 2.8 -18 3.8 C -4 5.6 12 6 26 5.4 C 38 4.8 47 3.6 50 1 Z",
+    back: "M 50 1 C 47 -2.4 42 -4.6 35 -5.6 C 26 -6.8 14 -7.2 4 -6.6 C -8 -5.8 -22 -3.4 -38 -1.7 C -22 -1.8 -8 -2.6 4 -3.4 C 16 -4 28 -3.8 36 -3 C 42 -2.2 47 -0.6 50 1 Z",
+    belly: "M 50 1 C 42 2.2 34 2.4 26 2.4 C 12 2.2 -4 2 -18 1.4 C -25 1 -31 1.1 -38 1.6 L -38 1.7 C -31 2 -25 2.8 -18 3.8 C -4 5.6 12 6 26 5.4 C 38 4.8 47 3.6 50 1 Z",
+    dorsal: "M 11 -5.4 C 8 -10.6 3 -14.4 -3 -15.6 C -2 -11 -2.6 -8 -5 -4.6 Z", second: "M -13 -4 C -16 -8.4 -20 -11 -25 -11.6 C -24 -8 -24 -5 -26 -2 Z",
+    tail: "M 5 -1.5 C -2 -3.4 -11 -7.6 -21 -11 C -18 -6.6 -12 -3 -10 -0.4 C -10 2.4 -11 4.4 -13 6 C -8 5.4 -2 2.8 5 1.5 Z",
+    eye: [40.6, -2, 1.2], mouth: "M 46.6 2.6 Q 43 2.6 40 3.8", beat: 2.6,
+    // saddles over the back that bend with it, with a spot between every two
+    paint: (w, body) => {
+      ctx.save(); ctx.clip(body); ctx.fillStyle = sh("#2e2a26"); ctx.fill(swayP(LEO_SADDLES, w));
+      ctx.beginPath(); for (const [x, y] of LEO_SPOTS) { const px = w.to(x), py = y + w.at(x); ctx.moveTo(px + 1.5, py); ctx.ellipse(px, py, 1.5, 1.1, 0, 0, TAU); } ctx.fill(); ctx.restore();
+    },
+  };
+  const LEO_SADDLES = [[34, 0.8], [14.6, 1.1], [3, 1.15], [-8.4, 1.05], [-19, 0.85], [-28, 0.65]].map(([x, m]) => `M ${x - 3.8 * m} -12 L ${x + 3.8 * m} -12 C ${x + 4 * m} ${-5 * m} ${x + 3 * m} ${-1.6 * m} ${x} ${-1.4 * m} C ${x - 3 * m} ${-1.6 * m} ${x - 4 * m} ${-5 * m} ${x - 3.8 * m} -12 Z`).join(" ");
+  const LEO_SPOTS = [[9, -1.4], [-2.4, -1.2], [-13.6, -0.8], [-23.6, -0.4], [9, -5], [-2.6, -4.8], [-14, -3.6], [38.6, 0.4], [17, 0.9], [4, 0.9], [-8, 0.8]];
   function drawLeopardShark(f) {
     const s = f.s;
     sandShadow(f, s * 0.35);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 0.9); ctx.rotate(Math.sin(f.ph) * 0.02);
-    sharkForm(s, sh("#8a8676"), sh("#e8e4d8"), { upper: 0.2 });
-    ctx.save(); sharkBody(s); ctx.clip(); // the saddles lie over its back, not on top of it
-    ctx.fillStyle = sh("#2e2a26");
-    for (const [x, y] of [[0.33, -0.06], [0.22, -0.066], [0.12, -0.068], [0.02, -0.064], [-0.08, -0.055], [-0.18, -0.043], [-0.28, -0.028]]) { ctx.beginPath(); ctx.ellipse(s * x, s * y, s * 0.02, s * 0.022, 0, 0, TAU); ctx.fill(); }
-    for (const [x, y] of [[0.17, -0.015], [0.05, -0.01], [-0.1, -0.005], [-0.22, 0.0]]) { ctx.beginPath(); ctx.arc(s * x, s * y, s * 0.011, 0, TAU); ctx.fill(); }
-    ctx.restore();
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate(Math.sin(f.ph) * 0.02);
+    sharkForm(s, sh("#8a8676"), sh("#e8e4d8"), f.ph, Object.assign({}, REEF_SHARK, LEOPARD));
     ctx.restore();
   }
 
@@ -804,24 +814,23 @@
   const GREEN_BODY = "M 49 1 C 50 -6 44 -11 34 -12 C 14 -14 -12 -13.5 -28 -8 C -33 -6 -36 -4.4 -40 -4 L -40 3.4 C -35 4 -32 6 -26 7.6 C -10 12.5 16 14 34 11.6 C 44 10 49 6.5 49 1 Z";
   const GREEN_BELLY = "M 49 3 C 36 8 -6 7.4 -33.4 5 C -31 5.9 -29 6.8 -26 7.6 C -10 12.5 16 14 34 11.6 C 43 10 48 7.5 49 3 Z";
   const GREEN_TAIL = "M 3 -4 C -3 -6 -9 -11 -15 -14 C -14 -8 -12 -3 -11 0 C -12 4 -12 7 -13 11 C -8 9 -2 6 3 3.4 Z";
+  const GREEN_LIGHT = "M 43.89 -9.01 C 41.36 -10.56 38.00 -11.60 34 -12 C 14 -14 -12 -13.5 -28 -8 C -12 -10.6 14 -11 34 -8.6 C 38 -8 41 -8.2 43.89 -9.01 Z";
+  const GREEN_FINS = "M 0 -10 C -3 -15 -7 -17.4 -13 -18 C -12 -14 -12 -11 -13.6 -8 Z M -21 -6 C -23 -10 -26 -12.4 -31 -12.8 C -30 -9 -30 -6 -31 -3 Z M -16 8 C -18 11.6 -21.6 13.6 -26 13.8 C -25 11 -25 8 -26 5 Z";
   function drawGreenland(x, y, dir, L, ph) {
     const skin = sh("#4e4a44"), pale = sh("#7a766c"), mark = sh("#36322e");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.02);
     ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(-39, 0); ctx.rotate(Math.sin(ph * 1.6) * 0.16); ctx.fill(P(GREEN_TAIL)); ctx.restore();
-    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(-1, -13); ctx.quadraticCurveTo(-6, -17, -12, -17.4); ctx.lineTo(-12, -9); ctx.moveTo(-22, -7); ctx.lineTo(-23, -9.4); ctx.quadraticCurveTo(-26, -12.4, -30, -12.4); ctx.lineTo(-30, -4); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-18, 9); ctx.lineTo(-25, 13); ctx.lineTo(-26, 7); ctx.fill();
-    ctx.fill(P(GREEN_BODY));
-    ctx.fillStyle = pale; ctx.fill(P(GREEN_BELLY));
-    ctx.save(); ctx.clip(P(GREEN_BODY));
-    ctx.fillStyle = "rgba(220,235,240,0.14)"; ctx.beginPath(); ctx.ellipse(6, -11, 34, 3, 0, 0, TAU); ctx.fill();
+    const w = tailSway(ph * 1.6, 12, -39, 3), body = swayP(GREEN_BODY, w);
+    swayTail(P(GREEN_TAIL), skin, w);
+    fillWith(swayP(GREEN_FINS, w), skin);
+    fillWith(body, skin); fillWith(swayP(GREEN_BELLY, w), pale);
+    fillWith(swayP(GREEN_LIGHT, w), "rgba(220,235,240,0.12)");
     ctx.fillStyle = mark; ctx.beginPath();
-    for (const [px, py, r] of [[24, -6, 1], [14, -8, 1.3], [4, -4, 0.9], [-8, -7, 1.4], [-18, -3, 1], [12.6, -1.6, 0.9], [6, 2, 1.1], [-6, 0, 0.9], [-26, -4, 1.1], [-14, 3, 0.8], [32, -8, 0.8]]) { ctx.moveTo(px + r * 1.5, py); ctx.ellipse(px, py, r * 1.5, r, 0, 0, TAU); } ctx.fill();
-    ctx.restore();
+    for (const [x0, y0, r] of [[24, -6, 1], [14, -8, 1.3], [4, -4, 0.9], [-8, -7, 1.4], [-18, -3, 1], [12.6, -1.6, 0.9], [6, 2, 1.1], [-6, 0, 0.9], [-26, -4, 1.1], [-14, 3, 0.8], [32, -8, 0.8]]) { const px = w.to(x0), py = y0 + w.at(x0); ctx.moveTo(px + r * 1.5, py); ctx.ellipse(px, py, r * 1.5, r, 0, 0, TAU); } ctx.fill();
     ctx.strokeStyle = mark; ctx.lineWidth = 0.7; ctx.lineCap = "round"; ctx.beginPath();
     for (let i = 0; i < 5; i++) { ctx.moveTo(26 - i * 1.9, -2); ctx.lineTo(25.4 - i * 1.9, 3); }
     ctx.moveTo(45, 6.4); ctx.quadraticCurveTo(39, 5.2, 35, 7.4); ctx.stroke();
-    ctx.save(); ctx.translate(18, 8); ctx.rotate(0.15 + Math.sin(ph) * 0.1); ctx.fillStyle = mark; ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-2, 6, -9, 8); ctx.quadraticCurveTo(-7, 3, -6, 0); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(18, 8); ctx.rotate(0.15 + Math.sin(ph) * 0.1); ctx.fillStyle = mark; ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-2, 6, -9, 8); ctx.quadraticCurveTo(-7, 3, -6, 0); ctx.quadraticCurveTo(-2, -2.4, 2, 0); ctx.fill(); ctx.restore();
     eye(40, -3, 1.1, "#0b0f12");
     // a pale copepod hangs from its eye, as on many real Greenland sharks
     ctx.strokeStyle = sh("#e8e0b0"); ctx.lineWidth = 0.8;
