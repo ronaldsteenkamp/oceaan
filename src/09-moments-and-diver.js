@@ -199,7 +199,8 @@
     }
     // little walking legs
     ctx.strokeStyle = sh("#e8553a"); ctx.lineWidth = Math.max(0.8, s * 0.035); ctx.lineCap = "round";
-    for (let i = 0; i < 4; i++) { const lx = s * (0.05 + i * 0.1), sw = Math.sin(t * 6 + i) * s * 0.02; ctx.beginPath(); ctx.moveTo(lx, -s * 0.12); ctx.lineTo(lx + sw + s * 0.03, -s * 0.01); ctx.stroke(); }
+    for (let i = 0; i < 4; i++) { const lx = s * (0.05 + i * 0.1), sw = Math.sin(t * 6 + i) * s * 0.02, up = (lx / s + 0.62) / 0.95; ctx.beginPath(); ctx.moveTo(lx, -s * (0.09 + up * up * 0.22)); // from inside the body, which rises towards the head
+      ctx.lineTo(lx + sw + s * 0.03, -s * 0.01); ctx.stroke(); }
     // segmented body, curving up towards the head
     const segs = ["#2f8f5a", "#3fa86b", "#2f8f5a", "#3fa86b", "#2f8f5a", "#57c27c", "#3fa86b"];
     for (let i = 0; i < segs.length; i++) {
@@ -244,6 +245,9 @@
     if (Math.cos(ang) < 0) ctx.scale(1, -1);
     ctx.strokeStyle = "#0e1418"; ctx.lineWidth = Math.max(0.6, L * 0.14); ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(L * 0.85, 0); ctx.quadraticCurveTo(0, L * 0.02, -L * 0.9, L * 0.04); ctx.stroke();
+    // the stripe runs past behind the eye
+    ctx.fillStyle = "#f4f8f8"; ctx.beginPath(); ctx.arc(L * 0.6, -L * 0.09, L * 0.11, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#14181c"; ctx.beginPath(); ctx.arc(L * 0.61, -L * 0.09, L * 0.07, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -269,10 +273,12 @@
     }
     const y = sy + Math.sin(t * 1.5) * 3 * u;
     const ang = still ? Math.atan2(diver.y - y, Math.abs(diver.x - a.x)) * 0.5 : 0;
-    drawFishShape(a.x, y, a.face > 0 ? ang : Math.PI - ang, a.s, sh("#d9dfe0"), sh("#2a2e30"), t * 8, false);
-    ctx.save(); ctx.translate(a.x, y); ctx.scale(a.face, 1); ctx.rotate(ang);
+    a.dir = a.face;
+    const face = faceOf(a), side = face < 0 ? -1 : 1, sq = Math.abs(face);
+    drawFishShape(a.x, y, side > 0 ? ang : Math.PI - ang, a.s, sh("#d9dfe0"), sh("#2a2e30"), t * 8, false, undefined, sq);
+    ctx.save(); ctx.translate(a.x, y); ctx.scale(side, 1); ctx.rotate(ang); ctx.scale(sq * a.s / 100, a.s / 100); ctx.clip(P(FISH_BODY));
     ctx.fillStyle = "rgba(30,34,36,0.8)";
-    for (const bx of [-0.45, -0.1, 0.25]) { ctx.beginPath(); ctx.ellipse(bx * a.s, -a.s * 0.12, a.s * 0.08, a.s * 0.2, 0, 0, TAU); ctx.fill(); }
+    for (const bx of [-45, -10, 25]) { ctx.beginPath(); ctx.ellipse(bx, -14, 8, 20, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
   }
 
@@ -301,7 +307,7 @@
   const GRP_ANAL = "M 2 18 C -8 26 -22 24 -32 10 L -26 9 C -16 14 -6 17 2 18 Z";
   const GRP_TAIL = "M 0 -8 C -8 -14 -18 -14 -21 -6 C -22 -2 -22 2 -21 6 C -18 14 -8 14 0 8 Z";
   const GRP_PEC = "M 0 0 C -3 -5 -12 -7 -16 -3 C -15 2 -8 5 0 0 Z";
-  function drawGrouper(x, y, face, L, ph) {
+  function drawGrouper(x, y, face, L, ph, gape = 0) {
     ctx.save(); ctx.translate(x, y); ctx.scale(face * L / 100, L / 100);
     const body = sh("#7a5a3a"), back = sh("#3e2c1c"), blot = sh("#5a3f26");
     ctx.save(); ctx.translate(-38, 0); ctx.rotate(Math.sin(ph * 2) * 0.18); fillWith(P(GRP_TAIL), blot); ctx.restore();
@@ -315,7 +321,9 @@
     // the wide mouth with its jutting lower jaw, a pectoral fin and the eye
     ctx.strokeStyle = back; ctx.lineWidth = 1.4; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(50, 5); ctx.quadraticCurveTo(42, 9, 34, 7); ctx.stroke();
-    ctx.save(); ctx.translate(22, 6); ctx.rotate(0.3 + Math.sin(ph * 3) * 0.2); fillWith(P(GRP_PEC), blot); ctx.restore();
+    // while it is being cleaned its mouth stands open: a dark opening within the head
+    if (gape) { ctx.save(); ctx.clip(P(GRP_BODY)); ctx.fillStyle = "#1a1210"; ctx.beginPath(); ctx.ellipse(47, 6, 10, 5 * gape, 0.15, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(22, 6); ctx.rotate(0.3 + Math.sin(ph * 3) * 0.2); fillWith(P(GRP_PEC), back); ctx.restore();
     eye(36, -6, 2.6);
     ctx.restore();
   }
@@ -335,13 +343,11 @@
     gp.x += Math.max(-sp, Math.min(sp, dx * 0.01)) * u * k;
     gp.y += Math.max(-sp, Math.min(sp, dy * 0.01)) * u * k;
     if (Math.abs(dx) > 3 * u && gp.state !== "clean") gp.face = Math.sign(dx);
+    gp.dir = gp.face > 0 ? 1 : -1;
+    gp.gape = (gp.gape || 0) + ((gp.state === "clean" ? 1 : 0) - (gp.gape || 0)) * Math.min(1, 0.08 * k);
     shinyDraw(gp, () => {
-      drawGrouper(gp.x, gp.y, gp.face > 0 ? 1 : -1, L * 2, gp.ph * (gp.state === "clean" ? 0.3 : 1));
+      drawGrouper(gp.x, gp.y, faceOf(gp), L * 2, gp.ph * (gp.state === "clean" ? 0.3 : 1), gp.gape > 0.02 ? gp.gape * (0.7 + 0.3 * Math.sin(t * 2)) : 0);
     });
-    if (gp.state === "clean") {
-      ctx.fillStyle = "#1a1210";
-      ctx.beginPath(); ctx.ellipse(gp.x + gp.face * L * 0.95, gp.y + L * 0.05, L * 0.08, L * 0.12 * (0.6 + 0.4 * Math.sin(t * 2)), 0, 0, TAU); ctx.fill();
-    }
     // cleaner wrasses pick parasites off the grouper while it holds still
     for (let i = 0; i < 3; i++) {
       const cx = gp.state === "clean" ? gp.x + Math.cos(t * 2.5 + i * 2.1) * L * 0.85 : sx + Math.cos(t * 1.3 + i * 2.1) * 22 * u;
@@ -668,11 +674,15 @@
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.scale(faceOf(f), 1);
-    ctx.rotate(Math.atan2(f.vy, f.vx));
+    // the angle and the wings follow the moment it leaves or enters the water, instead of jumping along
+    const aim = Math.atan2(f.vy, f.vx), wide = f.air ? 1 : 0.25;
+    f.aim = f.aim === undefined ? aim : f.aim + (aim - f.aim) * Math.min(1, 0.25 * frameK);
+    f.wide = f.wide === undefined ? wide : f.wide + (wide - f.wide) * Math.min(1, 0.2 * frameK);
+    ctx.rotate(f.aim);
     // the big pectoral fins: spread wide in the air, folded along the body in the water
-    const spread = f.air ? 1 : 0.25;
-    ctx.fillStyle = "rgba(190,220,245,0.55)";
-    ctx.strokeStyle = "rgba(120,170,215,0.8)"; ctx.lineWidth = Math.max(0.6, L * 0.03);
+    const spread = f.wide;
+    ctx.fillStyle = sca("#bedcf5", 0.55);
+    ctx.strokeStyle = sca("#78aad7", 0.8); ctx.lineWidth = Math.max(0.6, L * 0.03);
     ctx.beginPath();
     ctx.moveTo(L * 0.25, -L * 0.05);
     ctx.quadraticCurveTo(-L * 0.2, -L * (0.25 + 0.75 * spread), -L * 0.75, -L * (0.1 + 0.55 * spread));

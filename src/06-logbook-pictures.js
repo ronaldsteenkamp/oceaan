@@ -74,7 +74,7 @@
     wreck: () => drawWreck({ x: 62, y0: 78, w: 100, tilt: -0.04, dir: 1, mastBroken: false, moray: null, look: "rif" }),
     plane: () => drawPlane({ x: 60, w: 110, tilt: -0.05, dir: 1 }),
     chest: () => drawChest({ x: 60, s: 30, mimic: false, opened: true, open: 1, revealed: true, sparkles: [[-0.6, -1.2, 0], [0.5, -1.4, 1], [0, -1.0, 2]] }),
-    mimic: () => drawMimicOctopus(66, sandY(66) - 8, 26, 1, 1, 1),
+    mimic: () => drawMimicOctopus(66, 40, 26, 1, 1, 1),
     treasure: () => {
       drawChest({ x: 66, s: 26, mimic: false, opened: true, open: 1, revealed: true, sparkles: [[-0.5, -1.2, 0], [0.4, -1.3, 1.5]] });
       ctx.strokeStyle = "#e0453a"; ctx.lineWidth = 3; ctx.lineCap = "round";
@@ -91,7 +91,7 @@
     bottle: () => drawBottle({ x: 60, s: 30, tilt: Math.PI / 2 - 0.2 }),
     skull: () => drawSkull({ x: 60, s: 13 }),
     coral: () => drawCoral({ x: 60, parts: buildCoral(95) }),
-    anemone: () => drawAnemone({ x: 60, s: 22, color: "#d98fcf", clown: false }),
+    anemone: () => { ctx.save(); ctx.translate(0, -10); drawAnemone({ x: 60, s: 22, color: "#d98fcf", clown: false }); ctx.restore(); },
     vent: () => drawVent({ x: 60, s: 44, worms: [{ dx: -30, h: 16, e: 1 }, { dx: -18, h: 22, e: 1 }, { dx: 22, h: 18, e: 1 }, { dx: 34, h: 14, e: 1 }] }, 0),
     volcano: () => drawVolcano({ x: 60, s: 34, timer: 1e9, erupt: 0.2, lava: [], steam: [] }, 0),
     brine: () => drawBrine({ x: 60, s: 38 }),
@@ -107,10 +107,10 @@
     lantern: () => drawFishShape(62, 42, 0, 30, "#1c2633", "#0b1119", 0.5, false, FISH_FORMS.diepzee),
     jelly: () => { scene.jellies = [{ x: 60, y: 30, r: 20, ph: 1.2, sp: 0, drift: 0, col: "255,196,224", tl: 2, climate: "cold" }]; updateAndDrawJellies(0); },
     crab: () => drawCrab({ x: 60, dir: 1, s: 26, speed: 0, pause: 9, leg: 0, color: "#d9543b" }, 0),
-    starfish: () => drawStarfish({ x: 60, s: 18, rot: 0.25, color: "#e8743b" }),
-    urchin: () => drawUrchin({ x: 60, s: 15, color: "#6a3a78" }),
+    starfish: () => { ctx.save(); ctx.translate(0, -14); drawStarfish({ x: 60, s: 18, rot: 0.25, color: "#e8743b" }); ctx.restore(); },
+    urchin: () => { ctx.save(); ctx.translate(0, -12); drawUrchin({ x: 60, s: 15, color: "#6a3a78" }); ctx.restore(); },
     octopus: () => drawOctopus({ x: 60, dir: 1, s: 30, hue: 18, cool: 1e9, dash: 0, scare: 0 }, 0),
-    ray: () => drawRay({ x: 66, dir: 1, s: 58, speed: 0, ph: 0, lift: 26 }, 0),
+    ray: () => { ctx.save(); ctx.translate(0, -9); drawRay({ x: 66, dir: 1, s: 58, speed: 0, ph: 0, lift: 24 }, 0); ctx.restore(); },
     seahorse: () => drawSeahorse({ px: 60, py: 52, s: 32, dir: 1, ph: 0, color: "#f2b134" }),
     puffer: () => drawPuffer({ x: 60, y: 42, vx: 0.35, s: 17, inflate: 0.6, ph: 0 }, 0),
     angler: () => drawAngler({ x: 50, y: 50, dir: 1, s: 30, ph: 0 }, 0),
@@ -119,7 +119,7 @@
     slugs: () => drawSlug({ x: 56, dir: 1, s: 62, ph: 1, body: "#7b4fd6", tip: "#ff9a3c", color: "#7a3b2e" }, 0),
     comb: () => { scene.combs = [{ x: 60, y: 42, r: 24, ph: 0, drift: 0 }]; drawCombs(0, false); drawCombs(0, true); },
     otters: () => { ctx.translate(0, 26); scene.otters = [{ x: 60, vx: 0, s: 50, ph: 0, shell: true }]; drawSurface(0, 0); },
-    seal: () => drawSeal({ x: 60, y0: -28, ph: Math.PI / 2, dir: 1, s: 80 }, 0),
+    seal: () => drawSeal({ x: 60, y0: -28, ph: Math.PI / 2, dir: 1, s: 72 }, 0),
     penguins: () => { scene.penguins = [{ ph: 2.2, x: 60, depth: 30, sp: 0, s: 36, dir: 1 }]; drawPenguins(0); },
     clown: () => drawFishShape(60, 42, 0.1, 22, "#f07c1e", "#1d1d1d", 0.5, true),
     // a moray looks out of its hole in a rock; the rock is drawn behind it as a background (THUMB_BACKS)
@@ -152,7 +152,7 @@
     sub: () => drawSub({ x: 62, y: 46, dir: 1, size: 90, ph: 0, yOff: 0 }),
     narwhal: () => drawNarwhal({ x: 42, y: 48, dir: 1, size: 70, ph: 0, yOff: 0 }),
     mermaid: () => drawMermaid({ x: 70, y: 42, dir: 1, size: 90, ph: 0, yOff: 0 }),
-    giant: () => drawGiantSquid(72, 40, 1, 92, 0.8),
+    giant: () => drawGiantSquid(74, 42, 1, 70, 0.8),
     kraken: () => {
       [[22, 0.25, 1.5], [60, -0.1, -1.6], [98, -0.3, 1.4]].forEach(([bx, a, c], i) => drawTentacle({ bx, by: 92, ang: -Math.PI / 2 + a, len: 82, w: 16, ph: i, curl: c, side: Math.sign(c) }, 1, sh("#6a1f2e"), sh("#e0a0a0"), 1));
       ctx.fillStyle = "#e8c23a"; ctx.beginPath(); ctx.ellipse(60, 80, 14, 8, 0, 0, TAU); ctx.fill();

@@ -36,7 +36,12 @@
       ctx.strokeStyle = sh("#a8505a"); ctx.lineWidth = 4.2;
       ctx.beginPath(); ctx.moveTo(20, -15); ctx.quadraticCurveTo(20 + sway, -15 - h * 0.6, 22 + sway * 1.4, -15 - h); ctx.stroke();
       ctx.strokeStyle = sh("#7a3040"); ctx.lineWidth = 0.9;
-      for (let i = 1; i <= 3; i++) { const t = i / 4, y = -15 - h * t, x = 20 + sway * t * 1.2; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.stroke(); }
+      ctx.lineCap = "butt"; // rings square across the worm, wherever it bends
+      for (let i = 1; i <= 3; i++) {
+        const t = i / 4, r = 1 - t, x = r * r * 20 + 2 * r * t * (20 + sway) + t * t * (22 + sway * 1.4), y = -15 - h * (2 * r * t * 0.6 + t * t);
+        const dx = 2 * r * sway + 2 * t * (2 + sway * 0.4), dy = -h * (2 * r * 0.6 + 2 * t * 0.4), l = Math.hypot(dx, dy) || 1;
+        ctx.beginPath(); ctx.moveTo(x + dy / l * 2, y - dx / l * 2); ctx.lineTo(x - dy / l * 2, y + dx / l * 2); ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -75,13 +80,12 @@
   // A brown shrimp: sand-coloured and almost see-through, with speckles, long feelers and a tail fan. It glides
   // just over the sand; when the diver comes close it flicks its tail and darts off.
   const SHRIMP_BODY = "M 40 -1 C 36 -7 24 -10 10 -10 C -6 -10 -22 -8 -32 -4 L -34 2 C -24 5 -8 6 8 6 C 24 6 36 4 40 -1 Z";
-  const SHRIMP_FAN = "M 0 0 L -11 -8 L -15 -2 L -15 2 L -11 8 Z";
+  const SHRIMP_FAN = "M 3 -2.4 L 0 -2.8 L -11 -8 L -15 -2 L -15 2 L -11 8 L 0 2.8 L 3 2 Z";
   function drawShrimp(f) {
     const s = f.s;
     sandShadow(f, s * 0.28);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const body = sh("#c8bca0"), dark = sh("#7a6a50");
-    ctx.globalAlpha = 0.88;
     ctx.save(); ctx.translate(-33, -1); ctx.rotate(Math.sin(f.ph * 2.4) * 0.25); fillWith(P(SHRIMP_FAN), dark); ctx.restore();
     fillWith(P(SHRIMP_BODY), body);
     // the segments of the tail and a scatter of dark speckles
@@ -91,7 +95,6 @@
     ctx.fillStyle = dark;
     ctx.beginPath(); for (const [x, y] of [[-20, -4], [-8, -6], [4, -3], [14, -7], [24, -4], [-14, 1], [10, 2]]) { ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, TAU); } ctx.fill();
     ctx.restore();
-    ctx.globalAlpha = 1;
     // walking legs underneath, paddling
     ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.lineCap = "round";
     ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = 22 - i * 7, sw = Math.sin(f.ph * 6 + i) * 2; ctx.moveTo(x, 5); ctx.lineTo(x - 2 + sw, 11); } ctx.stroke();
@@ -145,8 +148,10 @@
       ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(0, 0, 38, 12, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = white; ctx.beginPath(); ctx.ellipse(4, -5, 28, 6, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = white; ctx.beginPath(); ctx.arc(35, -3, 10, 0, TAU); ctx.fill();
+      ctx.fillStyle = green; ctx.beginPath(); ctx.ellipse(29.5, -2.5, 3.6, 5.5, 0.2, 0, TAU); ctx.fill();
       ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(36, -9, 8, 3.5, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = bill; ctx.beginPath(); ctx.moveTo(43, -6); ctx.quadraticCurveTo(50, -4, 56, 0); ctx.lineTo(43, 1); ctx.fill();
+      eye(39.5, -4.4, 1.7, "#101418");
       ctx.save(); ctx.translate(6, -6); ctx.rotate(-0.3 + Math.sin(f.ph * 8) * 0.6); ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(-12, 0, 16, 4.5, 0, 0, TAU); ctx.fill(); ctx.restore();
       if (Math.random() < 0.06) bubbles.push({ x: f.x, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
     }

@@ -8,9 +8,9 @@
   // the sand. When the diver comes close they dive head first into the sand, one after the other; a moment later
   // a few heads poke back out. When it is quiet again they come out and swim on.
   const EEL_BODY = "M 50 0 C 46 -3 36 -5 20 -5.5 C 0 -6 -26 -5 -42 -2.5 L -42 2.5 C -26 4.5 0 5 20 5 C 36 4.6 46 3 50 0 Z";
-  const EEL_JAW = "M 49 0.5 L 55 2 L 47 3.6 Z";
+  const EEL_JAW = "M 40 0 L 49.5 0 L 54.5 1.6 C 50 3.2 44 4.2 38 4.2 Z";
   const EEL_BACK = "M -60 -10 L 60 -10 L 60 -0.5 C 20 -2.5 -20 -1.5 -60 0 Z";
-  const EEL_FIN = "M 26 -5 C 10 -9 -20 -8.5 -40 -3.5 L -38 -2 C -20 -6 6 -6.5 26 -5 Z";
+  const EEL_FIN = "M 26 -5 C 10 -9 -20 -8.5 -40 -3.5 L -38 0 L 24 -1 Z";
   const EEL_TAIL = "M 0 0 L -12 -7 L -8 0 L -12 7 Z";
   // where each eel of a group swims: x and y as a fraction of the group, its own phase, and how late it dives
   const EEL_SPOTS = [[0.38, -0.06, 0.3, 0.05], [0.12, 0.08, 1.9, 0.22], [-0.1, -0.1, 3.1, 0.12], [-0.3, 0.05, 4.4, 0.36], [0.25, 0.16, 5.2, 0.48], [-0.42, -0.04, 2.5, 0.3], [0.0, 0.16, 0.9, 0.58]];
@@ -138,7 +138,7 @@
   // the shell seen from the side, with the low bumps of its keels along the top
   const LH_SHELL = "M 30 4 C 29 -2 22 -6 14 -7 L 10 -9 L 6 -7 C 0 -8 -6 -8 -10 -7.5 L -14 -9.5 L -18 -7 C -26 -6 -34 -2 -38 4 C -30 9 -12 11 6 10.5 C 18 10 27 8 30 4 Z";
   const LH_HEAD = "M 22 2 C 24 -6 34 -9 43 -8 C 52 -6 56 0 54 5 C 52 10 44 12 36 11 C 28 10 23 7 22 2 Z";
-  const LH_FRONT = "M 2 -3 C -6 0 -18 7 -32 16 C -35 18 -33 21 -29 20 C -15 16 -4 10 4 3 Z";
+  const LH_FRONT = "M 2 -3 C -6 0 -18 7 -32 16 C -35 18 -33 21 -29 20 C -15 16 -4 10 4 3 C 8 0 6 -5 2 -3 Z";
   const LH_HIND = "M 0 0 C -4 4 -10 6 -14 5 C -11 1 -6 -2 0 -2 Z";
   function veilBelow(path, y) { ctx.save(); ctx.clip(path); ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-200, y, 400, 300); ctx.restore(); }
   function drawLoggerhead(f) {
@@ -150,7 +150,7 @@
     ctx.save(); ctx.translate(10, 6); ctx.rotate(0.15 - stroke * 0.3); fillUnder(P(LH_FRONT), skin); ctx.restore();
     // a big head, as its name says, with a paler jaw
     fillWith(P(LH_HEAD), skin);
-    paintInside(P(LH_HEAD), edge, P("M 30 6 C 40 8 48 7 58 4 L 58 20 L 30 20 Z"));
+    paintInside(P(LH_HEAD), edge, P("M 24 11 C 32 6 46 7 58 4 L 58 20 L 24 20 Z"));
     eye(44, -1, 2, "#101010");
     veilBelow(P(LH_HEAD), veil);
     fillWith(P(LH_SHELL), shell);
@@ -162,7 +162,7 @@
     veilBelow(P(LH_SHELL), veil);
     // the near front flipper, long and swept back like a paddle, with a pale trailing edge
     ctx.save(); ctx.translate(16, 7); ctx.rotate(-0.1 + stroke * 0.35); fillUnder(P(LH_FRONT), skin); paintInside(P(LH_FRONT), edge, P("M -40 16 C -20 14 -6 8 6 2 L 6 30 L -40 30 Z")); ctx.restore();
-    if (dip < 0.3) ripple(-38, 34, f.ph);
+    if (dip < 0.3) ripple(-35, 53, f.ph);
     ctx.restore();
   }
   function moveLoggerhead(f, F, k) {
@@ -196,8 +196,8 @@
   // fins under its chin. It has no real eyes, so it does not notice the lamp; it feels the diver move instead. It
   // turns towards the movement, hangs still for a moment, and then glides away.
   const CAVE_BODY = "M 50 2 C 49 -3 44 -8 32 -9.5 C 14 -11 -10 -8 -34 -4 C -40 -3 -44 -1 -44 1 C -44 3 -40 5 -34 6 C -10 9 14 10.5 32 9 C 44 8 49 6 50 2 Z";
-  const CAVE_DORSAL = "M 18 -10 C 0 -16 -26 -13 -46 -3 L -44 0 C -26 -8 0 -11 18 -10 Z";
-  const CAVE_ANAL = "M 6 9.5 C -10 14 -30 11 -46 3 L -44 1 C -28 8 -10 10 6 9.5 Z";
+  const CAVE_DORSAL = "M 18 -9.4 C 0 -16 -26 -13 -42.4 -2.2 L -40 1 L 16 -5 Z";
+  const CAVE_ANAL = "M 6 9 C -10 14 -30 11 -42.4 3.4 L -40 1 L 4 5 Z";
   const CAVE_TAIL = "M 0 -3 C -8 -8 -15 -6 -15 0 C -15 6 -8 8 0 4 Z";
   const CAVE_BACK = "M -60 -20 L 60 -20 L 60 -4 C 30 -3 -10 -2 -60 1 Z";
   const CAVE_GILL = "M 31 -6 C 29 -2 29 4 31 7 L 30 7.4 C 28 4 28 -2 30 -6.4 Z";
@@ -217,7 +217,7 @@
     fillWith(P(CAVE_GILL), back);
     // where the eye would be only a dull pink speck, and rows of tiny sense organs on the head
     ctx.fillStyle = red; ctx.beginPath();
-    for (const [x, y, r] of [[40, -3.5, 1.3], [44, -1, 0.7], [36, -6, 0.7], [42, -6.5, 0.6], [38, 1, 0.6], [45, 3, 0.6]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    for (const [x, y, r] of [[40, -3.5, 1.3], [44, -1, 0.7], [36, -6, 0.7], [39.6, -6.6, 0.6], [38, 1, 0.6], [45, 3, 0.6]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
     ctx.fill();
     ctx.strokeStyle = red; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(50, 2.5); ctx.lineTo(42, 3.5); ctx.stroke();
     // two thread-like fins under the chin
@@ -243,7 +243,7 @@
   // lifts off, swims a little way with its rays trailing, and lands stiffly on its three legs again.
   const TRI_BODY = "M 46 2 C 46 -6 38 -10 26 -10 C 10 -10 -14 -7 -36 -3 L -38 2 C -16 6 10 8 26 8 C 38 8 46 6 46 2 Z";
   const TRI_DORSAL = "M 12 -9 C 8 -19 0 -19 -4 -8 Z";
-  const TRI_TAIL = "M -34 -2 L -48 -11 L -45 1 Z";
+  const TRI_TAIL = "M -30 -3.6 L -36 -3.4 L -48 -11 L -45 1 L -38 2.4 L -30 2 Z";
   const TRI_BACK = "M -60 -20 L 60 -20 L 60 -3 C 20 -2 -20 -1 -60 1 Z";
   const lerp = (a, b, t) => a + (b - a) * t;
   function drawTripod(f) {
@@ -269,9 +269,9 @@
     fillWith(P(TRI_DORSAL), back);
     fillWith(P(TRI_BODY), body);
     paintInside(P(TRI_BODY), back, P(TRI_BACK));
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(8, 5.5, 30, 2.2, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.clip(P(TRI_BODY)); ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(6, 7, 36, 3.2, 0, 0, TAU); ctx.fill(); ctx.restore();
     // a wide mouth and a small eye
-    ctx.strokeStyle = back; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(46, 2); ctx.lineTo(34, 3.5); ctx.stroke();
+    ctx.strokeStyle = back; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(45, 2.2); ctx.lineTo(34, 3.5); ctx.stroke();
     eye(38, -4, 1.6, "#101418");
     ctx.restore();
   }
@@ -298,7 +298,7 @@
   // tiny chin barbel. A few swim together just under the ice; when the diver comes close they dart up and hide
   // under the nearest floe until it is safe again.
   const PCOD_BODY = "M 50 1 C 47 -6 38 -10 24 -10 C 6 -11 -18 -8 -36 -4 C -40 -3 -42 -1 -42 0 C -42 2 -40 3 -36 4 C -18 8 6 10 24 9 C 38 8 47 6 50 1 Z";
-  const PCOD_FINS = ["M 22 -10 L 18 -19 C 15 -20 11 -18 8 -10.5 Z", "M 4 -10.5 L -1 -18 C -5 -19 -9 -16 -13 -9.5 Z", "M -16 -8.6 L -21 -15 C -25 -15 -29 -11 -31 -5.8 Z", "M 2 9.6 L -3 16 C -7 16 -11 13 -14 8.8 Z", "M -17 7.6 L -22 13 C -26 13 -30 10 -32 5.4 Z"];
+  const PCOD_FINS = ["M 22 -10 L 18 -19 C 15 -20 11 -18 8 -10.5 L 10 -5 L 21 -5 Z", "M 4 -10.5 L -1 -18 C -5 -19 -9 -16 -13 -9.5 L -11 -4 L 3 -5 Z", "M -16 -8.6 L -21 -15 C -25 -15 -29 -11 -31 -5.8 L -30 -1 L -17 -3 Z", "M 2 9.6 L -3 16 C -7 16 -11 13 -14 8.8 L -12 4 L 2 5 Z", "M -17 7.6 L -22 13 C -26 13 -30 10 -32 5.4 L -30 1 L -17 3 Z"];
   const PCOD_TAIL = "M 2 -4 L -14 -12 L -9 0 L -14 12 L 2 4 Z";
   const PCOD_BACK = "M -60 -20 L 60 -20 L 60 -2 C 20 -3 -20 -2 -60 0 Z";
   function drawPolarCod(f) {
@@ -316,7 +316,7 @@
     ctx.fill();
     ctx.restore();
     ctx.save(); ctx.translate(28, 2); ctx.rotate(0.4 + Math.sin(f.ph * 4) * 0.3); ctx.globalAlpha = 0.7; ctx.fillStyle = back; ctx.beginPath(); ctx.ellipse(-5, 0, 7, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(44, 6); ctx.lineTo(43 + Math.sin(f.ph * 2) * 0.6, 10); ctx.stroke();
+    ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.beginPath(); ctx.lineCap = "round"; ctx.moveTo(43.5, 4.6); ctx.lineTo(43 + Math.sin(f.ph * 2) * 0.6, 10); ctx.stroke();
     eye(41, -3, 2.3, "#101010");
     ctx.restore();
   }

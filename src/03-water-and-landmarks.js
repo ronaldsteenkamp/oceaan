@@ -300,7 +300,10 @@
         const body = sh("#6f7d3a"), spot = sh("#3d4520");
         ctx.save();
         ctx.translate(hx, hy);
-        ctx.strokeStyle = body;
+        // its body comes up out of the dark of the hole
+        const dark = ctx.createLinearGradient(0, 0.014 * L, 0, -0.016 * L);
+        dark.addColorStop(0, body.replace("rgb(", "rgba(").replace(")", ",0)")); dark.addColorStop(1, body);
+        ctx.strokeStyle = dark;
         ctx.lineWidth = 0.028 * L;
         const ex = -len * 0.2 + Math.sin(t * 1.2 + m.ph) * len * 0.15, ey = -len;
         ctx.beginPath();
@@ -308,14 +311,14 @@
         ctx.quadraticCurveTo(len * 0.3, -len * 0.5, ex, ey);
         ctx.stroke();
         ctx.fillStyle = spot;
-        for (let i = 1; i < 4; i++) { const tt = i / 4; ctx.beginPath(); ctx.arc((1 - tt) * (1 - tt) * 0 + 2 * (1 - tt) * tt * len * 0.3 + tt * tt * ex, 2 * (1 - tt) * tt * (-len * 0.5) + tt * tt * ey, 0.005 * L, 0, TAU); ctx.fill(); }
+        for (let i = 1; i < 4; i++) { const tt = i / 4; ctx.beginPath(); ctx.arc((1 - tt) * (1 - tt) * 0 + 2 * (1 - tt) * tt * len * 0.3 + tt * tt * ex, 2 * (1 - tt) * tt * (-len * 0.5) + tt * tt * ey, 0.005 * L * Math.max(0, Math.min(1, (len * (1 - tt) - 0.014 * L) / (0.008 * L))), 0, TAU); ctx.fill(); }
         ctx.translate(ex, ey);
         ctx.rotate(-0.6 + Math.sin(t * 1.2 + m.ph) * 0.2);
         ctx.fillStyle = body;
-        ctx.beginPath(); ctx.ellipse(0.02 * L, 0, 0.03 * L, 0.016 * L, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0.014 * L, 0, 0.035 * L, 0.0175 * L, 0, 0, TAU); ctx.fill();
         const gape = (Math.sin(t * 2.5) * 0.5 + 0.5) * 0.008 * L;
         ctx.fillStyle = sh("#2a1a12");
-        ctx.beginPath(); ctx.moveTo(0.05 * L, 0); ctx.lineTo(0.025 * L, gape); ctx.lineTo(0.025 * L, -gape * 0.3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0.048 * L, 0); ctx.lineTo(0.025 * L, gape); ctx.lineTo(0.025 * L, -gape * 0.3); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#f2e9c8";
         ctx.beginPath(); ctx.arc(0.03 * L, -0.007 * L, 0.004 * L, 0, TAU); ctx.fill();
         eye(0.031 * L, -0.007 * L, 0.002 * L, "#111");
@@ -475,20 +478,28 @@
   // The mimic octopus in its real colours: cream with brown bands on its long arms. real=0 is still gold.
   function drawMimicOctopus(x, y, s, dir, ph, real) {
     const mix = (a, b) => { const A = hexRgb(a), B = hexRgb(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * real).toString(16).padStart(2, "0")).join(""); };
-    const base = sh(mix("#f2c34a", "#e8d6b4")), band = sh(mix("#c8962a", "#5a3420"));
+    // a shiny one mixes its own two colours: a colour halfway has no swap of its own
+    const tone = (a, b) => { const c = mix(sc(a), sc(b)), keep = shinyPal; shinyPal = null; const v = sh(c); shinyPal = keep; return v; };
+    const base = tone("#f2c34a", "#e8d6b4"), band = tone("#c8962a", "#5a3420");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
     ctx.lineCap = "round";
-    // the long arms trail behind, banded
+    // the long arms trail behind, banded; coming out of the chest they unroll with its real colours
+    const grow = 0.15 + 0.85 * real, edge = [[], []];
     for (let i = 0; i < 8; i++) {
-      const spread = (i - 3.5) * 0.13, len = s * (1.7 + (i % 3) * 0.25);
+      const spread = (i - 3.5) * 0.13 * grow, len = s * (1.7 + (i % 3) * 0.25) * grow;
       const pts = [];
       for (let j = 0; j <= 8; j++) { const f = j / 8; pts.push([-f * len, spread * s * 2 * f + Math.sin(ph * 3 - f * 4 + i) * s * 0.12 * f + s * 0.1]); }
       ctx.lineCap = "round"; ctx.lineWidth = s * 0.085; ctx.strokeStyle = base;
       ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
-      ctx.lineCap = "butt"; ctx.lineWidth = s * 0.09; ctx.strokeStyle = band; ctx.setLineDash([s * 0.08, s * 0.1]);
-      ctx.beginPath(); pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
-      ctx.setLineDash([]); ctx.lineCap = "round";
+      if (i % 7 === 0) edge[i ? 1 : 0] = pts;
+      ctx.lineCap = "butt"; ctx.lineWidth = s * 0.09; ctx.strokeStyle = band; ctx.setLineDash([s * 0.08, s * 0.1]); ctx.lineDashOffset = s * 0.08;
+      ctx.beginPath(); pts.slice(2).forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineCap = "round";
     }
+    // the web of skin that joins the arms to the body
+    const [up, low] = edge;
+    ctx.fillStyle = base; ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.25); ctx.quadraticCurveTo(-s * 0.22 * grow, -s * 0.14, up[2][0], up[2][1] - s * 0.04);
+    ctx.quadraticCurveTo(-s * 0.26 * grow, s * 0.1, low[2][0], low[2][1] + s * 0.04); ctx.quadraticCurveTo(-s * 0.14 * grow, s * 0.27, s * 0.1, s * 0.27); ctx.fill();
     // the head and mantle, with bands and two eyes on stalks
     ctx.fillStyle = base; ctx.beginPath(); ctx.ellipse(s * 0.15, 0, s * 0.42, s * 0.3, -0.15, 0, TAU); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.ellipse(s * 0.15, 0, s * 0.42, s * 0.3, -0.15, 0, TAU); ctx.clip();
@@ -649,10 +660,12 @@
       const c = sh(p.color);
       if (p.type === "branch") {
         ctx.strokeStyle = c; ctx.lineCap = "round";
+        ctx.save(); ctx.beginPath(); ctx.rect(bx - W, by - H, W * 2, H); ctx.clip(); // the foot stands flat on the sand
         for (const [x1, y1, x2, y2, w] of p.segs) {
           ctx.lineWidth = w;
           ctx.beginPath(); ctx.moveTo(bx + x1, by + y1); ctx.lineTo(bx + x2, by + y2); ctx.stroke();
         }
+        ctx.restore();
         // at night the coral opens its polyps: tiny pale stars of tentacles along the branches, catching food
         if (night > 0.4) {
           ctx.fillStyle = `rgba(250,240,220,${((night - 0.4) * 1.2).toFixed(2)})`; ctx.beginPath();
@@ -662,6 +675,7 @@
       } else if (p.type === "brain") {
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.ellipse(bx, by, p.r, p.r * 0.75, 0, Math.PI, TAU); ctx.fill();
+        ctx.save(); ctx.clip();
         ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = Math.max(1, p.r * 0.07);
         for (let i = 1; i < 4; i++) {
           ctx.beginPath();
@@ -672,6 +686,7 @@
           }
           ctx.stroke();
         }
+        ctx.restore();
       } else if (p.type === "fan") {
         ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, 1.4 * u);
         const sway = Math.sin(t * 0.8 + p.dx) * 0.04;
@@ -682,12 +697,13 @@
         }
         ctx.stroke();
       } else {
-        for (const [dx, h, r] of p.tubes) {
-          ctx.fillStyle = c;
-          ctx.beginPath(); ctx.roundRect(bx + dx - r, by - h, r * 2, h, r); ctx.fill();
-          ctx.fillStyle = "rgba(0,0,0,0.3)";
-          ctx.beginPath(); ctx.ellipse(bx + dx, by - h + r * 0.6, r * 0.6, r * 0.35, 0, 0, TAU); ctx.fill();
-        }
+        // first the whole cluster, then every opening, so no tube covers half the opening of the next
+        ctx.fillStyle = c; ctx.beginPath();
+        for (const [dx, h, r] of p.tubes) ctx.roundRect(bx + dx - r, by - h, r * 2, h, r);
+        ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath();
+        for (const [dx, h, r] of p.tubes) { ctx.moveTo(bx + dx + r * 0.6, by - h + r * 0.6); ctx.ellipse(bx + dx, by - h + r * 0.6, r * 0.6, r * 0.35, 0, 0, TAU); }
+        ctx.fill();
       }
     }
   }
@@ -768,19 +784,23 @@
       const bx = g.x + e.dx, by = sandY(bx) + 6 * u;
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath(); ctx.ellipse(bx, by - 2 * u, 3.5 * u, 1.5 * u, 0, 0, TAU); ctx.fill();
-      const h = e.h * g.e;
-      if (h < 2) continue;
-      const sway = Math.sin(t * 0.9 + e.ph) * 6 * u;
-      const tx = bx + sway, ty = by - h;
+      const h = e.h * g.e, inn = 1 - Math.min(1, h / (16 * u)); // the last bit it sinks into its hole, head and all
+      if (h < 0.4 * u) continue;
+      const sway = Math.sin(t * 0.9 + e.ph) * 6 * u * (1 - inn);
+      const tx = bx + sway, ty = by - h + inn * 5 * u;
+      ctx.save();
+      const foot = inn > 0 ? 6 * u : -2 * u; // only while it sinks away does the hole have to cut it off
+      if (inn > 0) { ctx.beginPath(); ctx.rect(bx - 40 * u, by - e.h - 30 * u, 80 * u, e.h + 28 * u); ctx.ellipse(bx, by - 2 * u, 3.5 * u, 1.5 * u, 0, 0, Math.PI); ctx.clip(); }
       const recolor = e.shiny && beginShiny(e.shiny);
-      ctx.strokeStyle = sh("#e8e0c8", 0.05); ctx.lineWidth = 3 * u; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - sway * 0.6, by - h * 0.6, tx, ty); ctx.stroke();
+      ctx.strokeStyle = sh("#e8e0c8", 0.05); ctx.lineWidth = 3 * u; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const face = (Math.sin(t * 0.3 + e.ph) > 0 ? 1 : -1) * (1 - 0.9 * inn), snout = 1 - 0.3 * inn; // it draws its head in, narrow enough for the hole
+      ctx.beginPath(); ctx.moveTo(bx, by + foot); if (inn > 0) ctx.lineTo(bx, by); ctx.quadraticCurveTo(bx - sway * 0.6, by - h * 0.6, tx, ty); ctx.lineTo(tx + face * 2.5 * u, ty); ctx.stroke();
       ctx.fillStyle = sh("#2a2620");
-      for (let i = 1; i < 4; i++) { const yy = by - h * i / 4; ctx.beginPath(); ctx.arc(bx + (sway * 0.1) * i, yy, 0.9 * u, 0, TAU); ctx.fill(); }
+      for (let i = 1; i < 4; i++) { const f = i / 4, c = 2 * f * (1 - f); ctx.beginPath(); ctx.arc(bx - sway * 0.6 * c + sway * f * f, by - h * 0.6 * c + (ty - by) * f * f, 0.9 * u * (1 - inn), 0, TAU); ctx.fill(); }
       ctx.fillStyle = sh("#e8e0c8", 0.05);
-      const face = Math.sin(t * 0.3 + e.ph) > 0 ? 1 : -1;
-      ctx.beginPath(); ctx.ellipse(tx + face * 2.5 * u, ty, 3.5 * u, 2 * u, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(tx + face * 2.5 * u, ty, 3.5 * snout * u, 2 * u, 0, 0, TAU); ctx.fill();
       eye(tx + face * 3.5 * u, ty - 0.6 * u, 0.8 * u, "#111");
+      ctx.restore();
       if (recolor) endShiny(e.shiny, e);
     }
   }

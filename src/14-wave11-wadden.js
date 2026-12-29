@@ -39,7 +39,7 @@
       ctx.save(); ctx.translate(side * 20, -18); ctx.scale(side, 1); ctx.rotate(-0.45 - f.raise * 0.7 + walk * 0.04);
       ctx.strokeStyle = leg; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(10, 2); ctx.stroke();
       ctx.translate(9, 2); ctx.scale(1.35, 1.35); fillWith(P(SCR_CLAW), rim);
-      ctx.fillStyle = tip; ctx.beginPath(); ctx.moveTo(14, -3); ctx.lineTo(19, -1); ctx.lineTo(15, 1); ctx.closePath(); ctx.fill();
+      paintInside(P(SCR_CLAW), tip, P("M 12.6 -9 L 22 -9 L 22 8 L 13.6 8 Z"));
       ctx.restore();
     }
     // eyes on short stalks between the front teeth
@@ -104,8 +104,9 @@
     for (const x of [-22, -6, 10, 26]) { ctx.moveTo(x + 3, -4); ctx.ellipse(x, -4, 3, 1.4, 0, 0, TAU); }
     ctx.fill();
     // two feelers with tiny eyes, and the siphon held up like a snorkel
+    ctx.fillStyle = foot; ctx.beginPath(); ctx.ellipse(36, -9, 8, 5.5, -0.3, 0, TAU); ctx.fill(); // the head
     ctx.strokeStyle = tube; ctx.lineCap = "round"; ctx.lineWidth = 1.3;
-    for (const dy of [0, 3]) { ctx.beginPath(); ctx.moveTo(36, -8 + dy); ctx.lineTo(50, -12 + dy + Math.sin(f.ph * 2 + dy) * 1.5); ctx.stroke(); }
+    for (const dy of [0, 3]) { ctx.beginPath(); ctx.moveTo(41, -11 + dy); ctx.lineTo(54, -16 + dy + Math.sin(f.ph * 2 + dy) * 1.5); ctx.stroke(); }
     if (f.tube > 0.05) {
       const t = f.tube, sway = Math.sin(f.ph * 1.6) * 3;
       ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(26, -18); ctx.quadraticCurveTo(38 + sway, -22 - 6 * t, 40 + sway * 1.4, -20 - 16 * t); ctx.stroke();
@@ -113,11 +114,13 @@
     }
     // the shell: a light body whorl, darker towards the pointed top, with the lines of the whorls and a few ribs
     fillWith(P(WHK_SHELL), shell);
-    paintInside(P(WHK_SHELL), dark, P("M -70 -60 L -14 -60 L -18 -30 L -70 -30 Z"));
+    paintInside(P(WHK_SHELL), dark, P("M -70 -60 L -6 -60 C -4 -40 -12 -24 -24 -6 L -70 -6 Z"));
     ctx.save(); ctx.clip(P(WHK_SHELL));
-    ctx.strokeStyle = dark; ctx.lineWidth = 1.2;
-    for (const x of [-16, -27, -37, -46]) { ctx.beginPath(); ctx.moveTo(x - 2, -26 - (x + 16) * -0.2); ctx.quadraticCurveTo(x + 3, -34, x + 2, -44 - (x + 16) * -0.05); ctx.stroke(); }
-    for (const x of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(x - 6, -38); ctx.quadraticCurveTo(x - 2, -24, x + 2, -10); ctx.stroke(); }
+    // the seams between the smaller whorls run along with the first one; the ribs stand on the big whorl only
+    ctx.strokeStyle = shell; ctx.lineWidth = 1.2;
+    for (const x of [-22, -33, -43]) { ctx.beginPath(); ctx.moveTo(x + 5, -48); ctx.quadraticCurveTo(x + 5, -34, x - 6, -14); ctx.stroke(); }
+    ctx.strokeStyle = dark;
+    for (const x of [2, 11, 20]) { ctx.beginPath(); ctx.moveTo(x, -46); ctx.quadraticCurveTo(x + 1, -26, x - 9, -4); ctx.stroke(); }
     ctx.restore();
     ctx.fillStyle = mouth; ctx.beginPath(); ctx.ellipse(22, -18, 7, 4, -0.5, 0, TAU); ctx.fill();
     ctx.restore();
@@ -134,9 +137,9 @@
     const body = sh("#8a7048"), back = sh("#5c4a30"), belly = sh("#d8c49a"), fin = sh("#6e5a3a"), blot = sh("#4a3a24"), pec = sh("#9a8058");
     // the long fin along the back and the belly, waving as it swims
     ctx.fillStyle = fin; ctx.beginPath(); ctx.moveTo(30, -9);
-    for (let x = 30; x >= -50; x -= 4) ctx.lineTo(x, -9 + (30 - x) * 0.1 - 4 - Math.sin(w + x * 0.12) * 1.2);
+    for (let x = 30; x >= -50; x -= 4) ctx.lineTo(x, -9 + (30 - x) * 0.1 - (4 + Math.sin(w + x * 0.12) * 1.2) * Math.min(1, (30 - x) / 12));
     ctx.lineTo(-52, 0);
-    for (let x = -50; x <= 6; x += 4) ctx.lineTo(x, 4 + (6 - x) * 0.02 + 4 + Math.sin(w + x * 0.12) * 1.2);
+    for (let x = -50; x <= 6; x += 4) ctx.lineTo(x, 4 + (6 - x) * 0.02 + 4 + Math.sin(w + x * 0.12) * 1.2 * Math.min(1, (6 - x) / 12));
     ctx.lineTo(6, 9); ctx.closePath(); ctx.fill();
     fillWith(P(ELP_BODY), body);
     paintInside(P(ELP_BODY), back, P("M 60 -20 L -60 -20 L -60 -1 C -20 -3 20 -5 60 -3 Z"));
@@ -189,7 +192,7 @@
     flounder: { kind: "floor", size: [24, 30], count: [1, 2], draw: drawFlounder, move: moveFlatfish, thumb: 80, stream: true },
     whelk: { kind: "floor", size: [14, 18], count: [1, 2], crawl: 0.03, draw: drawWhelk, thumb: 80, stream: true },
     eelpout: { kind: "glide", size: [30, 38], lift: [6, 16], speed: 0.2, draw: drawEelpout, thumb: 96, stream: true },
-    greyseal: { kind: "swim", size: [82, 96], band: [0.25, 0.6], speed: 0.55, draw: drawGreySeal, thumb: 104, stream: true },
+    greyseal: { kind: "swim", size: [82, 96], band: [0.25, 0.6], speed: 0.55, draw: drawGreySeal, thumb: 88, stream: true },
   };
   Object.assign(FAUNA, W11_FAUNA);
   hookFauna(W11_FAUNA, {});

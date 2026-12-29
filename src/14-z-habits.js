@@ -151,8 +151,8 @@
     f.tx = inFloor(f.stone + (st === "poke" ? 0 : Math.sin(f.ph * 0.17) * 40 * u), 40 * u);
   };
   FAUNA.seakrait.after = (f, F, k) => {
-    const near0 = Math.abs(f.x - f.tx) < 60 * u, low = sandY(f.x) - f.s * (f.rest && near0 ? 0.1 : 0.32) + Math.sin(f.ph * 0.6) * 5 * u * (f.rest ? 0 : 1);
-    ease(f, "coil", f.rest && near0 ? 1 : 0, 0.03, k);
+    const near0 = Math.abs(f.x - f.tx) < 60 * u, coil = ease(f, "coil", f.rest && near0 ? 1 : 0, 0.03, k);
+    const low = sandY(f.x) - f.s * (0.32 - 0.22 * coil) + Math.sin(f.ph * 0.6) * 5 * u * (1 - coil); // it sinks as it rolls up, without a jump
     ease(f, "deep", 1 - 0.9 * f.alarm, 0.02, k);
     if (f.coil > 0.3) { f.vx *= Math.pow(0.9, k); f.ph -= 0.04 * k * f.coil; }
     ease(f, "tilt", f.hab === "poke" && !f.rest && near0 ? 0.55 : 0, 0.04, k);
@@ -200,8 +200,8 @@
     ease(f, "lurk", there ? 1 : 0, 0.015, k);
     ease(f, "yawn", f.lurk > 0.7 && f.habT > 2 && f.habT < 5 ? 1 : 0, 0.05, k);
     if (there) f.vx *= Math.pow(0.96, k);
-    if (fl) f.ice = waveY(f.x) + fl.d * 0.8 + f.s * 0.16;
-    if (f.ice) f.cy += (f.ice - f.cy) * f.lurk;
+    if (fl) { const ice = waveY(f.x) + fl.d * 0.8 + f.s * 0.16; f.ice = f.ice === undefined || f.lurk < 0.02 ? ice : f.ice + (ice - f.ice) * Math.min(1, 0.03 * k); } // no jump when another floe drifts over
+    if (f.ice) f.cy += (f.ice - f.cy) * smooth01(f.lurk); // it lets go of the ice gently
   };
   // The dumbo octopus stops flapping, spreads its skirt and sinks down like a parachute; after a rest it pushes off again.
   FAUNA.dumbo.react = (f, F, k) => { if (habit(f, k) !== "flap") drift(f, 0.96, k); };
@@ -283,7 +283,7 @@
   FAUNA.eider.after = (f, F, k) => {
     const p = diveRound(f);
     if (f.under > 0) {
-      f.cy = waveY(f.x) + (sandY(f.x) - f.s * 0.3 - waveY(f.x)) * Math.pow(f.under, 0.6);
+      f.cy = waveY(f.x) + (sandY(f.x) - f.s * 0.3 - waveY(f.x)) * Math.pow(f.under, 0.6) * smooth01(Math.min(1, f.under / 0.2));
       if (f.under > 0.9) { f.got = true; if (Math.random() < 0.08 * k) puff(f.x + f.dir * f.s * 0.5, sandY(f.x) + 3 * u, 1); }
       // the last bit it swims slower, and never over the abyss
       if (f.under > 0.5) { const x = inFloor(f.x, 20 * u); f.x += (x - f.x) * Math.min(1, 0.05 * k); }
@@ -325,9 +325,11 @@
     });
     ctx.restore();
     if (!fish) return;
-    ctx.save(); ctx.beginPath(); ctx.rect(dir > 0 ? x + cut * s / 100 : -W, -H, dir > 0 ? W * 2 : W + x - cut * s / 100, H * 3); ctx.clip(); fish(); ctx.restore();
+    // behind the front of the stone it only shows through the opening
+    const q = dir * s / 100, r = s / 100, y = sandY(x) + 4 * u;
+    ctx.save(); ctx.translate(x, y); ctx.scale(q, r); ctx.clip(P(hole + " M 8 -300 L 600 -300 L 600 300 L 8 300 Z")); ctx.scale(1 / q, 1 / r); ctx.translate(-x, -y); fish(); ctx.restore();
     ctx.save(); ctx.translate(x, sandY(x) + 4 * u); ctx.scale(dir * s / 100, s / 100); ctx.clip(P(hole));
-    plain(() => { const g = ctx.createLinearGradient(cut, 0, cut + 26, 0), c = sh("#10161a"); g.addColorStop(0, c); g.addColorStop(1, c.replace("rgb(", "rgba(").replace(")", ",0)")); ctx.fillStyle = g; ctx.fillRect(cut - 4, -80, 30, 90); });
+    plain(() => { const g = ctx.createLinearGradient(cut, 0, cut + 26, 0), c = sh("#10161a"); g.addColorStop(0, c); g.addColorStop(1, c.replace("rgb(", "rgba(").replace(")", ",0)")); ctx.fillStyle = g; ctx.fillRect(cut - 60, -80, 86, 90); });
     ctx.restore();
   }
   const drawFreeWolf = drawWolffish;
@@ -352,14 +354,15 @@
     plain(() => { ctx.fillStyle = sh("#2a2018"); }); ctx.beginPath(); ctx.ellipse(f.home, y, s * 0.36, s * 0.09, 0, 0, TAU); ctx.fill();
     if (!(f.in > 0.02)) { drawGoby(f); return; }
     // it drops in tail first; only what is above the edge of the hole still shows
-    ctx.save(); ctx.beginPath(); ctx.rect(f.home - s * 3, y - s * 4, s * 6, s * 4 + s * 0.05); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(f.home - s * 3, y - s * 4, s * 6, s * 4); ctx.ellipse(f.home, y, s * 0.36, s * 0.09, 0, 0, Math.PI); ctx.clip();
     ctx.translate(f.x, f.cy); ctx.rotate(-f.dir * 1.1 * Math.min(1, f.in * 1.5)); ctx.translate(-f.x, -f.cy); ctx.translate(-f.dir * f.in * s * 0.24, 0);
     drawGoby(f); ctx.restore();
   };
   FAUNA.sanddollar.draw = f => {
     if (!(f.dig > 0.01)) { drawSandDollar(f); return; }
     const s = f.s;
-    ctx.save(); ctx.beginPath(); ctx.rect(f.x - s * 2, f.cy - s * 3, s * 4, s * 3); ctx.clip();
+    // the lower rim sinks away bit by bit instead of vanishing at once
+    ctx.save(); ctx.beginPath(); ctx.rect(f.x - s * 2, f.cy - s * 3, s * 4, s * 3); if (f.dig < 0.99) ctx.ellipse(f.x, f.cy, s * 1.3, s * 0.27 * (1 - f.dig), 0, 0, Math.PI); ctx.clip();
     ctx.translate(f.x, f.cy); ctx.rotate(0.18 * f.dig); ctx.scale(1, 1 + 2.1 * f.dig); ctx.translate(-f.x, -f.cy + s * 0.1 * f.dig); drawSandDollar(f); ctx.restore();
     ctx.fillStyle = water.sand[0]; ctx.globalAlpha *= f.dig; ctx.beginPath(); ctx.ellipse(f.x, f.cy, s * 1.05, s * 0.14, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= f.dig;
   };

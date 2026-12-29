@@ -3,9 +3,16 @@
   // animals that sit or crawl on the floor, animals at the surface, a diving cormorant, and visitors that pass by.
 
   // ---- shared shapes ------------------------------------------------------------
+  // the outline of a shark's body on its own, to paint a pattern inside it
+  function sharkBody(L) {
+    ctx.beginPath(); ctx.moveTo(L * 0.5, 0);
+    ctx.bezierCurveTo(L * 0.42, -L * 0.1, L * 0.05, -L * 0.11, -L * 0.37, -L * 0.02);
+    ctx.lineTo(-L * 0.37, L * 0.02);
+    ctx.bezierCurveTo(L * 0.05, L * 0.09, L * 0.42, L * 0.08, L * 0.5, 0);
+  }
   // A shark seen from the side, facing right, in local coordinates where L is its length.
   function sharkForm(L, top, belly, o = {}) {
-    const upper = o.upper || 0.2, tip = o.tip, fin = o.fin || 1;
+    const upper = o.upper === undefined ? 0.2 : o.upper, tip = o.tip, fin = o.fin === undefined ? 1 : o.fin;
     ctx.fillStyle = top;
     // tail
     ctx.beginPath(); ctx.moveTo(-L * 0.36, -L * 0.01);
@@ -13,19 +20,18 @@
     ctx.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.44, 0);
     ctx.lineTo(-L * 0.5, L * 0.1); ctx.quadraticCurveTo(-L * 0.42, L * 0.04, -L * 0.36, L * 0.02); ctx.closePath(); ctx.fill();
     // body
-    ctx.beginPath(); ctx.moveTo(L * 0.5, 0);
-    ctx.bezierCurveTo(L * 0.42, -L * 0.1, L * 0.05, -L * 0.11, -L * 0.37, -L * 0.02);
-    ctx.lineTo(-L * 0.37, L * 0.02);
-    ctx.bezierCurveTo(L * 0.05, L * 0.09, L * 0.42, L * 0.08, L * 0.5, 0); ctx.fill();
-    // fins
-    ctx.beginPath(); ctx.moveTo(L * 0.1, -L * 0.08); ctx.quadraticCurveTo(L * 0.02, -L * (0.08 + 0.14 * fin), -L * 0.06, -L * (0.08 + 0.16 * fin)); ctx.lineTo(-L * 0.06, -L * 0.07); ctx.fill();
+    sharkBody(L); ctx.fill();
+    // fins (fin: 0 leaves out the first dorsal fin, for a shark that brings its own)
+    const dorsal = () => { ctx.beginPath(); ctx.moveTo(L * 0.1, -L * 0.075); ctx.quadraticCurveTo(L * 0.02, -L * (0.08 + 0.14 * fin), -L * 0.06, -L * (0.08 + 0.16 * fin)); ctx.lineTo(-L * 0.06, -L * 0.05); ctx.closePath(); };
+    if (fin) { dorsal(); ctx.fill(); }
     ctx.beginPath(); ctx.moveTo(L * 0.18, L * 0.05); ctx.quadraticCurveTo(L * 0.06, L * 0.18, -L * 0.02, L * 0.19); ctx.lineTo(L * 0.06, L * 0.05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-L * 0.2, -L * 0.04); ctx.lineTo(-L * 0.25, -L * 0.1); ctx.lineTo(-L * 0.27, -L * 0.035); ctx.fill();
     if (tip) {
+      // the white tips are the ends of the fins themselves
       ctx.fillStyle = sc(tip);
-      ctx.beginPath(); ctx.moveTo(-L * 0.01, -L * 0.2); ctx.lineTo(-L * 0.06, -L * 0.24); ctx.lineTo(-L * 0.06, -L * 0.18); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(L * 0.02, L * 0.17); ctx.lineTo(-L * 0.02, L * 0.19); ctx.lineTo(L * 0.0, L * 0.15); ctx.fill();
-      ctx.beginPath(); ctx.arc(-L * (0.36 + upper), -L * (upper * 0.75), L * 0.018, 0, TAU); ctx.fill();
+      ctx.save(); dorsal(); ctx.clip(); ctx.fillRect(-L * 0.1, -L * 0.3, L * 0.2, L * 0.115); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.moveTo(L * 0.18, L * 0.05); ctx.quadraticCurveTo(L * 0.06, L * 0.18, -L * 0.02, L * 0.19); ctx.lineTo(L * 0.06, L * 0.05); ctx.clip(); ctx.fillRect(-L * 0.1, L * 0.158, L * 0.3, L * 0.1); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.moveTo(-L * 0.36, -L * 0.01); ctx.quadraticCurveTo(-L * (0.36 + upper * 0.5), -L * (upper * 0.55), -L * (0.36 + upper), -L * (upper * 0.75)); ctx.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.44, 0); ctx.closePath(); ctx.clip(); ctx.fillRect(-L * (0.4 + upper), -L * upper, L * 0.085, L * upper); ctx.restore();
     }
     // belly
     ctx.fillStyle = belly;
@@ -35,24 +41,24 @@
     ctx.quadraticCurveTo(L * 0.05, L * 0.08, L * 0.46, L * 0.02); ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = Math.max(0.7, L * 0.005);
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(L * (0.3 - i * 0.025), -L * 0.035); ctx.lineTo(L * (0.29 - i * 0.025), L * 0.02); ctx.stroke(); }
-    eye(L * 0.4, -L * 0.025, L * 0.013, "#0b0f12");
+    if (o.eye !== false) eye(L * 0.4, -L * 0.025, L * 0.013, "#0b0f12");
   }
 
   // A wavy body for snakes, from the head at +0.5 to the tail at -0.5.
-  function snakePoints(s, ph) {
+  function snakePoints(s, ph, n = 16) {
     const pts = [];
-    for (let i = 0; i <= 16; i++) { const f = i / 16; pts.push([s * (0.5 - f), Math.sin(ph * 3 - f * 7) * s * 0.07 * (0.3 + f)]); }
+    for (let i = 0; i <= n; i++) { const f = i / n; pts.push([s * (0.5 - f), Math.sin(ph * 3 - f * 7) * s * 0.07 * (0.3 + f)]); }
     return pts;
   }
 
   // ---- fish ------------------------------------------------------------------
   // A Picasso triggerfish: a tilted diamond, the eye set far back, blue and black bands, a yellow lip line.
   const TRIG_BODY = "M 50 3 C 44 -10 30 -24 10 -30 C -6 -34 -24 -22 -36 -7 L -36 7 C -24 22 -6 32 8 30 C 28 26 44 14 50 3 Z";
-  const TRIG_DORSAL = "M -2 -32 C -14 -42 -32 -26 -39 -8 L -34 -10 C -26 -22 -14 -30 -2 -32 Z";
-  const TRIG_ANAL = "M -2 31 C -14 40 -32 26 -39 8 L -34 10 C -26 22 -14 29 -2 31 Z";
-  const TRIG_TAIL = "M 0 0 L -14 -11 C -11 -4 -11 4 -14 11 Z";
+  const TRIG_DORSAL = "M -2 -32 C -14 -42 -32 -26 -39 -8 L -32 0 L 2 -20 Z";
+  const TRIG_ANAL = "M -2 31 C -14 40 -32 26 -39 8 L -32 0 L 2 20 Z";
+  const TRIG_TAIL = "M 5 -6 L 0 -7 L -14 -11 C -11 -4 -11 4 -14 11 L 0 7 L 5 6 Z";
   const TRIG_TOP = "M -60 -50 L 60 -50 L 60 -4 C 30 -8 0 -4 -60 0 Z";
-  const TRIG_WEDGE = "M 6 -8 C 2 6 -8 20 -14 32 L 2 32 C 6 20 12 8 16 -4 Z";
+  const TRIG_WEDGE = "M 10.5 -8 C 5 6 -7 20 -14 32 L 2 32 C 6 20 12 8 16 -4 Z";
   function drawTrigger(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
@@ -68,8 +74,8 @@
     ctx.strokeStyle = dark; ctx.lineWidth = 2.4;
     for (const x of [-20, -26, -32]) { ctx.beginPath(); ctx.moveTo(x, -2); ctx.lineTo(x - 5, 16); ctx.stroke(); }
     ctx.strokeStyle = sh("#3a7fe0"); ctx.lineWidth = 2.6;
-    for (const x of [26, 18]) { ctx.beginPath(); ctx.moveTo(x, -30); ctx.lineTo(x - 12, 10); ctx.stroke(); }
-    ctx.strokeStyle = dark; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(22, -30); ctx.lineTo(10, 10); ctx.stroke();
+    for (const x of [26, 18]) { ctx.beginPath(); ctx.moveTo(x, -30); ctx.lineTo(x - 10.5, 5); ctx.stroke(); }
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(22, -30); ctx.lineTo(11.5, 5); ctx.stroke();
     ctx.strokeStyle = sh("#f2b820"); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(48, 6); ctx.quadraticCurveTo(30, 12, 12, 8); ctx.stroke();
     ctx.restore();
     // trigger spine, pectoral fin, lips and the eye high up on the head
@@ -83,8 +89,8 @@
   }
   // A moon wrasse: a slender green torpedo with pink markings and a yellow crescent tail.
   const WRASSE_BODY = "M 50 1 C 46 -8 32 -14 12 -15 C -10 -15 -28 -10 -40 -4 L -40 4 C -28 10 -10 15 12 14 C 32 13 46 8 50 1 Z";
-  const WRASSE_FIN = "M 30 -12 C 10 -20 -20 -17 -40 -5 L -36 -6 C -16 -14 10 -16 30 -12 Z";
-  const WRASSE_TAIL = "M 2 0 C -4 -6 -10 -12 -18 -16 C -14 -6 -14 6 -18 16 C -10 12 -4 6 2 0 Z";
+  const WRASSE_FIN = "M 30 -12 C 10 -20 -20 -17 -40 -5 L -34 0 L 26 -5 Z";
+  const WRASSE_TAIL = "M 6 -3.5 L 0 -4.5 C -6 -8 -12 -13 -18 -16 C -14 -6 -14 6 -18 16 C -12 13 -6 8 0 4.5 L 6 3.5 Z";
   function drawWrasse(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
@@ -106,10 +112,10 @@
   }
   // A blue tang: a tall royal-blue oval with a black "palette" mark and a yellow tail.
   const TANG_BODY = "M 48 2 C 46 -12 34 -26 10 -28 C -14 -30 -32 -18 -38 -4 L -38 4 C -32 18 -14 28 10 26 C 32 24 46 14 48 2 Z";
-  const TANG_DORSAL = "M 30 -23 C 10 -38 -24 -32 -41 -6 L -36 -5 C -24 -24 4 -30 30 -23 Z";
-  const TANG_ANAL = "M 22 23 C 4 34 -24 30 -41 6 L -36 5 C -22 22 2 28 22 23 Z";
+  const TANG_DORSAL = "M 35 -18 C 12 -37 -24 -32 -39 -4 L -32 0 L 26 -14 Z";
+  const TANG_ANAL = "M 32 18 C 8 34 -24 30 -39 4 L -32 0 L 24 13 Z";
   const TANG_MARK = "M 32 -14 C 16 -26 -18 -24 -36 -6 C -24 -10 -12 -10 -6 -4 C -12 4 -8 13 4 11 C 0 3 6 -5 16 -7 C 22 -9 28 -9 32 -14 Z";
-  const TANG_TAIL = "M 2 0 L -14 -14 C -10 -6 -9 6 -14 14 Z";
+  const TANG_TAIL = "M 6 -3.5 L 0 -4.5 L -14 -14 C -10 -6 -9 6 -14 14 L 0 4.5 L 6 3.5 Z";
   function drawSurgeon(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
@@ -125,10 +131,10 @@
   }
   // A mandarinfish: a chunky little blue fish with orange squiggles, a big head and fanning fins.
   const MAND_BODY = "M 40 2 C 40 -14 30 -22 14 -22 C -6 -22 -24 -14 -40 -4 L -40 4 C -24 12 -6 20 12 20 C 30 20 40 14 40 2 Z";
-  const MAND_SAIL = "M 14 -21 C 12 -40 -2 -44 -8 -21 Z";
-  const MAND_DORSAL = "M -8 -20 C -20 -28 -34 -18 -44 -6 L -38 -5 C -28 -12 -18 -16 -8 -20 Z";
-  const MAND_ANAL = "M -6 18 C -20 24 -34 16 -44 6 L -38 5 C -28 11 -18 15 -6 18 Z";
-  const MAND_TAIL = "M 2 0 C -6 -14 -18 -12 -18 0 C -18 12 -6 14 2 0 Z";
+  const MAND_SAIL = "M 14 -21 C 12 -40 -2 -44 -8 -21 L -8 -13 L 14 -13 Z";
+  const MAND_DORSAL = "M -8 -20 C -20 -28 -34 -18 -44 -6 L -36 0 L -4 -12 Z";
+  const MAND_ANAL = "M -6 18 C -20 24 -34 16 -44 6 L -36 0 L -2 11 Z";
+  const MAND_TAIL = "M 6 -3.5 C -6 -14 -18 -12 -18 0 C -18 12 -6 14 6 3.5 Z";
   const MAND_FAN = "M 0 0 C 6 -6 16 -4 16 4 C 16 12 6 14 0 6 Z";
   function drawMandarin(f) {
     const s = f.s, fan = Math.sin(f.ph * 4);
@@ -145,7 +151,7 @@
     for (let r = 0; r < 4; r++) { ctx.beginPath(); for (let i = 0; i <= 14; i++) { const x = -40 + i * 6, y = -14 + r * 9 + Math.sin(i * 1.3 + r * 2) * 3; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
     ctx.fillStyle = sh("#3fc0a0"); ctx.beginPath(); ctx.ellipse(32, 6, 9, 8, 0, 0, TAU); ctx.fill();
     ctx.restore();
-    ctx.save(); ctx.translate(10, 4); ctx.rotate(0.3 + fan * 0.35); ctx.fillStyle = "rgba(240,150,60,0.8)"; ctx.fill(P(MAND_FAN)); ctx.restore();
+    ctx.save(); ctx.translate(10, 4); ctx.rotate(0.3 + fan * 0.35); ctx.fillStyle = sca("#f0963c", 0.8); ctx.fill(P(MAND_FAN)); ctx.restore();
     ctx.fillStyle = sh("#f2c030"); ctx.beginPath(); ctx.arc(28, -8, 6.5, 0, TAU); ctx.fill();
     eye(29, -8, 3.6, "#101010");
     ctx.restore();
@@ -154,10 +160,11 @@
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate(Math.sin(f.ph) * 0.03);
     ctx.fillStyle = sh("#c8d8e0");
-    ctx.beginPath(); ctx.moveTo(-s * 0.5, -s * 0.06); ctx.lineTo(-s * 0.62, -s * 0.12); ctx.lineTo(-s * 0.6, 0); ctx.lineTo(-s * 0.62, s * 0.12); ctx.lineTo(-s * 0.5, s * 0.06); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-s * 0.4, -s * 0.03); ctx.quadraticCurveTo(-s * 0.54, -s * 0.03, -s * 0.62, -s * 0.12); ctx.lineTo(-s * 0.6, 0); ctx.lineTo(-s * 0.62, s * 0.12); ctx.quadraticCurveTo(-s * 0.54, s * 0.03, -s * 0.4, s * 0.03); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.024); ctx.lineTo(s * 0.88, 0); ctx.lineTo(s * 0.44, s * 0.026); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, 0, s * 0.52, s * 0.055, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(s * 0.48, -s * 0.015); ctx.lineTo(s * 0.88, 0); ctx.lineTo(s * 0.48, s * 0.02); ctx.fill();
-    ctx.fillStyle = sh("#3a8a7a"); ctx.fillRect(-s * 0.45, -s * 0.05, s * 0.9, s * 0.025);
+    // the green stripe along its back stays inside the body
+    ctx.save(); ctx.clip(); ctx.fillStyle = sh("#3a8a7a"); ctx.fillRect(-s * 0.55, -s * 0.06, s * 1.1, s * 0.035); ctx.restore();
     eye(s * 0.44, -s * 0.01, s * 0.02, "#101010");
     ctx.restore();
   }
@@ -166,14 +173,16 @@
   function drawSeaSnake(f) {
     const s = f.s, pts = snakePoints(s, f.ph);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate(f.tilt || 0);
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (const [col, off, w] of [[sh("#f2c830"), s * 0.02, 0.08], [sh("#1a1a1a"), -s * 0.012, 0.06]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = s * w;
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y + off) : ctx.moveTo(x, y + off)); ctx.stroke();
-    }
-    const [tx, ty] = pts[pts.length - 1];
-    ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(tx - s * 0.03, ty, s * 0.06, s * 0.05, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#1a1a1a"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(tx - s * 0.03 + (i - 1.5) * s * 0.02, ty + (i % 2 ? 1 : -1) * s * 0.02, s * 0.008, 0, TAU); ctx.fill(); }
+    // one tapering body: yellow, with the black back laid over it inside the same outline
+    const half = pts.map((_, i) => s * (i < 4 ? 0.032 + i * 0.0035 : 0.046 - (i - 4) * 0.0016));
+    ctx.fillStyle = sh("#f2c830"); taperPath(pts, half); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = sh("#1a1a1a"); taperPath(pts.map(([x, y]) => [x, y - s * 0.034]), pts.map(() => s * 0.036)); ctx.fill(); ctx.restore();
+    // the paddle turns with the end of the tail
+    const [tx, ty] = pts[16], [bx, by] = pts[15];
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(Math.atan2(by - ty, bx - tx));
+    ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(-s * 0.03, 0, s * 0.07, s * 0.045, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#1a1a1a"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-s * 0.03 + (i - 1.5) * s * 0.02, (i % 2 ? 1 : -1) * s * 0.018, s * 0.008, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.fillStyle = sh("#1a1a1a"); ctx.beginPath(); ctx.ellipse(s * 0.52, pts[0][1], s * 0.05, s * 0.035, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#f2e8a0"; ctx.beginPath(); ctx.arc(s * 0.54, pts[0][1] - s * 0.01, s * 0.01, 0, TAU); ctx.fill();
     ctx.restore();
@@ -183,18 +192,17 @@
   function drawKrait(f) {
     const s = f.s, coil = f.coil || 0;
     // by day it lies rolled up in a low heap, its head on top
-    const pts = snakePoints(s, f.ph + 1).map(([x, y], i) => {
-      const fr = i / 16, a = 0.5 + fr * TAU * 1.9, r = s * (0.05 + 0.24 * fr);
+    const pts = snakePoints(s, f.ph + 1, 64).map(([x, y], i) => {
+      const fr = i / 64, a = 0.5 + fr * TAU * 1.9, r = s * (0.05 + 0.24 * fr);
       return [x + (Math.cos(a) * r - x) * coil, y + (Math.sin(a) * r * 0.36 - s * 0.15 * (1 - fr) - y) * coil];
     }), [hx, hy] = pts[0];
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1); ctx.rotate((f.tilt || 0) * (1 - coil));
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.strokeStyle = sh("#6a9ad8"); ctx.lineWidth = s * 0.075;
-    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-    ctx.strokeStyle = sh("#141820"); ctx.lineWidth = s * 0.08; ctx.lineCap = "butt";
-    for (let i = 1; i < pts.length - 1; i += 2) { const [x, y] = pts[i], [x2, y2] = pts[i + 1]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x2 - x) * 0.45, y + (y2 - y) * 0.45); ctx.stroke(); }
-    ctx.fillStyle = sh("#6a9ad8"); ctx.beginPath(); ctx.ellipse(hx + s * 0.02, hy, s * 0.05, s * 0.035, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(hx + s * 0.06, hy + s * 0.005, s * 0.025, s * 0.02, 0, 0, TAU); ctx.fill();
+    // from the tail to the head, one ring at a time, all equally wide: where the coils lie on each other the upper one covers the lower
+    const blue = sh("#6a9ad8"), ring = sh("#141820"); ctx.lineWidth = s * 0.075;
+    for (let i = 64; i > 0;) { const dark = i % 8 === 6, to = Math.max(0, i - (dark ? 2 : i % 8 === 0 ? 2 : 6)); ctx.strokeStyle = dark ? ring : blue; ctx.beginPath(); ctx.moveTo(...pts[i]); while (i > to) ctx.lineTo(...pts[--i]); ctx.stroke(); }
+    ctx.fillStyle = blue; ctx.beginPath(); ctx.ellipse(hx + s * 0.02, hy, s * 0.055, s * 0.038, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = sh("#f2c830"); ctx.beginPath(); ctx.ellipse(hx + s * 0.08, hy + s * 0.005, s * 0.036, s * 0.045, 0, 0, TAU); ctx.fill(); ctx.restore();
     eye(hx + s * 0.03, hy - s * 0.012, s * 0.009, "#101010");
     ctx.restore();
   }
@@ -204,7 +212,7 @@
   const TORP_DISC = "M 40 0 C 40 -26 24 -38 2 -38 C -22 -38 -34 -22 -34 0 C -34 22 -22 38 2 38 C 24 38 40 26 40 0 Z";
   const TORP_TAIL = "M -28 -8 L -58 -6 L -58 6 L -28 8 Z";
   const TORP_PELVIC = "M -26 -16 C -38 -30 -48 -20 -42 -6 L -30 -4 Z";
-  const TORP_CAUDAL = "M -58 -4 C -68 -14 -76 -10 -74 0 C -76 10 -68 14 -58 4 Z";
+  const TORP_CAUDAL = "M -50 -6 L -58 -6 C -67 -14 -76 -10 -74 0 C -76 10 -67 14 -58 6 L -50 6 Z";
   function drawElectricRay(f) {
     const s = f.s;
     sandShadow(f, s * 0.4);
@@ -219,12 +227,12 @@
     ctx.save(); ctx.scale(1, 1 + Math.sin(f.ph * 1.5) * 0.04);
     fillWith(P(TORP_DISC), body);
     ctx.save(); ctx.clip(P(TORP_DISC));
+    // the two kidney-shaped electric organs show faintly, under the blotches of its skin
+    ctx.fillStyle = "rgba(240,200,160,0.18)";
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(10, sd * 18, 12, 8, sd * 0.3, 0, TAU); ctx.fill(); }
     ctx.fillStyle = dark;
     const blots = [[18, -18, 7], [-4, -24, 6], [-20, -8, 8], [4, 2, 5], [-14, 18, 7], [12, 20, 6], [26, 4, 4], [-26, 26, 5], [-2, -6, 3]];
     for (const [x, y, r] of blots) { ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r, x * 0.1, 0, TAU); ctx.fill(); }
-    // the two kidney-shaped electric organs show faintly
-    ctx.fillStyle = "rgba(240,200,160,0.18)";
-    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(10, sd * 18, 12, 8, sd * 0.3, 0, TAU); ctx.fill(); }
     ctx.restore();
     ctx.restore();
     ctx.fillStyle = "#101010"; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(20, sd * 7, 2.4, 3.4, 0, 0, TAU); ctx.fill(); }
@@ -233,26 +241,29 @@
     if (Math.sin(f.ph * 0.7) > 0.97 || (near(f.x, f.cy, 100 * u) > 0 && Math.random() < 0.25)) { ctx.save(); ctx.translate(f.x, f.cy); ctx.strokeStyle = "rgba(200,230,255,0.8)"; ctx.lineWidth = 1 * u; ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.14); ctx.lineTo(-s * 0.1, -s * 0.24); ctx.lineTo(0, -s * 0.16); ctx.lineTo(s * 0.1, -s * 0.26); ctx.stroke(); ctx.restore(); }
   }
   // A guitarfish, seen from above at a slant: a shovel-shaped front like a ray, and the back half of a shark.
-  const GUIT_BODY = "M 50 0 C 48 -5 40 -12 26 -18 C 14 -22 4 -21 -2 -15 C -6 -10 -10 -7 -16 -6 L -60 -3 L -60 3 L -16 6 C -10 7 -6 10 -2 15 C 4 21 14 22 26 18 C 40 12 48 5 50 0 Z";
-  const GUIT_PELVIC = "M -10 -6 C -16 -16 -24 -14 -24 -5 Z";
-  const GUIT_TAIL = "M 0 0 L -16 -11 C -12 -3 -12 3 -14 8 Z";
+  const GUIT_BODY = "M 50 0 C 48 -5 40 -12 26 -18 C 14 -22 4 -21 -2 -15 C -6 -10 -10 -7 -16 -6 L -19 0 L -16 6 C -10 7 -6 10 -2 15 C 4 21 14 22 26 18 C 40 12 48 5 50 0 Z";
+  const GUIT_STEM = "M -8 -5 L -16 -6 L -60 -2.2 C -65 -1.8 -65 1.8 -60 2.2 L -16 6 L -8 5 Z";
+  const GUIT_PELVIC = "M -10 -6 C -16 -16 -24 -14 -24 -5 L -23 0 L -10 0 Z";
+  const GUIT_TAIL = "M 10 -1 C 2 -2 -8 -6 -16 -11 C -12 -3 -12 3 -14 8 C -8 5 2 2 10 1 Z";
   function drawGuitar(f) {
     const s = f.s;
     sandShadow(f, s * 0.5);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 110, s / 110 * 0.55);
     const sand = sh("#c8a878"), dark = sh("#8a6a48");
-    ctx.save(); ctx.translate(-30, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.1); ctx.translate(30, 0);
+    ctx.save(); ctx.translate(-16, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.07); ctx.translate(16, 0);
     ctx.save(); ctx.translate(-60, 0); ctx.rotate(Math.sin(f.ph * 2) * 0.2); fillWith(P(GUIT_TAIL), sand); ctx.restore();
     fillWith(P(GUIT_PELVIC), sand); ctx.save(); ctx.scale(1, -1); fillWith(P(GUIT_PELVIC), sand); ctx.restore();
+    fillWith(P(GUIT_STEM), sand);
+    const pale = sh("#e8d4a8");
+    ctx.fillStyle = pale; for (const [x, y] of [[-21, 3.7], [-32, -3.1], [-39, 2.8]]) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill(); }
+    // the dark ridge along its back, and two shark-like dorsal fins on it, seen from above as slivers
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-60, -1.5, 50, 3, 1.5); ctx.fill();
+    for (const x of [-28, -46]) { ctx.beginPath(); ctx.ellipse(x, 0, 6, 2.4, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
     fillWith(P(GUIT_BODY), sand);
-    ctx.save(); ctx.clip(P(GUIT_BODY));
-    ctx.fillStyle = sh("#e8d4a8");
-    for (let i = 0; i < 14; i++) { const x = 40 - i * 7, y = ((i * 7) % 5 - 2) * 4; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = dark; ctx.fillRect(-60, -1.5, 66, 3);
-    ctx.restore();
-    // two shark-like dorsal fins on the back, seen from above as slivers
-    ctx.fillStyle = dark; for (const x of [-28, -46]) { ctx.beginPath(); ctx.ellipse(x, 0, 6, 2.4, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = pale;
+    for (let i = 0; i < 8; i++) { const x = 38 - i * 6.6, y = i === 2 ? 12 : ((i * 7) % 5 - 2) * 4; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-20, -1.5, 26, 3, 1.5); ctx.fill();
     ctx.fillStyle = "#101010"; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(24, sd * 5, 2, 0, TAU); ctx.fill(); }
     ctx.restore();
   }
@@ -260,7 +271,8 @@
   // and a long flat tail that it swims with.
   const IGU_BODY = "M 20 -4 C 18 -9 8 -10.5 -4 -9.5 C -14 -8.5 -20 -6.5 -24 -3.5 L -24 3 C -18 6 -8 7 4 6.5 C 12 6 18 3 20 -1 Z";
   const IGU_HEAD = "M 17 -5.5 C 21 -10.5 30 -11.5 35 -8.5 C 38.5 -6.5 38.5 -2 36 0 C 32 2.5 24 3 17 2 Z";
-  const IGU_LEG = "M 0 0 C 3 3 3 7 0 9 L -4 10 L -1 11 L 3 10.5 L 4 8.5 C 6 6 5 2 3 -1 Z";
+  const IGU_LEG = "M -2 -2 C 3 2 3 6 0.5 8.4 C -1 9.2 -3 9.4 -4.6 10.4 C -4.4 11.6 -2 11.4 -0.6 11.2 C 1 11.4 3 11 4 9 C 6 6 6 1 3.5 -3 C 1.5 -4.5 -1 -4 -2 -2 Z";
+  const IGU_CREST = [[16.6, -6.3], [11.8, -8.2], [7.2, -8.9], [2.6, -9.2], [-2, -9], [-6.6, -8.6], [-11.2, -7.8], [-15.8, -6.6], [-20.2, -5]]; // the feet of the spikes, along the line of the back
   function drawIguana(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(f.tilt || 0);
@@ -282,14 +294,14 @@
     ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3); ctx.fill(P(IGU_HEAD)); ctx.restore();
     // crest spikes from the head down the back and onto the tail
     ctx.fillStyle = crest;
-    for (let i = 0; i < 10; i++) { const x = 22 - i * 4.6, h = i < 2 ? 3 : 4.4; ctx.beginPath(); ctx.moveTo(x - 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x, -8.8 - h + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.lineTo(x + 1.6, -8.8 + (i > 7 ? (i - 7) * 1.6 : 0)); ctx.fill(); }
+    IGU_CREST.forEach(([x, y], i) => { ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x, y - (i ? 4.6 : 3.4)); ctx.lineTo(x + 1.6, y); ctx.fill(); });
     for (let i = 1; i < 9; i++) { const [x, y, w] = tail[i]; ctx.beginPath(); ctx.moveTo(x - 1.2, y - w); ctx.lineTo(x, y - w - 2.6 * (1 - i / 10)); ctx.lineTo(x + 1.2, y - w); ctx.fill(); }
     // pale salt crust on the head, and a red eye
     ctx.fillStyle = "rgba(220,220,210,0.35)"; 
     ctx.save(); ctx.translate(18, -3); ctx.rotate(bob); ctx.translate(-18, 3);
     ctx.beginPath(); ctx.ellipse(31, -8, 4.5, 2, -0.2, 0, TAU); ctx.fill();
     if (asleep) { ctx.strokeStyle = "#8a9088"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(27.4, -5.2); ctx.lineTo(30.6, -5.2); ctx.stroke(); }
-    else { ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = sc("#c84a3a"); ctx.beginPath(); ctx.arc(29, -5.5, 1.4, 0, TAU); ctx.fill(); }
     ctx.restore();
     ctx.fillStyle = skin;
     ctx.save(); ctx.translate(14, 4); ctx.rotate(0.4 - Math.sin(swim) * 0.3); ctx.fill(P(IGU_LEG)); ctx.restore();
@@ -302,19 +314,21 @@
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
     const body = sh("#b84a3a"), mottle = sh("#7a2a20"), pale = sh("#e8b8a0");
+    // the spines of its back stand in the body
+    ctx.strokeStyle = body; ctx.lineWidth = Math.max(0.7, s * 0.025);
+    for (let i = 0; i < 8; i++) { const x = s * (0.2 - i * 0.07); ctx.beginPath(); ctx.moveTo(x + s * 0.02, -s * 0.18); ctx.lineTo(x - s * 0.03, -s * (0.46 + (i % 2) * 0.05)); ctx.stroke(); }
     // fan-shaped pectoral fin, spread wide as a warning when the diver comes close
     f.flare = (f.flare || 0) + ((near(f.x, f.cy, 110 * u) > 0 ? 1 : 0) - (f.flare || 0)) * Math.min(1, 0.06 * frameK);
     const fan = 1 + f.flare * 0.6;
-    ctx.fillStyle = "rgba(200,110,90,0.75)";
-    ctx.beginPath(); ctx.moveTo(s * 0.05, -s * 0.12); for (let i = 0; i <= 6; i++) { const a = 2.0 - f.flare * 0.4 + i * (0.22 + f.flare * 0.08); ctx.lineTo(s * 0.05 + Math.cos(a) * s * 0.35 * fan, -s * 0.12 + Math.sin(a) * s * 0.2 * fan); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = sca("#c86e5a", 0.75);
+    ctx.beginPath(); ctx.moveTo(s * 0.05, -s * 0.12); for (let i = 0; i <= 6; i++) { const a = 2.0 - f.flare * 0.4 + i * (0.22 + f.flare * 0.02); ctx.lineTo(s * 0.05 + Math.cos(a) * s * 0.35 * fan, -s * 0.12 + Math.sin(a) * s * 0.2 * fan); } ctx.closePath(); ctx.fill();
     ctx.fillStyle = body;
     ctx.beginPath(); ctx.moveTo(s * 0.45, -s * 0.12); ctx.quadraticCurveTo(s * 0.3, -s * 0.38, -s * 0.1, -s * 0.3); ctx.quadraticCurveTo(-s * 0.4, -s * 0.2, -s * 0.5, -s * 0.12);
     ctx.lineTo(-s * 0.62, -s * 0.24); ctx.lineTo(-s * 0.62, 0); ctx.lineTo(-s * 0.5, -s * 0.04); ctx.quadraticCurveTo(0, s * 0.02, s * 0.45, -s * 0.12); ctx.fill();
-    // spiny dorsal fin
-    ctx.strokeStyle = body; ctx.lineWidth = Math.max(0.7, s * 0.025);
-    for (let i = 0; i < 8; i++) { const x = s * (0.2 - i * 0.07); ctx.beginPath(); ctx.moveTo(x, -s * 0.3); ctx.lineTo(x - s * 0.03, -s * (0.46 + (i % 2) * 0.05)); ctx.stroke(); }
-    ctx.fillStyle = mottle; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(s * (0.3 - i * 0.08), -s * (0.12 + (i % 3) * 0.06), s * 0.035, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = pale; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(s * (0.25 - i * 0.12), -s * 0.06, s * 0.02, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.clip(); // its blotches and spots stay on the body
+    ctx.fillStyle = mottle; for (let i = 0; i < 10; i++) { if (i === 8) continue; ctx.beginPath(); ctx.arc(s * (0.3 - i * 0.08), -s * (0.12 + (i % 3) * 0.06), s * 0.035, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = pale; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(s * (0.25 - i * 0.12), -s * (i ? 0.075 : 0.105), s * 0.02, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.fillStyle = "#f2d070"; ctx.beginPath(); ctx.arc(s * 0.3, -s * 0.24, s * 0.04, 0, TAU); ctx.fill();
     eye(s * 0.31, -s * 0.24, s * 0.02, "#101010");
     ctx.restore();
@@ -332,12 +346,12 @@
     ctx.fillStyle = sh("#6a8a5a"); for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(s * (-0.3 + i * 0.15), -s * (0.3 + (i % 2) * 0.04), s * 0.03, 0, TAU); ctx.fill(); }
     // a grumpy, downturned mouth and eyes on top
     ctx.strokeStyle = sh("#3a3228"); ctx.lineWidth = Math.max(0.8, s * 0.03);
-    ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.08); ctx.quadraticCurveTo(s * 0.35, -s * 0.15, s * 0.48, -s * 0.06); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.08); ctx.quadraticCurveTo(s * 0.33, -s * 0.15, s * 0.43, -s * 0.07); ctx.stroke();
     // its eyes stay half shut, but open wide when the diver comes close
     const open = near(f.x, f.cy, 120 * u) > 0 || Math.sin(f.ph * 0.3) > 0.85 ? 1 : 0.25;
-    for (const ex of [0.12, 0.28]) {
-      ctx.fillStyle = "#e8d8a0"; ctx.beginPath(); ctx.ellipse(s * ex, -s * 0.33, s * 0.045, s * 0.045 * open, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.ellipse(s * ex, -s * 0.33, s * 0.02, s * 0.02 * open, 0, 0, TAU); ctx.fill();
+    for (const [ex, ey] of [[0.1, 0.32], [0.24, 0.27]]) {
+      ctx.fillStyle = "#e8d8a0"; ctx.beginPath(); ctx.ellipse(s * ex, -s * ey, s * 0.045, s * 0.045 * open, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.ellipse(s * ex, -s * ey, s * 0.02, s * 0.02 * open, 0, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
@@ -345,15 +359,16 @@
   // A goby: a long round body with a blunt head, big eyes high on top, two separate dorsal fins,
   // a rounded tail, and fan-shaped flippers it props itself up on. Drawn where 100 units is its length.
   const GOBY_BODY = "M 48 2 C 48 -8 40 -13 28 -13 C 12 -13 -14 -10 -36 -6 C -40 -5 -42 -3 -42 0 C -42 3 -40 5 -36 6 C -14 9 12 11 28 10 C 40 9 48 8 48 2 Z";
-  const GOBY_FIRST = "M 18 -12.5 C 16 -27 3 -29 -1 -12 Z";
-  const GOBY_SECOND = "M -4 -11.4 C -10 -20 -30 -16 -37 -6 L -30 -7 C -20 -10 -10 -11 -4 -11.4 Z";
-  const GOBY_ANAL = "M -6 9 C -12 15 -28 12 -36 6 L -30 6.5 C -20 8 -12 8.6 -6 9 Z";
+  const GOBY_FIRST = "M 18 -12.5 C 16 -27 3 -29 -1 -12 L 0 -8 L 17 -8 Z";
+  const GOBY_SECOND = "M -4 -11.4 C -10 -20 -30 -16 -37 -6 L -34 0 L -4 -6 Z";
+  const GOBY_ANAL = "M -6 9 C -12 15 -28 12 -36 6 L -34 0 L -6 4 Z";
   const GOBY_TAIL = "M 2 -5.5 C -10 -12 -19 -9.5 -19 0 C -19 9.5 -10 12 2 5.5 Z";
   const GOBY_PEC = "M 0 0 C 5 4 5 11 -2 13 C -7 11 -6 4 0 0 Z";
-  function drawGobyShape(main, dark, spot, ph) {
+  function drawGobyShape(main, dark, spot, ph, sail) {
     ctx.fillStyle = dark;
     ctx.save(); ctx.translate(-40, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); ctx.fill(P(GOBY_TAIL)); ctx.restore();
     ctx.globalAlpha *= 0.85; ctx.fill(P(GOBY_FIRST)); ctx.fill(P(GOBY_SECOND)); ctx.fill(P(GOBY_ANAL)); ctx.globalAlpha /= 0.85;
+    if (sail) sail(); // a fin that it raises stands in front of the small one
     ctx.fillStyle = main; ctx.fill(P(GOBY_BODY));
     ctx.save(); ctx.clip(P(GOBY_BODY));
     ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.beginPath(); ctx.ellipse(6, 9, 44, 5, 0.03, 0, TAU); ctx.fill();
@@ -395,11 +410,13 @@
   function drawBrittle(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy - s * 0.05);
-    ctx.strokeStyle = sh("#b86a9a"); ctx.lineCap = "round"; ctx.lineWidth = Math.max(0.8, s * 0.07);
+    ctx.strokeStyle = sh("#b86a9a"); ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = Math.max(0.8, s * 0.07);
     for (let i = 0; i < 5; i++) {
       const a = i * TAU / 5 + 0.3;
+      // a smooth curve through the joints: it bends at each of them, and passes halfway between two
+      const joint = j => { const r = s * j * 0.22, w = Math.sin(f.ph * 1.5 + i + j * 0.8) * 0.35; return [Math.cos(a + w * j * 0.15) * r, Math.sin(a + w * j * 0.15) * r * 0.35]; };
       ctx.beginPath(); ctx.moveTo(0, 0);
-      for (let j = 1; j <= 6; j++) { const r = s * j * 0.22, w = Math.sin(f.ph * 1.5 + i + j * 0.8) * 0.35; ctx.lineTo(Math.cos(a + w * j * 0.15) * r, Math.sin(a + w * j * 0.15) * r * 0.35); }
+      for (let j = 1, p = joint(1); j < 6; j++) { const q = joint(j + 1), end = j === 5; ctx.quadraticCurveTo(p[0], p[1], end ? q[0] : (p[0] + q[0]) / 2, end ? q[1] : (p[1] + q[1]) / 2); p = q; }
       ctx.stroke();
     }
     ctx.fillStyle = sh("#d88ab8"); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.22, s * 0.1, 0, 0, TAU); ctx.fill();
@@ -410,13 +427,15 @@
     const s = f.s;
     // touched by the diver's light it pulls itself together into a short, fat lump
     f.shrink = (f.shrink || 0) + ((near(f.x, f.cy, 100 * u) > 0 ? 1 : 0) - (f.shrink || 0)) * Math.min(1, 0.04 * frameK);
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * (1 - f.shrink * 0.3), 1 + f.shrink * 0.25);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
+    // the body itself gets shorter and fatter; its bumps and tentacles keep their own shape
+    const sx = 1 - f.shrink * 0.3, sy = 1 + f.shrink * 0.25;
     ctx.fillStyle = sh("#6a4030");
-    ctx.beginPath(); ctx.ellipse(0, -s * 0.15, s * 0.5, s * 0.16, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = sh("#8a5a40"); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(s * (-0.38 + i * 0.095), -s * (0.25 + (i % 2) * 0.03), s * 0.03, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(0, -s * 0.15 * sy, s * 0.5 * sx, s * 0.16 * sy, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = sh("#8a5a40"); for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(s * (-0.38 + i * 0.095) * sx, -s * (0.25 + (i % 2) * 0.03) * sy, s * 0.03, 0, TAU); ctx.fill(); }
     // a crown of feeding tentacles that sweeps the sand
     ctx.strokeStyle = sh("#e8c8a0"); ctx.lineWidth = Math.max(0.6, s * 0.03); ctx.lineCap = "round";
-    for (let i = 0; i < 6; i++) { const a = -0.8 + i * 0.32 + Math.sin(f.ph * 2 + i) * 0.15; ctx.beginPath(); ctx.moveTo(s * 0.48, -s * 0.12); ctx.lineTo(s * 0.48 + Math.cos(a) * s * 0.16, -s * 0.12 + Math.sin(a) * s * 0.12); ctx.stroke(); }
+    for (let i = 0; i < 6; i++) { const a = -0.8 + i * 0.32 + Math.sin(f.ph * 2 + i) * 0.15; ctx.beginPath(); ctx.moveTo(s * 0.48 * sx, -s * 0.12 * sy); ctx.lineTo(s * 0.48 * sx + Math.cos(a) * s * 0.16, -s * 0.12 * sy + Math.sin(a) * s * 0.12); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -424,11 +443,11 @@
   function drawFeather(f) {
     const s = f.s, curl = f.curl || 0, fly = f.fly || 0;
     ctx.save(); ctx.translate(f.x, f.cy);
-    // its stone stays behind when it swims off; then only the small cup of its body shows
+    // its stone stays behind when it swims off; then the small cup of its body carries it
     ctx.fillStyle = sh("#6a6458"); ctx.beginPath();
     if (fly) ctx.ellipse(f.home - f.x, sandY(f.home) + 4 * u - f.cy, s * 0.45, s * 0.25, 0, Math.PI, TAU); else ctx.ellipse(0, 0, s * 0.45, s * 0.25, 0, Math.PI, TAU);
     ctx.fill();
-    if (fly) { ctx.fillStyle = sh("#e8603a"); ctx.beginPath(); ctx.ellipse(0, -s * 0.18, s * 0.13, s * 0.1, 0, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = sh("#e8603a"); ctx.beginPath(); ctx.ellipse(0, -s * 0.18, s * 0.13, s * 0.1, 0, 0, TAU); ctx.fill();
     ctx.lineCap = "round";
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + (i - 4.5) * 0.28 + Math.sin(f.ph * 0.8 + i) * 0.12, len = s * (1.0 + (i % 3) * 0.15);
@@ -451,7 +470,7 @@
   const ALB_BODY = "M -46 -10 C -40 -20 -10 -24 14 -22 C 26 -22 30 -28 32 -36 C 34 -44 42 -48 50 -46 C 56 -44 58 -38 56 -34 C 52 -30 44 -28 40 -22 C 38 -16 38 -8 30 2 C 10 7 -24 7 -40 3 C -46 1 -50 -4 -46 -10 Z";
   const ALB_WING = "M 28 -20 C 10 -27 -20 -23 -42 -13 C -52 -9 -60 -9 -68 -11 C -56 -4 -40 -2 -20 -7 C 0 -11 18 -13 28 -20 Z";
   const ALB_BILL = "M 55 -41 C 64 -41 73 -39 77 -37 C 80 -36 80 -32 77 -33 C 70 -34 62 -35 55 -35 Z";
-  const ALB_LONGWING = "M 0 0 C 20 -7 50 -11 86 -7 C 50 -2 20 2 0 5 Z";
+  const ALB_LONGWING = "M 0 0 C 20 -7 50 -11 86 -7 C 50 -2 20 2 0 5 C -6 5 -6 0 0 0 Z";
   function drawAlbatross(f) {
     if (f.hab === "away") return; // out of sight, high in the air
     const s = f.s, wing1 = f.wing || 0, flap = Math.sin(f.ph * 5) * 0.35 * wing1, spread = f.wing === undefined ? Math.max(0, Math.sin(f.ph * 0.12) - 0.85) / 0.15 : wing1;
@@ -460,7 +479,7 @@
     if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI + 0.2 + spread * 0.25 + flap); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), sh("#2a2a30")); ctx.restore(); }
     fillWith(P(ALB_BODY), white);
     // a pale grey back, then the folded wing or a raised one
-    paintInside(P(ALB_BODY), sh("#d8dadc"), P("M -60 -40 L 20 -40 L 20 -16 C 0 -16 -30 -14 -60 -6 Z"));
+    paintInside(P(ALB_BODY), sh("#d8dadc"), P("M -60 -40 L 24 -40 C 22 -20 0 -15 -60 -6 Z"));
     if (spread > 0) { ctx.save(); ctx.translate(10, -18); ctx.rotate(Math.PI + 0.02 + spread * 0.08 + flap * 0.8); ctx.scale(1, -1); fillWith(P(ALB_LONGWING), wing); ctx.restore(); }
     else fillWith(P(ALB_WING), wing);
     fillWith(P(ALB_BILL), sh("#f0b0a0"));
@@ -476,7 +495,7 @@
   const PEL_BODY = "M -46 -6 C -42 -22 -10 -28 12 -26 C 24 -25 31 -20 33 -12 C 35 -4 29 2 19 4 C -6 7 -30 7 -43 3 C -48 1 -48 -2 -46 -6 Z";
   const PEL_NECK = "M 18 -22 C 12 -34 14 -46 24 -54 C 32 -60 42 -58 44 -52 C 46 -46 40 -44 36 -46 C 30 -48 26 -42 28 -34 C 30 -28 32 -24 30 -18 Z";
   const PEL_BILL = "M 0 -3 C 18 0 36 8 46 14 C 44 16 40 16 38 15 C 24 10 12 6 0 4 Z";
-  const PEL_POUCH = "M 2 4 C 16 10 30 14 38 15 C 28 22 14 20 2 10 Z";
+  const PEL_POUCH = "M 2 4 C 16 10 30 14 38 15 C 28 22 10 18 0 3 Z";
   const PEL_WING = "M 22 -20 C 0 -27 -30 -21 -52 -10 C -38 -7 -10 -9 22 -14 Z";
   function drawPelican(f) {
     const s = f.s, dip = f.dip === undefined ? Math.max(0, Math.sin(f.ph * 0.2) - 0.9) / 0.1 : f.dip, full = f.full || 0, gulp = f.lift1 || 0;
@@ -485,6 +504,8 @@
     fillWith(P(PEL_BODY), white);
     fillWith(P(PEL_WING), sh("#c8c4b8"));
     paintInside(P(PEL_WING), sh("#2a2a2a"), P("M -60 -30 L -30 -30 L -30 0 L -60 0 Z"));
+    // the shoulder the neck turns on
+    ctx.fillStyle = white; ctx.beginPath(); ctx.arc(23.5, -22.5, 7, 0, TAU); ctx.fill();
     // the head and bill swing down into the water when it scoops
     ctx.save(); ctx.translate(26, -24); ctx.rotate(dip * 1.1 - gulp * 0.3); ctx.translate(-26, 24);
     fillWith(P(PEL_NECK), white);
@@ -504,7 +525,7 @@
     ripple(-44, 34, f.ph);
     ctx.restore();
   }
-  const WALRUS_BODY = "M -70 6 C -50 -2 -10 -6 14 -8 C 26 -10 32 -20 42 -23 C 52 -26 61 -20 63 -11 C 69 -9 72 0 67 5 C 61 9 52 8 46 8 C 42 18 32 28 16 32 C -10 38 -40 37 -58 29 C -66 25 -72 15 -70 6 Z";
+  const WALRUS_BODY = "M -70 15 C -70 5 -56 0.6 -40 -2 C -20 -5.4 -2 -6.8 14 -8 C 26 -10 32 -20 42 -23 C 52 -26 61 -20 63 -11 C 69 -9 72 0 67 5 C 61 9 52 8 46 8 C 42 18 32 28 16 32 C -10 38 -40 37 -58 29 C -66 25 -70 21 -70 15 Z";
   const WALRUS_FOLDS = "M 30 -12 C 34 -4 34 6 30 14 M 22 -8 C 26 0 26 10 22 20 M 14 -6 C 17 2 17 12 13 24";
   const WALRUS_FLIP = "M 0 0 C 4 8 8 18 6 24 C 4 28 -6 28 -8 22 C -8 14 -6 6 -4 0 Z";
   const WALRUS_TAIL = "M 0 0 C -10 -10 -20 -12 -24 -8 C -20 -2 -20 4 -24 10 C -18 14 -8 10 0 4 Z";
@@ -518,6 +539,8 @@
     ctx.save(); ctx.translate(-66, 14); ctx.rotate(swing * 0.25); part(P(WALRUS_TAIL), dark); ctx.restore();
     ctx.fillStyle = skin; ctx.fill(P(WALRUS_BODY));
     ctx.strokeStyle = dark; ctx.lineWidth = 1.6; ctx.stroke(P(WALRUS_FOLDS));
+    // the water line runs along the whole body, behind the muzzle
+    if (!deep) { underVeil(P(WALRUS_BODY)); ripple(-54, 60, f.ph); }
     // the tusks hang down from the moustache
     ctx.fillStyle = sh("#f4ecd8");
     for (const tx of [56, 63]) { ctx.beginPath(); ctx.moveTo(tx - 2.2, 5); ctx.quadraticCurveTo(tx - 1, 20, tx - 4, 30); ctx.quadraticCurveTo(tx + 1.5, 20, tx + 2.2, 5); ctx.fill(); }
@@ -530,7 +553,6 @@
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(68, -3 + i * 2); ctx.lineTo(75, -6 + i * 3.2); ctx.stroke(); }
     // small eye high on the head
     eye(49, -14, 1.8, "#1a1210");
-    if (!deep) { underVeil(P(WALRUS_BODY)); ripple(30, 70, f.ph); }
     ctx.restore();
   }
 
@@ -577,7 +599,7 @@
       ctx.fillStyle = black;
       ctx.save(); ctx.translate(0, s * 0.22 * dry); // it draws in its neck
       ctx.strokeStyle = black; ctx.lineWidth = s * 0.1; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.06 - s * 0.1 * dry); ctx.quadraticCurveTo(s * 0.42, -s * 0.45, s * 0.36, -s * 0.55); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.06 - s * 0.24 * dry); ctx.quadraticCurveTo(s * 0.42, -s * 0.45, s * 0.36, -s * 0.55); ctx.stroke();
       ctx.fillStyle = black; ctx.beginPath(); ctx.arc(s * 0.38, -s * 0.57, s * 0.08, 0, TAU); ctx.fill();
       ctx.fillStyle = sh("#e8b040"); ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.6); ctx.lineTo(s * 0.66, -s * 0.55); ctx.quadraticCurveTo(s * 0.7, -s * 0.5, s * 0.64, -s * 0.5); ctx.lineTo(s * 0.44, -s * 0.53); ctx.fill();
       ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(s * 0.41, -s * 0.59, s * 0.02, 0, TAU); ctx.fill();
@@ -590,6 +612,7 @@
       ctx.fillStyle = sheen; ctx.beginPath(); ctx.ellipse(-s * 0.05, -s * 0.03, s * 0.3, s * 0.05, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(s * 0.5, -s * 0.02, s * 0.1, s * 0.06, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = sh("#e8b040"); ctx.beginPath(); ctx.moveTo(s * 0.58, -s * 0.03); ctx.lineTo(s * 0.78, -s * 0.01); ctx.lineTo(s * 0.58, s * 0.01); ctx.fill();
+      ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.035, s * 0.018, 0, TAU); ctx.fill();
       ctx.fillStyle = black; ctx.beginPath(); ctx.moveTo(-s * 0.42, 0); ctx.lineTo(-s * 0.6, -s * 0.05 + Math.sin(f.ph * 6) * s * 0.06); ctx.lineTo(-s * 0.6, s * 0.06 + Math.sin(f.ph * 6) * s * 0.06); ctx.fill();
       if (Math.random() < 0.1) bubbles.push({ x: f.x + f.dir * s * 0.5, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
     }
@@ -604,7 +627,7 @@
     ctx.save(); ctx.translate(-L * 0.36, 0); ctx.rotate(Math.sin(ph * 2) * 0.12);
     ctx.scale(L / 100, L / 100); ctx.fillStyle = sh("#5a6a8a"); ctx.fill(P(THRESH_LOBE));
     ctx.restore();
-    sharkForm(L, sh("#5a6a8a"), sh("#dfe4ea"), { upper: 0.14 });
+    sharkForm(L, sh("#5a6a8a"), sh("#dfe4ea"), { upper: 0 });
     ctx.restore();
   }
   // A whitetip reef shark: slim and grey with a blunt snout, ordinary fins, and bright white tips on the first dorsal fin and the tail.
@@ -616,7 +639,7 @@
   // The great white is a barrel of muscle: a heavy cone of a snout, a deep chest, a big upright fin, long pointed flippers,
   // and a crescent tail with two lobes that are almost equal. The dark back meets the white belly in a ragged line.
   const GW_BODY = "M 50 0 C 45 -5 38 -9.5 27 -12.5 C 12 -15.5 -8 -12.5 -24 -6 C -30 -3.6 -34 -2.4 -38 -2 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 50 0 Z";
-  const GW_BELLY = "M 49 2 C 43 3 40 2 35 4 L 31 2.5 L 26 5 L 20 3 L 12 5.5 L 4 3.5 L -6 5 L -14 3 L -24 3.4 L -38 1 L -38 2 C -32 3 -26 5.4 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 49 2 Z";
+  const GW_BELLY = "M 49 2 C 43 3 40 2 35 4 L 31 2.5 L 26 5 L 20 3 L 12 5.5 L 4 3.5 L -6 5 L -14 3 L -24 3.4 L -34.6 2.6 C -30 3.6 -25 5.6 -16 8 C 0 13 18 14.5 31 11 C 40 8.5 46 5 49 2 Z";
   const GW_TAIL = "M 3 -2 C -3 -5 -9 -13 -15 -22 C -13 -13 -9 -5 -8 0 C -9 5 -11 11 -14 18 C -8 12 -3 5 3 2 Z";
   const GW_FIN = "M 14 -13 C 9 -20 4 -27 -4 -31 C -3 -24 -3 -18 -5 -11 Z";
   const GW_PEC = "M 0 0 C -4 8 -13 18 -24 23 C -20 14 -15 6 -11 -1 Z";
@@ -642,7 +665,7 @@
   // A blue marlin: a strong body with a tall front dorsal fin that runs low towards the tail,
   // a long round spear, sickle flippers, a crescent tail and pale blue bars on the flanks.
   const MARLIN_BODY = "M 34 0 C 30 -6 20 -9.5 6 -10 C -12 -10 -28 -5.5 -40 -1.5 L -40 1.5 C -28 5 -12 8.5 6 8.5 C 20 8 30 5 34 0 Z";
-  const MARLIN_DORSAL = "M 22 -8.4 C 21 -16 18 -21 13 -21 C 6 -18 -10 -12 -28 -5 L 17 -9.5 Z";
+  const MARLIN_DORSAL = "M 25 -6 C 22 -16 18 -21 13 -21 C 6 -18 -10 -12 -30 -4 L -26 -1 L 22 -3 Z";
   const MARLIN_TAIL = "M 2 0 C -4 -6 -10 -14 -15 -20 C -12 -8 -12 8 -15 20 C -10 14 -4 6 2 0 Z";
   const MARLIN_PEC = "M 0 0 C -4 4 -9 8 -15 10 C -11 5 -6 2 0 -1.5 Z";
   function drawMarlin(x, y, dir, L, ph) {
@@ -655,8 +678,8 @@
     ctx.fill(P(MARLIN_BODY));
     ctx.save(); ctx.clip(P(MARLIN_BODY));
     ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 8, 40, 6, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = sh("#6ab0e8"); ctx.lineWidth = 1;
-    for (let i = 0; i < 9; i++) { const sx = 20 - i * 5.5; ctx.beginPath(); ctx.moveTo(sx, -9); ctx.lineTo(sx - 1, 5); ctx.stroke(); }
+    ctx.strokeStyle = sh("#6ab0e8"); ctx.lineWidth = 1; ctx.lineCap = "round";
+    for (let i = 0; i < 9; i++) { const sx = 20 - i * 5.5; ctx.beginPath(); ctx.moveTo(sx, -6.4 + i * 0.35); ctx.lineTo(sx - 1, 1.4); ctx.stroke(); }
     ctx.restore();
     ctx.save(); ctx.translate(18, 4); ctx.rotate(Math.sin(ph * 1.5) * 0.12); ctx.fillStyle = back; ctx.fill(P(MARLIN_PEC)); ctx.restore();
     eye(28, -2, 1.3, "#101010");
@@ -676,7 +699,7 @@
       ctx.beginPath(); ctx.moveTo(l * 0.03, 0); ctx.quadraticCurveTo(-l * 0.06, -l * 0.08, -l * 0.13, -l * 0.2); ctx.quadraticCurveTo(-l * 0.06, 0, -l * 0.13, l * 0.2); ctx.quadraticCurveTo(-l * 0.06, l * 0.08, l * 0.03, 0); ctx.fill(); ctx.restore();
       // the torpedo body, dark blue above and silver below
       ctx.beginPath(); ctx.moveTo(l * 0.46, 0); ctx.bezierCurveTo(l * 0.36, -l * 0.15, -l * 0.15, -l * 0.15, -l * 0.42, -l * 0.02); ctx.lineTo(-l * 0.42, l * 0.02); ctx.bezierCurveTo(-l * 0.15, l * 0.14, l * 0.36, l * 0.14, l * 0.46, 0); ctx.fill();
-      ctx.fillStyle = sh("#c8d4dc"); ctx.beginPath(); ctx.moveTo(l * 0.44, l * 0.02); ctx.bezierCurveTo(l * 0.3, l * 0.1, -l * 0.15, l * 0.1, -l * 0.4, l * 0.02); ctx.bezierCurveTo(-l * 0.1, l * 0.03, l * 0.3, l * 0.01, l * 0.44, l * 0.02); ctx.fill();
+      ctx.fillStyle = sh("#c8d4dc"); ctx.beginPath(); ctx.moveTo(l * 0.46, 0); ctx.bezierCurveTo(l * 0.36, l * 0.14, -l * 0.15, l * 0.14, -l * 0.42, l * 0.02); ctx.bezierCurveTo(-l * 0.1, l * 0.03, l * 0.3, l * 0.03, l * 0.46, 0); ctx.fill();
       // the long yellow sickle fins and the little yellow finlets along the tail
       ctx.fillStyle = fin;
       ctx.beginPath(); ctx.moveTo(-l * 0.02, -l * 0.11); ctx.quadraticCurveTo(-l * 0.1, -l * 0.26, -l * 0.18, -l * 0.28); ctx.quadraticCurveTo(-l * 0.12, -l * 0.16, -l * 0.12, -l * 0.08); ctx.fill();
@@ -694,8 +717,8 @@
     ctx.save(); ctx.translate(-L * 0.44, 0); ctx.rotate(Math.sin(ph * 2) * 0.15);
     ctx.beginPath(); ctx.moveTo(L * 0.02, 0); ctx.lineTo(-L * 0.1, -L * 0.08); ctx.lineTo(-L * 0.06, 0); ctx.lineTo(-L * 0.1, L * 0.08); ctx.closePath(); ctx.fill(); ctx.restore();
     ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, L * 0.46, L * 0.055, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(L * 0.4, -L * 0.03); ctx.lineTo(L * 0.54, L * 0.0); ctx.lineTo(L * 0.4, L * 0.02); ctx.fill();
-    ctx.fillStyle = sh("#d8e0e4"); ctx.beginPath(); ctx.moveTo(L * 0.4, L * 0.012); ctx.lineTo(L * 0.56, L * 0.016); ctx.lineTo(L * 0.4, L * 0.03); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(L * 0.34, -L * 0.034); ctx.lineTo(L * 0.54, L * 0.0); ctx.lineTo(L * 0.34, L * 0.02); ctx.fill();
+    ctx.fillStyle = sh("#d8e0e4"); ctx.beginPath(); ctx.moveTo(L * 0.36, L * 0.01); ctx.lineTo(L * 0.56, L * 0.016); ctx.lineTo(L * 0.32, L * 0.038); ctx.fill();
     ctx.fillStyle = dark;
     ctx.beginPath(); ctx.moveTo(L * 0.05, -L * 0.05); ctx.lineTo(0, -L * 0.1); ctx.lineTo(-L * 0.04, -L * 0.05); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-L * 0.22, -L * 0.045); ctx.lineTo(-L * 0.26, -L * 0.09); ctx.lineTo(-L * 0.3, -L * 0.04); ctx.fill();
@@ -704,15 +727,15 @@
     ctx.restore();
   }
   // The coelacanth: a living fossil, steel-blue with white blotches, with fleshy lobed fins that move like legs.
-  const COEL_BODY = "M 46 2 C 44 -10 30 -16 10 -17 C -14 -17 -30 -12 -38 -5 L -38 5 C -30 12 -14 16 10 15 C 30 14 44 10 46 2 Z";
-  const COEL_TAIL = "M 0 -4 C -6 -10 -12 -18 -16 -21 C -14 -10 -14 -4 -16 0 C -14 4 -14 10 -16 21 C -12 18 -6 10 0 4 Z";
-  const COEL_FIRST = "M 8 -16 C 6 -28 -4 -28 -6 -16 Z";
-  const COEL_LOBE = "M -3 0 C -4 6 -5 11 -4 15 C -2 23 7 20 5 12 C 4 7 3 3 3 0 Z";
+  const COEL_BODY = "M 46 2 C 44 -10 30 -16 10 -17 C -14 -17 -30 -12 -40 -5 C -50 -2 -58 -1 -62 0 C -58 1 -50 2 -40 5 C -30 12 -14 16 10 15 C 30 14 44 10 46 2 Z";
+  const COEL_TAIL = "M 8 -6.5 C 2 -6.5 -9 -15 -16 -21 C -14 -10 -14 -4 -16 0 C -14 4 -14 10 -16 21 C -9 15 2 6.5 8 6.5 Z";
+  const COEL_FIRST = "M 8 -16 C 6 -28 -4 -28 -6 -16 L -5 -12 L 7 -12 Z";
+  const COEL_LOBE = "M 0 -4 C -4 -4 -3.4 2 -4 7 C -4.4 11 -5 12 -4 15 C -2 23 7 20 5 12 C 4 7 4 -4 0 -4 Z";
   function drawCoelacanth(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.03);
     const body = sh("#2a3a5a"), fin = sh("#3a4c70"), spot = sh("#e8eef2");
     // the lobed fins on the far side, paddling in turn
-    const lobes = [[18, 8, 0.6], [-2, 12, 0.9], [-22, 12, 1.0], [-22, -12, Math.PI - 1.0]];
+    const lobes = [[18, 7, 0.6], [-2, 10, 0.9], [-22, 8, 1.0], [-22, -9, Math.PI - 1.0]];
     const lobe = ([fx, fy, a], i, col) => { ctx.save(); ctx.translate(fx, fy); ctx.rotate(a + Math.sin(ph * 2 + i * 1.7) * 0.4); fillWith(P(COEL_LOBE), col); ctx.restore(); };
     lobes.forEach((l, i) => lobe([l[0] - 4, l[1], l[2]], i + 2, sh("#1e2c46")));
     ctx.save(); ctx.translate(-38, 0); ctx.rotate(Math.sin(ph * 2) * 0.1); fillWith(P(COEL_TAIL), fin);
@@ -727,21 +750,21 @@
     // big pale eye and a heavy jaw line
     ctx.fillStyle = sh("#c8d8a0"); ctx.beginPath(); ctx.arc(34, -4, 3.6, 0, TAU); ctx.fill();
     eye(34.6, -4, 2.2, "#101010");
-    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(46, 4); ctx.quadraticCurveTo(38, 8, 28, 6); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(44.6, 4.8); ctx.quadraticCurveTo(38, 8, 28, 6); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(26, -10); ctx.quadraticCurveTo(22, 0, 26, 10); ctx.stroke();
     ctx.restore();
   }
   function drawSawfish(x, y, dir, L, ph) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.02);
-    ctx.save(); ctx.translate(-L * 0.12, 0); ctx.scale(0.75, 0.75); sharkForm(L, sh("#9a8a6a"), sh("#e8e0cc"), { upper: 0.16 }); ctx.restore();
-    // the long saw, toothed on both sides
+    // the long saw, toothed on both sides; its root is hidden in the head
     ctx.fillStyle = sh("#8a7a5a");
     ctx.beginPath(); ctx.moveTo(L * 0.22, -L * 0.012); ctx.lineTo(L * 0.6, -L * 0.008); ctx.lineTo(L * 0.6, L * 0.008); ctx.lineTo(L * 0.22, L * 0.012); ctx.fill();
     ctx.fillStyle = sh("#f2ead8");
     for (let i = 0; i < 12; i++) { const tx = L * (0.26 + i * 0.03); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx, sd * L * 0.009); ctx.lineTo(tx + L * 0.008, sd * L * 0.025); ctx.lineTo(tx + L * 0.014, sd * L * 0.009); ctx.fill(); } }
+    ctx.save(); ctx.translate(-L * 0.12, 0); ctx.scale(0.75, 0.75); sharkForm(L, sh("#9a8a6a"), sh("#e8e0cc"), { upper: 0.16 }); ctx.restore();
     ctx.restore();
   }
-  function drawBigWhale(x, y, dir, L, ph, top, belly, dorsalAt, dorsalH) {
+  function drawBigWhale(x, y, dir, L, ph, top, belly, dorsalAt, dorsalH, marks) {
     ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph) * 0.015);
     ctx.fillStyle = top;
     ctx.save(); ctx.translate(-L * 0.48, 0); ctx.rotate(Math.sin(ph * 2) * 0.15);
@@ -750,20 +773,24 @@
     ctx.bezierCurveTo(L * 0.46, -L * 0.06, L * 0.1, -L * 0.075, -L * 0.48, -L * 0.012);
     ctx.lineTo(-L * 0.48, L * 0.012);
     ctx.bezierCurveTo(L * 0.1, L * 0.07, L * 0.46, L * 0.06, L * 0.5, L * 0.01); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(L * dorsalAt, -L * 0.035); ctx.quadraticCurveTo(L * (dorsalAt - 0.02), -L * (0.035 + dorsalH), L * (dorsalAt - 0.06), -L * (0.035 + dorsalH)); ctx.lineTo(L * (dorsalAt - 0.06), -L * 0.03); ctx.fill();
+    // the belly, its grooves and the mottling stay inside the body
+    ctx.save(); ctx.clip();
     ctx.fillStyle = belly; ctx.beginPath(); ctx.moveTo(L * 0.48, L * 0.025); ctx.quadraticCurveTo(L * 0.1, L * 0.07, -L * 0.2, L * 0.03); ctx.quadraticCurveTo(L * 0.1, L * 0.04, L * 0.48, L * 0.025); ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = Math.max(0.6, L * 0.002);
-    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(L * 0.45, L * (0.025 + i * 0.005)); ctx.lineTo(L * 0.2, L * (0.04 + i * 0.006)); ctx.stroke(); }
+    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(L * 0.45, L * (0.025 + i * 0.005)); ctx.lineTo(L * (0.24 - i * 0.02), L * (0.036 + i * 0.005)); ctx.stroke(); }
+    if (marks) marks();
+    ctx.restore();
+    ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(L * (dorsalAt + 0.02), -L * 0.025); ctx.quadraticCurveTo(L * (dorsalAt - 0.02), -L * (0.035 + dorsalH), L * (dorsalAt - 0.07), -L * (0.035 + dorsalH)); ctx.quadraticCurveTo(L * (dorsalAt - 0.055), -L * 0.04, L * (dorsalAt - 0.095), -L * 0.012); ctx.fill();
     ctx.fillStyle = top; ctx.save(); ctx.translate(L * 0.3, L * 0.04); ctx.rotate(0.6 + Math.sin(ph * 1.5) * 0.1); ctx.beginPath(); ctx.ellipse(0, L * 0.03, L * 0.012, L * 0.045, 0, 0, TAU); ctx.fill(); ctx.restore();
     eye(L * 0.4, L * 0.01, L * 0.006, "#0e1418");
     ctx.restore();
   }
   const drawBlueWhale = (x, y, dir, L, ph) => {
-    drawBigWhale(x, y, dir, L, ph, sh("#5a7a98"), sh("#8aa4b8"), -0.28, 0.02);
-    // pale mottling along the back
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.fillStyle = "rgba(200,220,235,0.25)";
-    for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.ellipse(L * (0.35 - i * 0.05), -L * (0.02 + (i % 3) * 0.008), L * 0.01, L * 0.005, 0, 0, TAU); ctx.fill(); }
-    ctx.restore();
+    drawBigWhale(x, y, dir, L, ph, sh("#5a7a98"), sh("#8aa4b8"), -0.28, 0.02, () => {
+      // pale mottling along the back, which gets lower towards the tail
+      ctx.fillStyle = "rgba(200,220,235,0.25)";
+      for (let i = 0; i < 15; i++) { ctx.beginPath(); ctx.ellipse(L * (0.35 - i * 0.05), -L * (0.02 + (i % 3) * 0.008) * Math.min(1, 1.6 - i * 0.09), L * 0.01, L * 0.005, 0, 0, TAU); ctx.fill(); }
+    });
   };
   const drawFinWhale = (x, y, dir, L, ph) => drawBigWhale(x, y, dir, L, ph, sh("#3e4650"), sh("#e8eaea"), -0.2, 0.035);
   // pilot whales and false killer whales come in small groups
@@ -784,7 +811,7 @@
     ctx.restore();
   }
   const PILOT_BODY = "M 46 2 C 48 -8 42 -14 32 -14 C 22 -14 14 -12 4 -11 C -14 -9 -32 -5 -46 0 C -34 4 -16 8 6 10 C 24 11 38 10 44 7 C 46 6 46 4 46 2 Z";
-  const PILOT_FIN = "M 18 -13 C 14 -22 4 -26 -6 -24 C -2 -20 0 -15 -2 -10 Z";
+  const PILOT_FIN = "M 19 -11.3 C 13 -22 4 -26 -6 -24 C -2 -20 -1 -14 -5 -8.6 Z";
   const PILOT_FLIP = "M 0 0 C -2 6 -8 12 -16 14 C -10 8 -5 3 -2 -1 Z";
   const WHALE_FLUKE = "M 2 0 C -4 -4 -10 -8 -16 -11 C -13 -5 -13 5 -16 11 C -10 8 -4 4 2 0 Z";
   // Dark animals in dark water: the light from above catches their back, so they stand out against the blue.
@@ -793,13 +820,13 @@
     const black = sh("#3a4248"), lit = sh("#7d8f9c"), pale = sh("#c4ced4");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(PILOT_FIN), lit);
     fillWith(P(PILOT_BODY), black);
     // a pale grey saddle behind the fin and a pale anchor mark on the throat
     backLight(PILOT_BODY, lit, "M 48 -20 L 47 -6 C 42 -11 30 -11.4 18 -10.4 C 4 -9 -20 -5.6 -46 1 L -50 -20 Z");
+    fillWith(P(PILOT_FIN), lit); // the fin stands in the pale back, without a seam
     ctx.save(); ctx.clip(P(PILOT_BODY)); ctx.fillStyle = pale;
-    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.quadraticCurveTo(-16, -2, -27, -4); ctx.quadraticCurveTo(-20, -7, -17, -12); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(40, 7.4); ctx.quadraticCurveTo(28, 5, 20, 8); ctx.quadraticCurveTo(4, 7, -10, 12); ctx.lineTo(40, 12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-3, -13); ctx.bezierCurveTo(-7, -6, -16, -2.4, -28, -3.2); ctx.bezierCurveTo(-24, -5, -21, -8, -20, -13); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(46, 5.6); ctx.bezierCurveTo(38, 6.6, 28, 5.4, 20, 7.6); ctx.bezierCurveTo(10, 7.6, 0, 8.4, -12, 10.4); ctx.lineTo(-12, 14); ctx.lineTo(46, 14); ctx.fill();
     ctx.beginPath(); ctx.ellipse(31, -6, 3.4, 0.9, -0.5, 0, TAU); ctx.fill();
     ctx.restore();
     ctx.save(); ctx.translate(26, 6); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(PILOT_FLIP), black); ctx.restore();
@@ -807,16 +834,16 @@
     ctx.restore();
   }
   const FALSE_BODY = "M 50 0 C 50 -5 44 -9 34 -10 C 16 -11 -10 -9 -30 -5 C -40 -3 -46 -1 -48 0 C -40 3 -26 5 -6 7 C 16 8 36 7 46 4 C 49 3 50 2 50 0 Z";
-  const FALSE_FIN = "M 4 -10 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -14 -14 -9 Z";
+  const FALSE_FIN = "M 6.5 -8.6 C 2 -18 -2 -24 -8 -27 C -7 -20 -9 -13 -16 -5.8 Z";
   const FALSE_FLIP = "M 0 0 C -1 3 -2 5 -5 6 C -8 9 -12 12 -16 13 C -11 8 -6 4 -2 -1 Z";
   function drawFalseOne(x, y, dir, L, ph) {
     const black = sh("#33383e"), lit = sh("#74838f"), pale = sh("#aab6be");
     ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph) * 0.04);
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(ph * 2) * 0.2); fillWith(P(WHALE_FLUKE), black); ctx.restore();
-    fillWith(P(FALSE_FIN), lit);
     fillWith(P(FALSE_BODY), black);
     backLight(FALSE_BODY, lit, "M 54 -14 L 51 -3 C 44 -7 32 -7.6 18 -7.4 C 0 -7 -24 -4 -48 1 L -52 -16 Z");
-    ctx.save(); ctx.clip(P(FALSE_BODY)); ctx.fillStyle = pale; ctx.beginPath(); ctx.moveTo(44, 4.6); ctx.quadraticCurveTo(30, 3.4, 14, 6); ctx.lineTo(4, 10); ctx.lineTo(44, 10); ctx.fill(); ctx.restore();
+    fillWith(P(FALSE_FIN), lit);
+    ctx.save(); ctx.clip(P(FALSE_BODY)); ctx.fillStyle = pale; ctx.beginPath(); ctx.moveTo(50, 2.6); ctx.bezierCurveTo(40, 3.6, 28, 3.4, 16, 5.2); ctx.bezierCurveTo(8, 6.4, 2, 6.8, -6, 8.4); ctx.lineTo(-6, 12); ctx.lineTo(50, 12); ctx.fill(); ctx.restore();
     ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(49, 1.2); ctx.quadraticCurveTo(44, 2.6, 39, 1.4); ctx.stroke();
     ctx.save(); ctx.translate(28, 5); ctx.rotate(0.3 + Math.sin(ph * 1.5) * 0.15); fillWith(P(FALSE_FLIP), black); ctx.restore();
     eye(40, -2, 1.1, "#050505");
@@ -845,13 +872,13 @@
     scorpionfish: { kind: "floor", size: [26, 32], draw: drawScorpion, thumb: 76 },
     stonefish: { kind: "floor", size: [22, 28], draw: drawStonefish, thumb: 70 },
     goby: { kind: "floor", size: [13, 17], count: [1, 3], crawl: 0.12, draw: drawGoby, thumb: 64 },
-    sanddollar: { kind: "floor", size: [9, 13], count: [2, 4], draw: drawSandDollar, thumb: 38 },
-    brittlestar: { kind: "floor", size: [11, 15], count: [2, 4], crawl: 0.06, draw: drawBrittle, thumb: 40 },
+    sanddollar: { kind: "floor", size: [9, 13], count: [2, 4], draw: drawSandDollar, thumb: 38, thumbUp: 12 },
+    brittlestar: { kind: "floor", size: [11, 15], count: [2, 4], crawl: 0.06, draw: drawBrittle, thumb: 40, thumbUp: 20 },
     seacucumber: { kind: "floor", size: [18, 24], count: [1, 3], crawl: 0.04, draw: drawCucumber, thumb: 70 },
     featherstar: { kind: "floor", size: [16, 22], count: [1, 2], draw: drawFeather, thumb: 34 },
     albatross: { kind: "surface", size: [30, 36], speed: 0.15, draw: drawAlbatross, thumb: 64 },
     pelican: { kind: "surface", size: [32, 38], speed: 0.12, draw: drawPelican, thumb: 60 },
-    walrus: { kind: "surface", size: [54, 66], speed: 0.25, draw: drawWalrus, thumb: 68 },
+    walrus: { kind: "surface", size: [54, 66], speed: 0.25, draw: drawWalrus, thumb: 62 },
     polarbear: { kind: "surface", size: [52, 62], speed: 0.3, draw: drawPolarBear, thumb: 68 },
     cormorant: { kind: "dive", size: [24, 28], speed: 0.4, draw: drawCormorant, thumb: 62 },
   };
@@ -864,8 +891,8 @@
     barracuda: { size: () => (110 + Math.random() * 30) * u, speed: 1.3, draw: drawBarracuda, thumb: 106 },
     coelacanth: { size: () => (110 + Math.random() * 30) * u, speed: 0.4, draw: drawCoelacanth, thumb: 86 },
     sawfish: { size: () => (190 + Math.random() * 50) * u, speed: 0.6, draw: drawSawfish, thumb: 96 },
-    bluewhale: { size: () => Math.min(W * 1.15, 1150 * u), speed: 0.35, draw: drawBlueWhale, thumb: 116 },
-    finwhale: { size: () => Math.min(W * 0.95, 900 * u), speed: 0.5, draw: drawFinWhale, thumb: 116 },
+    bluewhale: { size: () => Math.min(W * 1.15, 1150 * u), speed: 0.35, draw: drawBlueWhale, thumb: 102, thumbX: 64 },
+    finwhale: { size: () => Math.min(W * 0.95, 900 * u), speed: 0.5, draw: drawFinWhale, thumb: 102, thumbX: 64 },
     pilotwhale: { size: () => (110 + Math.random() * 30) * u, speed: 1.1, draw: drawPilotGroup, thumb: 48 },
     falsekiller: { size: () => (120 + Math.random() * 30) * u, speed: 1.4, draw: drawFalseKiller, thumb: 52 },
   };
@@ -876,7 +903,7 @@
     for (const key in fauna) if (fauna[key].layer === "floor") FLOOR_THUMBS.add(key);
     for (const key in visitors) {
       const F = visitors[key];
-      VISITOR_DRAW[key] = v => F.draw(v.x, v.y + v.yOff, v.dir, v.size, v.ph);
+      VISITOR_DRAW[key] = v => F.draw(v.x, v.y + v.yOff, faceOf(v), v.size, v.ph);
       VISITOR_SPEED[key] = F.speed;
       VISITOR_PHASE[key] = 0.03;
       VISITOR_SIZE[key] = F.size;
@@ -885,7 +912,7 @@
       const F = fauna[key];
       THUMBS[key] = () => {
         const o = { key, x: 60, dir: 1, s: F.thumb, ph: 1.2, under: 0 };
-        if (F.kind === "floor") o.cy = sandY(60) + 4;
+        if (F.kind === "floor") o.cy = sandY(60) + 4 - (F.thumbUp || 0); // thumbUp: a wide animal that would hang over the lower edge
         else if (F.kind === "glide") o.cy = 54;
         else if (F.kind === "surface" || F.kind === "dive") {
           o.cy = 40;
@@ -969,7 +996,8 @@
         // a sleeping bird stays up: the dive waits for the morning
         if (f.nap > 0.3 && cyc <= 0) f.ph -= 0.05 * k * (1 - 0.6 * f.nap);
         f.under = Math.max(0, cyc);
-        f.diveDir = Math.cos(f.ph * 0.08) > 0 ? 1 : -1;
+        // 1 going down, -1 coming up; it turns over gently at the deepest point, and starts and ends level at the surface
+        f.diveDir = Math.max(-1, Math.min(1, Math.cos(f.ph * 0.08) * 3)) * Math.max(0, Math.min(1, (f.under - 0.1) / 0.25));
         f.cy = waveY(f.x) + f.under * H * 0.3;
       } else f.cy = waveY(f.x);
       return;

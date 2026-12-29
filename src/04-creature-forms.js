@@ -61,7 +61,7 @@
     sargasso: {
       body: "M 100 0 C 86 -22 48 -34 8 -32 C -34 -28 -66 -10 -92 -4 L -92 4 C -66 10 -34 26 8 30 C 48 32 86 22 100 0 Z", belly: "M 98 4 C 60 2 -30 2 -92 0 L -92 4 C -66 10 -34 26 8 30 C 48 32 84 24 98 4 Z",
       tail: "M 4 0 C -8 -12 -28 -40 -54 -54 C -40 -30 -26 -10 -24 0 C -26 10 -40 30 -54 54 C -28 40 -8 12 4 0 Z", root: -92,
-      fins: "M 28 -31 C 16 -58 0 -62 -10 -60 C -6 -46 -14 -36 -30 -30 L -66 -13 L -66 -20 L -20 -34 Z M 4 29 C -4 50 -14 54 -24 52 C -20 42 -26 32 -36 26 L -66 12 L -66 18 L -20 32 Z", eye: [66, -6, 10], gill: 46, back: true,
+      fins: "M 28 -31 C 16 -58 0 -62 -10 -60 C -6 -46 -14 -36 -26 -32 L -70 -14 L -74 -5 L -20 -20 Z M 4 29 C -4 50 -14 54 -24 52 C -20 42 -24 32 -30 26 L -72 10 L -74 3 L -20 12 Z", eye: [66, -6, 10], gill: 46, back: true,
     },
     // a mullet: a blunt round head, a thick body and two small fins
     wadden: {
@@ -70,6 +70,8 @@
       fins: "M 18 -28 L 0 -52 L -8 -28 Z M -34 -25 L -56 -44 L -58 -19 Z M -34 24 C -44 42 -54 38 -62 28 L -58 18 Z M 14 28 L -4 42 L -4 29 Z", eye: [72, -7, 9], gill: 50, mark: "thin",
     },
   };
+  // where the body ends and how thick it is there, so that the tail stays joined to it in its widest beat
+  for (const F of Object.values(FISH_FORMS)) F.stalk = F.body.match(/L (-\d+) (\d+) C/).slice(1).map(Number);
   const FISH_LINES = {
     bars: "M 30 -60 L 12 -60 L 6 0 L 18 2 Z M -8 -60 L -28 -60 L -28 2 L -16 0 Z M -46 -40 L -60 -36 L -58 6 L -48 4 Z",
     lines: "M 34 -24 C 0 -28 -40 -18 -78 -6 L -78 -3 C -40 -12 0 -20 34 -18 Z M 36 -6 C 0 -8 -40 -4 -78 0 L -78 3 C -40 1 0 0 36 0 Z M 34 12 C 0 12 -40 8 -78 5 L -78 8 C -40 14 0 18 34 18 Z",
@@ -80,17 +82,20 @@
   function drawFishForm(F, k, big, main, dark, ph) {
     ctx.fillStyle = dark;
     ctx.save(); ctx.translate(F.root, 0); ctx.rotate(Math.sin(ph) * 0.35); ctx.fill(P(F.tail)); ctx.restore();
+    ctx.beginPath(); ctx.arc(F.stalk[0] + 2, 0, F.stalk[1], 0, TAU); ctx.fill();
     ctx.fill(P(F.fins));
     ctx.fillStyle = main; ctx.fill(P(F.body));
+    ctx.save(); ctx.clip(P(F.body));
     if (F.back || F.mark) {
-      ctx.save(); ctx.clip(P(F.body)); ctx.fillStyle = dark;
+      ctx.fillStyle = dark;
       const a = ctx.globalAlpha;
       if (F.back) { ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.moveTo(110, -60); ctx.lineTo(110, -12); ctx.quadraticCurveTo(0, -20, -100, -2); ctx.lineTo(-100, -60); ctx.fill(); }
       if (F.mark === "lights") { ctx.globalAlpha = a; ctx.fillStyle = sc("#8ce6ff"); ctx.beginPath(); for (let x = 46; x > -80; x -= 18) { ctx.moveTo(x + 4, 11 - (46 - x) * 0.05); ctx.arc(x, 11 - (46 - x) * 0.05, 4, 0, TAU); } ctx.fill(); }
       else if (F.mark) { ctx.globalAlpha = a * (F.mark === "mask" ? 0.75 : 0.42); ctx.fill(P(FISH_LINES[F.mark])); }
-      ctx.restore();
+      ctx.globalAlpha = a;
     }
     ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fill(P(F.belly));
+    ctx.restore();
     const [ex, ey, er] = F.eye;
     if (big) {
       ctx.strokeStyle = "rgba(0,0,0,0.16)"; ctx.lineWidth = 3;
@@ -154,7 +159,7 @@
       ctx.lineWidth = deep ? 7 : cold ? 16 : 11;
       ctx.beginPath(); ctx.moveTo(side * (deep ? 20 : 34), -54); ctx.lineTo(side * (ax + 4), ay + 12); ctx.stroke();
       ctx.save(); ctx.translate(side * ax, ay); ctx.scale(side, 1); ctx.fillStyle = col; ctx.fill(P(CLAW[cl]));
-      if (cold) { ctx.save(); ctx.clip(P(CLAW.cold)); ctx.fillStyle = sh("#2a1c18"); ctx.fillRect(-20, -44, 64, 20); ctx.restore(); } // black tips, as if dipped in ink
+      if (cold) { ctx.save(); ctx.clip(P(CLAW.cold)); fillWith(P("M -20 -39.5 L 44 -10.6 L 44 -60 L -20 -60 Z"), sh("#2a1c18")); ctx.restore(); } // black tips, as if dipped in ink
       ctx.restore();
     }
     // the eyes on their stalks, behind the edge of the shell
@@ -186,7 +191,7 @@
       const arm = i => { const a = i * TAU / 11, b = a + Math.sin(t * 0.5 + i * 1.7) * 0.1; return [Math.cos(a) * 66, Math.sin(a) * 66, Math.cos(b + 0.16) * 132, Math.sin(b + 0.16) * 132]; };
       ctx.lineWidth = 13; ctx.beginPath(); for (let i = 0; i < 11; i++) { const [a, b, c, d] = arm(i); ctx.moveTo(0, 0); ctx.quadraticCurveTo(a, b, c, d); } ctx.stroke();
       ctx.lineWidth = 3; ctx.beginPath();
-      for (let i = 0; i < 11; i++) { const [a, b, c, d] = arm(i); for (const q of [0.45, 0.65, 0.85]) { const x = 2 * q * (1 - q) * a + q * q * c, y = 2 * q * (1 - q) * b + q * q * d, n = Math.hypot(x, y); ctx.moveTo(x - y / n * 15, y + x / n * 15); ctx.lineTo(x + y / n * 15, y - x / n * 15); } }
+      for (let i = 0; i < 11; i++) { const [a, b, c, d] = arm(i); for (const [q, l] of [[0.55, 11], [0.7, 14], [0.85, 15]]) { const x = 2 * q * (1 - q) * a + q * q * c, y = 2 * q * (1 - q) * b + q * q * d, n = Math.hypot(x, y); ctx.moveTo(x - y / n * l, y + x / n * l); ctx.lineTo(x + y / n * l, y - x / n * l); } }
       ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.arc(-4, -5, 9, 0, TAU); ctx.fill();
@@ -216,7 +221,7 @@
     for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; for (const [r, w] of [[34, 9], [62, 7.5], [88, 6], [106, 7]]) { ctx.moveTo(Math.cos(a) * r + w, Math.sin(a) * r); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, w, 0, TAU); } }
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath();
-    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; for (const r of [32, 60, 86]) { ctx.moveTo(Math.cos(a) * r + 1, Math.sin(a) * r - 3); ctx.arc(Math.cos(a) * r - 2, Math.sin(a) * r - 3, 3, 0, TAU); } }
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; for (const [r, w] of [[34, 9], [62, 7.5], [88, 6]]) { const x = Math.cos(a) * r - w * 0.3, y = Math.sin(a) * r - w * 0.35; ctx.moveTo(x + w * 0.33, y); ctx.arc(x, y, w * 0.33, 0, TAU); } }
     ctx.fill();
   }
 

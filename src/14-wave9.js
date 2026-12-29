@@ -7,9 +7,9 @@
   // A big male: a black head with a white chin and a bump on the forehead, a red middle and a black tail. It is
   // curious: when the diver comes close it swims right up to look, and bares its buck teeth.
   const SHP_BODY = "M 50 3 C 50 -8 42 -18 26 -20 C 8 -22 -18 -18 -36 -8 L -40 0 L -36 8 C -18 16 8 18 26 15 C 42 13 50 10 50 3 Z";
-  const SHP_DORSAL = "M 34 -18 C 14 -28 -20 -24 -40 -8 L -34 -9 C -16 -20 12 -24 34 -18 Z";
-  const SHP_ANAL = "M 10 15 C -6 22 -26 18 -40 6 L -34 6 C -22 14 -6 16 10 15 Z";
-  const SHP_TAIL = "M 2 0 C -6 -10 -14 -14 -18 -12 C -15 -4 -15 4 -18 12 C -14 14 -6 10 2 0 Z";
+  const SHP_DORSAL = "M 34 -18 C 14 -28 -20 -24 -40 -8 L -32 0 L 30 -10 Z";
+  const SHP_ANAL = "M 10 15 C -6 22 -26 18 -39 5 L -32 0 L 8 8 Z";
+  const SHP_TAIL = "M 6 -5 L 0 -5.5 C -7 -11 -14 -14 -18 -12 C -15 -4 -15 4 -18 12 C -14 14 -7 11 0 5.5 L 6 5 Z";
   const SHP_HEAD = "M 30 -40 L 70 -40 L 70 40 L 26 40 C 31 10 31 -10 30 -40 Z";
   const SHP_REAR = "M -24 -40 L -80 -40 L -80 40 L -20 40 C -25 10 -25 -10 -24 -40 Z";
   const SHP_BACK = "M -30 -40 L 34 -40 L 34 -9 C 10 -11 -10 -7 -30 -3 Z";
@@ -27,13 +27,14 @@
     paintInside(P(SHP_BODY), black, P(SHP_REAR));
     paintInside(P(SHP_BODY), white, P(SHP_CHIN));
     // the bump on the forehead of an old male
-    ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(38, -14, 9, 6, -0.4, 0, TAU); ctx.fill();
+    paintInside(P(SHP_HEAD), black, P("M 48.4 -5 C 47.6 -16 43 -22.5 36 -22.8 C 32 -23 30 -21 29 -18 L 32 -5 Z"));
     // buck teeth that show when it opens its mouth at the diver
     if (grin > 0.05) {
+      ctx.save(); ctx.clip(P(SHP_BODY)); ctx.translate(-2, 0);
       ctx.fillStyle = white; ctx.beginPath();
       ctx.moveTo(48, 2); ctx.lineTo(53, 2 + grin * 1.5); ctx.lineTo(49, 4 + grin * 2); ctx.closePath();
       ctx.moveTo(48, 5); ctx.lineTo(52, 5 + grin * 2.5); ctx.lineTo(47, 6 + grin * 2); ctx.closePath();
-      ctx.fill();
+      ctx.fill(); ctx.restore();
     }
     ctx.save(); ctx.translate(28, 4); ctx.rotate(Math.sin(f.ph * 3) * 0.25); fillWith(P(SHP_PEC), fin); ctx.restore();
     eye(41, -6, 2.4, "#4a1212");
@@ -58,7 +59,6 @@
     sandShadow(f, s * 0.3);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph * 0.6) * 0.04);
     const pale = sh("#ece6dc"), seg = sh("#cfc6b8"), leg = sh("#b8ac9a");
-    ctx.globalAlpha = 0.92;
     // the legs on top: it swims upside down, so its belly with the legs faces up
     ctx.strokeStyle = leg; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.fillStyle = leg;
     ctx.beginPath();
@@ -87,7 +87,6 @@
     ctx.strokeStyle = seg; ctx.lineWidth = 0.9; ctx.beginPath();
     for (const [a, b] of [[-1, 0], [1, 1.3], [-0.4, 2.1]]) { ctx.moveTo(48, a); ctx.quadraticCurveTo(60, a * 6 - 4, 72 + Math.sin(f.ph * 1.5 + b) * 3, a * 10 - 2); }
     ctx.stroke();
-    ctx.globalAlpha = 1;
     ctx.restore();
   }
   function scootRemipede(f, F, k) {
@@ -122,9 +121,9 @@
     // the two hairy arms
     const arm = [];
     for (const side of [0, 1]) {
-      const a = -0.35 - wave * 0.3 + side * 0.15 + tuck * 0.9;
+      const a = -0.35 - wave * 0.3 + side * 0.15 - tuck * 0.35, b = a + 0.7 + tuck * 1.4; // scared, it folds its arms in front of its face
       const ex = 14 + Math.cos(a) * 22, ey = -lift - 2 + Math.sin(a) * 22;
-      const hx = ex + Math.cos(a + 0.7 + tuck * 0.6) * 18, hy = ey + Math.sin(a + 0.7 + tuck * 0.6) * 18;
+      const hx = ex + Math.cos(b) * (18 - tuck * 4), hy = ey + Math.sin(b) * (18 - tuck * 4);
       arm.push([[14, -lift - 2], [ex, ey], [hx, hy]]);
     }
     ctx.strokeStyle = limb; ctx.lineWidth = 3.6; ctx.beginPath();
@@ -135,7 +134,7 @@
     for (const [p0, p1, p2] of arm) {
       for (const [a0, a1] of [[p0, p1], [p1, p2]]) {
         const dx = a1[0] - a0[0], dy = a1[1] - a0[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-        for (let t = 0.1; t < 1; t += 0.12) {
+        for (let t = a0 === p0 ? 0.42 : 0.1; t < 1; t += 0.12) {
           const x = a0[0] + dx * t, y = a0[1] + dy * t, sway = Math.sin(f.ph * 2 + t * 6) * 1.2;
           ctx.moveTo(x, y); ctx.lineTo(x + nx * 5 + sway, y + ny * 5);
           ctx.moveTo(x, y); ctx.lineTo(x - nx * 5 + sway, y - ny * 5);
@@ -173,16 +172,16 @@
   // like it. When the diver comes close it lets go, swims a little way down by bending its body to and fro, and
   // then makes its way back up to the weed.
   const SLUG_BODY = "M 46 0 C 44 -6 30 -9 10 -9 C -12 -9 -34 -6 -48 1 C -34 5 -12 6 10 6 C 30 6 44 4 46 0 Z";
-  const SLUG_FLAP = "M 0 0 C -8 -12 2 -26 12 -22 C 13 -14 9 -5 0 0 Z";
+  const SLUG_FLAP = "M -4 3 C -10 -12 2 -26 12 -22 C 13 -14 11 -4 6 3 Z";
   function drawSargSlug(f) {
     const s = f.s, drop = f.drop || 0, bend = Math.sin(f.ph * 5) * 0.45 * drop;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.4);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(bend * 0.7);
     const body = sh("#a8903c"), dark = sh("#7a6a24"), light = sh("#c8b05a"), speck = sh("#f2ecd0"), blue = sh("#4ab8f0");
     // two pairs of leafy flaps
     for (const [x, rot, col] of [[18, -0.3, dark], [-12, -0.15, dark], [10, 0.25, light], [-20, 0.35, light]]) {
       ctx.save(); ctx.translate(x, -6); ctx.rotate(rot + Math.sin(f.ph * 1.4 + x) * 0.08 + bend * 0.5); fillWith(P(SLUG_FLAP), col); ctx.restore();
     }
-    ctx.save(); ctx.rotate(bend * 0.3); fillWith(P(SLUG_BODY), body); ctx.restore();
+    fillWith(P(SLUG_BODY), body);
     // two rhinophores on the head
     ctx.fillStyle = dark;
     for (const x of [36, 40]) { ctx.beginPath(); ctx.ellipse(x, -9, 2.2, 5, 0.3, 0, TAU); ctx.fill(); }
@@ -232,11 +231,11 @@
     fillWith(P(WED_BODY), body);
     ctx.save(); ctx.clip(P(WED_BODY));
     ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-4, -12, 46, 6, -0.04, 0, TAU); ctx.fill();
-    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 11, 44, 6, 0.04, 0, TAU); ctx.fill();
     // the silvery blotches on its flanks
     ctx.fillStyle = spot; ctx.beginPath();
-    for (const [x, y, rx, ry] of [[20, 2, 4, 2.4], [8, -4, 5, 2.6], [-6, 3, 4.6, 2.4], [-18, -3, 5, 2.4], [-30, 2, 4, 2], [2, 7, 3.4, 1.8], [-38, -1, 3, 1.6], [28, -4, 3, 1.8]]) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU); }
+    for (const [x, y, rx, ry] of [[20, 2, 4, 2.4], [8, -4, 5, 2.6], [-6, 3, 4.6, 2.4], [-18, -3, 5, 2.4], [-30, 2, 4, 2], [-38, -1, 3, 1.6], [28, -4, 3, 1.8]]) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU); }
     ctx.fill();
+    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 11, 44, 6, 0.04, 0, TAU); ctx.fill();
     ctx.restore();
     // a short muzzle that seems to smile, whiskers, and a calm dark eye
     ctx.strokeStyle = dark; ctx.lineWidth = 1.1; ctx.lineCap = "round";

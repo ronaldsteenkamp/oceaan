@@ -320,7 +320,7 @@
     // two rhinophores with rings
     for (const rx of [58, 66]) {
       ctx.strokeStyle = tip; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(rx, -18); ctx.lineTo(rx + 4, -36); ctx.stroke();
-      ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.beginPath(); for (let r = 0; r < 4; r++) { const ry = -24 - r * 3.5; ctx.moveTo(rx + 0.8 + r * 0.8, ry); ctx.lineTo(rx + 5.2 + r * 0.8, ry - 1); } ctx.stroke();
+      ctx.strokeStyle = body; ctx.lineWidth = 1; ctx.beginPath(); for (let r = 0; r < 4; r++) { const ry = -24 - r * 3.5; const c = rx + (-18 - ry) * 4 / 18; ctx.moveTo(c - 1.5, ry + 0.3); ctx.lineTo(c + 1.5, ry - 0.3); } ctx.stroke();
     }
     ctx.restore();
   }
@@ -338,13 +338,13 @@
     ctx.translate(x, y);
     ctx.scale(faceOf(h), 1);
     if (out > 0.05) {
-      ctx.strokeStyle = sh("#c9603c"); ctx.lineCap = "round"; ctx.lineWidth = Math.max(1, s * 0.08);
+      ctx.strokeStyle = sh("#c9603c"); ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = Math.max(1, s * 0.08);
       for (let i = 0; i < 3; i++) {
         const lift = Math.max(0, Math.sin(h.leg + i * 2)) * s * 0.1;
         ctx.beginPath();
         ctx.moveTo(s * 0.3, -s * 0.35);
-        ctx.lineTo(s * (0.45 + i * 0.12) * out + s * 0.3 * (1 - out), -s * 0.5 - lift);
-        ctx.lineTo(s * (0.55 + i * 0.15) * out + s * 0.3 * (1 - out), -lift * 0.2);
+        ctx.lineTo(s * (0.45 + i * 0.12) * out + s * 0.3 * (1 - out), (-s * 0.5 - lift) * out - s * 0.35 * (1 - out));
+        ctx.lineTo(s * (0.55 + i * 0.15) * out + s * 0.3 * (1 - out), -lift * 0.2 * out - s * 0.35 * (1 - out)); // the feet go in with the rest
         ctx.stroke();
       }
       ctx.fillStyle = sh("#d9543b");
@@ -357,6 +357,8 @@
     ctx.fillStyle = sh(h.shell);
     const whorls = [[-0.05, -0.5, 0.55, 0.45], [-0.55, -0.82, 0.32, 0.27], [-0.86, -1.02, 0.19, 0.16], [-1.05, -1.14, 0.1, 0.08]];
     for (const [wx, wy, rx, ry] of whorls) { ctx.beginPath(); ctx.ellipse(s * wx, s * wy, s * rx, s * ry, -0.5, 0, TAU); ctx.fill(); }
+    // the opening and the seams stay inside the shell
+    ctx.beginPath(); for (const [wx, wy, rx, ry] of whorls) { ctx.moveTo(s * (wx + rx * Math.cos(0.5)), s * (wy - rx * Math.sin(0.5))); ctx.ellipse(s * wx, s * wy, s * rx, s * ry, -0.5, 0, TAU); } ctx.clip();
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath(); ctx.ellipse(s * 0.32, -s * 0.42, s * 0.16, s * 0.26, -0.2, 0, TAU); ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = Math.max(1, s * 0.05);
@@ -391,18 +393,22 @@
       if (water.surface && q.y < waveY(q.x) + q.s) { q.y = waveY(q.x) + q.s; q.vy = Math.abs(q.vy) * 0.5; }
       if (q.y > H * 0.7) q.vy -= 0.1 * u;
       if (Math.abs(q.vx) > 0.2 * u) q.face = Math.sign(q.vx);
-      const face = q.face || 1, s = q.s;
+      // it turns and tilts smoothly, however suddenly it jets off
+      const want = Math.atan2(q.vy, Math.abs(q.vx) + 0.5) * 0.6, side = q.face || 1;
+      q.tilt = q.tilt === undefined ? want : q.tilt + (want - q.tilt) * Math.min(1, 0.12 * k);
+      q.look = q.look === undefined ? side : q.look + (side - q.look) * Math.min(1, 0.14 * k);
+      const face = Math.abs(q.look) < 0.06 ? (q.look < 0 ? -0.06 : 0.06) : q.look, s = q.s;
       const recolor = q.shiny && beginShiny(q.shiny);
       ctx.save();
       ctx.translate(q.x, q.y);
       ctx.scale(face, 1);
-      ctx.rotate(Math.atan2(q.vy, Math.abs(q.vx) + 0.5) * 0.6);
+      ctx.rotate(q.tilt);
       const col = shinyPal && shinyPal.body ? rgbaOf(shinyPal.body, 0.95) : `hsla(${q.hue % 360} 55% ${68 - water.tintK * 30}% / 0.95)`;
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, s * 0.06); ctx.lineCap = "round";
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const oy = (i - 2.5) * s * 0.05;
-        ctx.moveTo(-s * 0.3, oy);
+        ctx.moveTo(-s * 0.3, oy * 0.45);
         ctx.quadraticCurveTo(-s * 0.7, oy + Math.sin(t * 4 + i) * s * 0.08, -s * (1.0 + (i % 2) * 0.25), oy * 1.6 + Math.sin(t * 3 + i) * s * 0.1);
       }
       ctx.stroke();
@@ -502,7 +508,7 @@
     ctx.beginPath(); ctx.ellipse(s * 0.05, s * 0.08, s * 0.45, s * 0.06, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = spot;
     for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(-s * 0.4 + i * s * 0.055, -s * 0.07 + ((i * 7) % 4) * s * 0.025, s * 0.012, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = body;
+    ctx.fillStyle = sh("#5e584c"); // the near flipper, a shade darker than the coat
     ctx.save(); ctx.translate(s * 0.25, s * 0.1); ctx.rotate(0.6 + Math.sin(t * 3) * 0.3);
     ctx.beginPath(); ctx.ellipse(-s * 0.08, 0, s * 0.12, s * 0.04, 0, 0, TAU); ctx.fill();
     ctx.restore();
@@ -510,7 +516,7 @@
     ctx.beginPath(); ctx.arc(s * 0.52, -s * 0.07, s * 0.028, 0, TAU); ctx.fill();
     // the nostrils form a V at the tip of the muzzle
     ctx.strokeStyle = "#111"; ctx.lineWidth = Math.max(0.8, s * 0.012); ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(s * 0.655, -s * 0.03); ctx.lineTo(s * 0.67, -s * 0.005); ctx.lineTo(s * 0.685, -s * 0.03); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s * 0.633, -s * 0.024); ctx.lineTo(s * 0.646, -s * 0.002); ctx.lineTo(s * 0.659, -s * 0.024); ctx.stroke();
     ctx.strokeStyle = "rgba(230,230,220,0.6)"; ctx.lineWidth = 0.8;
     ctx.beginPath();
     for (let i = -1; i <= 1; i++) { ctx.moveTo(s * 0.63, s * 0.03); ctx.lineTo(s * 0.76, s * 0.03 + i * s * 0.04); }
@@ -520,8 +526,8 @@
 
   const PENG_BODY = "M 100 -6 C 96 -22 72 -32 34 -32 C -16 -32 -66 -22 -98 -6 C -103 -2 -103 4 -98 6 C -66 22 -16 30 34 28 C 72 26 96 12 100 -6 Z";
   const PENG_FRONT = "M 110 -4 C 90 2 60 4 30 2 C -10 0 -60 2 -110 6 L -110 40 L 110 40 Z";
-  const PENG_NECK = "M 84 -2 C 76 2 66 4 56 3 C 60 10 70 12 80 8 Z";
-  const PENG_FLIPPER = "M 0 0 C -14 -4 -40 -2 -60 4 C -40 8 -14 8 0 6 Z";
+  const PENG_NECK = "M 84 -3 C 77 0 67 2 58 0 C 57 7 64 13 74 11 C 82 9 88 2 84 -3 Z";
+  const PENG_FLIPPER = "M 0 0 C -14 -4 -40 -2 -60 4 C -40 8 -14 8 0 6 C 6 6 6 0 0 0 Z";
   const PENG_BEAK = "M 98 -10 C 108 -9 118 -6 124 -4 C 118 -2 108 -1 98 -2 Z";
   const PENG_FOOT = "M 0 -4 L -22 -10 C -20 -2 -20 4 -22 10 L 0 4 Z";
   function drawPenguins(k) {
@@ -546,7 +552,8 @@
       ctx.save();
       ctx.translate(p.x, y);
       ctx.scale(faceOf(p), 1);
-      ctx.rotate(Math.atan2(vy, vx));
+      p.pitch = p.pitch === undefined ? Math.atan2(vy, vx) : p.pitch + (Math.atan2(vy, vx) - p.pitch) * Math.min(1, 0.12 * k); // it tips over smoothly at the surface
+      ctx.rotate(p.pitch);
       ctx.scale(s / 100, s / 100);
       ctx.fillStyle = sc("#f29a2e");
       ctx.save(); ctx.translate(-92, 4); ctx.rotate(Math.sin(t * 9 + p.ph) * 0.3); ctx.fill(P(PENG_FOOT)); ctx.restore();
@@ -595,20 +602,21 @@
   }
 
   function drawDolphins(v) {
+    const face = faceOf(v); // they turn round together
     for (const d of v.pod) {
       const w = v.ph * 1.5 + d.ph;
       const ang = Math.atan2(Math.cos(w) * 35 * u * 0.045, v.speed);
-      const x = v.x + d.dx * v.dir;
+      const x = v.x + d.dx * face;
       let y = v.y + d.dy + Math.sin(w) * 35 * u;
       if (water.surface) y = Math.max(y, waveY(x) + v.size * d.sc * 0.15);
-      shinyDraw(d, () => drawDolphin(x, y, v.dir, ang, v.size * d.sc, v.ph * 3 + d.ph));
+      shinyDraw(d, () => drawDolphin(x, y, face, ang, v.size * d.sc, v.ph * 3 + d.ph));
     }
   }
 
   // A sailfish: a slim blue body with a silver belly and pale bars, the huge spotted sail along its back,
   // long thin flippers, a crescent tail and a long, round bill.
   const SWORD_BODY = "M 30 0 C 26 -6 16 -9 4 -9.5 C -14 -9.5 -30 -5 -40 -1.5 L -40 1.5 C -30 4.5 -14 8.5 4 8.5 C 16 8 26 5 30 0 Z";
-  const SWORD_DORSAL = "M 24 -8 C 21 -26 10 -33 -6 -32 C -20 -31 -29 -19 -33 -4 L 18 -9 Z";
+  const SWORD_DORSAL = "M 25 -6 C 21 -26 10 -33 -6 -32 C -20 -31 -29 -19 -34 -3 L -20 -1 L 18 -3 Z";
   const SWORD_PEC = "M 0 0 C -4 5 -10 9 -17 11.5 C -12 6 -6 2 0 -1.5 Z";
   const SWORD_TAIL = "M 2 0 C -4 -6 -10 -14 -15 -21 C -12 -8 -12 8 -15 21 C -10 14 -4 6 2 0 Z";
   const SWORD_BLADE = "M 28 -1.8 L 64 -0.5 C 64.6 -0.2 64.6 0.2 64 0.4 L 28 1.6 Z";
@@ -623,8 +631,10 @@
     // the sail, folding up and down a little
     ctx.save(); ctx.translate(18, -9); ctx.scale(1, 0.85 + 0.15 * Math.sin(v.ph * 0.8)); ctx.translate(-18, 9);
     ctx.fillStyle = sail; ctx.globalAlpha *= 0.92; ctx.fill(P(SWORD_DORSAL)); ctx.globalAlpha /= 0.92;
-    ctx.fillStyle = fin; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(14 - i * 6.5, -14 - Math.sin(i * 0.9) * 5, 1.4, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = fin; ctx.lineWidth = 0.6; ctx.beginPath(); for (let i = 0; i < 9; i++) { const x = 18 - i * 6; ctx.moveTo(x, -9); ctx.lineTo(x - 4, -28 + Math.abs(i - 3) * 2.4); } ctx.stroke();
+    ctx.save(); ctx.clip(P(SWORD_DORSAL));
+    ctx.strokeStyle = fin; ctx.lineWidth = 0.6; ctx.beginPath(); for (let i = 0; i < 9; i++) { const x = 19 - i * 6; ctx.moveTo(x, -6); ctx.lineTo(x - 5, -34); } ctx.stroke();
+    ctx.fillStyle = fin; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(12.8 - i * 6 - (i % 2) * 0.6, -17 - (i % 2) * 4, 1.4, 0, TAU); ctx.fill(); }
+    ctx.restore();
     ctx.restore();
     ctx.fillStyle = body; ctx.fill(P(SWORD_BLADE)); ctx.fill(P(SWORD_BODY));
     ctx.save(); ctx.clip(P(SWORD_BODY)); ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, 8, 40, 6, 0, 0, TAU); ctx.fill();
@@ -667,9 +677,9 @@
   // A humpback: a long dark body with throat grooves, a knobbly head, a small hump for a dorsal fin,
   // and enormous pale flippers along its sides with a bumpy front edge.
   const HUMP_BODY = "M 50 1 C 48 -5 40 -8 26 -9.5 C 6 -11 -20 -8 -38 -3.5 C -45 -1.5 -50 -0.5 -52 0 C -44 2.5 -34 5 -16 8.5 C 6 12 34 11 46 6 C 49 4.5 50 2.5 50 1 Z";
-  const HUMP_THROAT = "M 52 2.5 C 40 7 20 10 -2 9.5 L -2 20 L 60 20 Z";
-  const HUMP_HUMP = "M -17 -7.6 C -19 -10 -23 -11.2 -27 -10.8 L -28 -6 Z";
-  const HUMP_FLIPPER = "M 0 -2 C -8 0 -20 6 -32 12.5 C -36.5 14.5 -36 18 -31.5 17.5 C -20 13.5 -8 7.5 2 3 Z";
+  const HUMP_THROAT = "M 52 2.5 C 40 7 20 9.4 -10 10.4 L -10 20 L 60 20 Z";
+  const HUMP_HUMP = "M -11 -6 C -18 -10.4 -23 -12 -29 -11.6 C -27.4 -9.4 -29 -6 -34 -2 Z";
+  const HUMP_FLIPPER = "M 0 -2 C -8 0 -20 6 -32 12.5 C -36.5 14.5 -36 18 -31.5 17.5 C -20 13.5 -8 7.5 2 3 C 7 1 5 -3 0 -2 Z";
   const HUMP_FLUKE = "M 2 0 C -4 -3 -9 -7 -14 -10.5 C -12 -4 -11 -1 -11 0 C -11 1 -12 4 -14 10.5 C -9 7 -4 3 2 0 Z";
   function drawHumpback(v) {
     const L = v.size, back = sh("#26313b"), belly = sh("#c9cfd2"), fin = sh("#dfe3e2");
@@ -687,7 +697,7 @@
     ctx.save(); ctx.clip(P(HUMP_BODY));
     ctx.fillStyle = belly; ctx.fill(P(HUMP_THROAT));
     ctx.strokeStyle = sh("#7d878c"); ctx.lineWidth = 0.5;
-    ctx.beginPath(); for (let i = 0; i < 7; i++) { const yy = 4.5 + i * 1.1; ctx.moveTo(48, yy - 2); ctx.quadraticCurveTo(26, yy + 1.5, 2, yy + 0.5); } ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i < 7; i++) { const yy = 4.5 + i * 1.1; ctx.moveTo(48, yy - 2); ctx.quadraticCurveTo(26, yy + 1.5, 16 - i * 2.4, yy + 0.7); } ctx.stroke();
     // knobs on the head
     ctx.fillStyle = "rgba(255,255,255,0.16)";
     for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(47 - (i % 4) * 3.2, -4 + Math.floor(i / 4) * 2.2, 0.7, 0, TAU); ctx.fill(); }
@@ -714,21 +724,22 @@
     ctx.rotate(Math.sin(v.ph) * 0.04);
     ctx.fillStyle = body;
     ctx.save(); ctx.translate(-46, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.25); ctx.fill(P(NAR_FLUKE)); ctx.restore();
-    ctx.fill(P(NAR_BODY));
-    ctx.save(); ctx.clip(P(NAR_BODY));
-    ctx.fillStyle = sh("#c8ccce"); ctx.beginPath(); ctx.ellipse(6, 11, 44, 7, 0.03, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 30; i++) { const sx = 34 - ((i * 23) % 76), sy = -11 + ((i * 7) % 6) * 2.6; ctx.beginPath(); ctx.ellipse(sx, sy, 1.6, 1.1, 0.4, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    ctx.fillStyle = sh("#6e767a");
-    ctx.save(); ctx.translate(24, 6); ctx.rotate(0.3 + Math.sin(v.ph * 1.5) * 0.2); ctx.fill(P(NAR_FLIPPER)); ctx.restore();
-    eye(33, -2, 1.2, "#111");
+    // the tusk grows out of the head: its root lies behind the skin
     ctx.strokeStyle = sh("#ece4cc"); ctx.lineWidth = 2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(40, -3); ctx.lineTo(100, -10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(36, -2.5); ctx.lineTo(100, -10); ctx.stroke();
     ctx.strokeStyle = sh("#a89e84"); ctx.lineWidth = 0.6;
     ctx.beginPath();
     for (let i = 0; i < 14; i++) { const f = i / 14, px = 42 + f * 56, py = -3.2 - f * 6.6; ctx.moveTo(px, py - 0.8); ctx.lineTo(px + 1.2, py + 0.8); }
     ctx.stroke();
+    ctx.fill(P(NAR_BODY));
+    ctx.save(); ctx.clip(P(NAR_BODY));
+    ctx.fillStyle = sh("#c8ccce"); ctx.beginPath(); ctx.ellipse(6, 11, 44, 7, 0.03, 0, TAU); ctx.fill();
+    ctx.fillStyle = spot;
+    for (let i = 0; i < 30; i++) { const sx = 34 - ((i * 23) % 76), sy = -11 + ((i * 7) % 6) * 2.6; if (Math.hypot(sx - 33, sy + 2) < 4) continue; ctx.beginPath(); ctx.ellipse(sx, sy, 1.6, 1.1, 0.4, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = sh("#6e767a");
+    ctx.save(); ctx.translate(24, 6); ctx.rotate(0.3 + Math.sin(v.ph * 1.5) * 0.2); ctx.fill(P(NAR_FLIPPER)); ctx.restore();
+    eye(33, -2, 1.2, "#111");
     ctx.restore();
   }
 

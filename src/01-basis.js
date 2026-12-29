@@ -672,6 +672,29 @@
   // a soft shadow on the sand under something that hovers
   function sandShadow(f, w) { if (!f.lift) return; ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(f.x, f.cy + f.lift, w, w * 0.18, 0, 0, TAU); ctx.fill(); }
 
+  // The outline of a body that bends and tapers: a smooth curve through the points, with at each point its own half
+  // width. It leaves the path open for fill() and clip(), so a pattern can stay inside the body.
+  function taperPath(pts, half, step = 4) {
+    const left = [], right = [], n = pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
+      for (let j = 0; j < step + (i === n - 1 ? 1 : 0); j++) {
+        const q = j / step, q2 = q * q, q3 = q2 * q;
+        const at = m => 0.5 * (2 * b[m] + (c[m] - a[m]) * q + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * q2 + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * q3);
+        const slope = m => (c[m] - a[m]) + 2 * (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * q + 3 * (3 * b[m] - a[m] - 3 * c[m] + d[m]) * q2;
+        const x = at(0), y = at(1), dx = slope(0), dy = slope(1), l = Math.hypot(dx, dy) || 1, w = half[i] + (half[i + 1] - half[i]) * q;
+        left.push([x + dy / l * w, y - dx / l * w]); right.push([x - dy / l * w, y + dx / l * w]);
+      }
+    }
+    const cap = (p, q) => ctx.arc((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2, Math.atan2(p[1] - q[1], p[0] - q[0]), Math.atan2(q[1] - p[1], q[0] - p[0]));
+    ctx.beginPath();
+    cap(right[0], left[0]);
+    for (const p of left) ctx.lineTo(p[0], p[1]);
+    cap(left[left.length - 1], right[right.length - 1]);
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath();
+  }
+
   // An animal that changes direction turns round smoothly instead of flipping in one frame:
   // its width shrinks to a sliver and grows back the other way, as if it turns its body.
   let frameK = 1;
