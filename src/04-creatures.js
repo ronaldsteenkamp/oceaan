@@ -311,7 +311,7 @@
 
   function drawStarfish(f) {
     const x = f.x, y = sandY(x) + 3 * u, s = f.s;
-    floorShade(f, x, y + s * 0.62, s * 0.75);
+    floorShade(f, x, y + s * 0.5, s * 0.75);
     ctx.save();
     ctx.translate(x, y - s * 0.55);
     ctx.rotate(f.rot + Math.sin(t * 0.1 + f.rot) * 0.05);
