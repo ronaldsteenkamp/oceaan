@@ -474,6 +474,14 @@
     }
   }
 
+  // A harbour seal: a round head with a high forehead, a short dog-like muzzle with a V of nostrils, and a coat full of spots.
+  const SEAL_BODY = "M 50.5 0 C 50.5 -3 48.5 -5 45.5 -5.6 C 44 -12.6 38 -16.6 31 -16 C 25 -15.6 21 -14 14 -14.8 C -6 -17 -28 -12 -42 -5 C -48 -2 -50 0 -52 1 C -48 4 -40 7 -28 10 C -10 15 10 15 24 11 C 32 9 41 8 46.5 5 C 49.5 4 50.5 2 50.5 0 Z";
+  const SEAL_FLIP = "M -1 -2 C 5 5 3 15 -5 20 C -8 21 -10 18.5 -8 15 L -9 12.6 L -6.6 11.6 C -5 8 -5 4 -5 -1 Z";
+  const SEAL_HIND = "M 4 -3 C -5 -6 -12 -10 -19 -9 C -17 -6 -15 -2 -13 0 C -15 3 -17 6 -18 9 C -11 9 -4 5 4 3 Z";
+  // the spots; a few of them are rings
+  const sealSpot = ([x, y, r]) => `M ${x - r * 1.2} ${y} Q ${x - r * 1.1} ${y - r * 1.15} ${x + r * 0.2} ${y - r} Q ${x + r * 1.4} ${y - r * 0.6} ${x + r * 1.2} ${y + r * 0.4} Q ${x + r * 0.6} ${y + r * 1.3} ${x - r * 0.5} ${y + r} Q ${x - r * 1.2} ${y + r * 0.8} ${x - r * 1.2} ${y} Z`;
+  const SEAL_SPOTS = Array.from({ length: 30 }, (_, i) => [-44 + (i * 37 + i * i) % 82, -13 + (i * 11) % 18, 0.9 + (i * 7) % 5 * 0.16]).map(sealSpot).join(" ");
+  const SEAL_RINGS = [[-20, -5, 2.2], [2, -8, 2.4], [-8, 1, 2.1], [13, -3, 2]].map(sealSpot).join(" ");
   function drawSeal(se, k) {
     // an orca or a great white: it turns away and swims for its life
     const foe = se.y === undefined ? null : hunterNear(se.x, se.y, true, se);
@@ -493,36 +501,33 @@
     if (water.surface) y = Math.max(y, waveY(se.x) + se.s * 0.25);
     se.y = y;
     const ang = Math.atan2(Math.cos(se.ph) * 70 * u * 0.018, 1.1 * u);
-    const s = se.s, body = sh("#7a7468"), spot = sh("#4a4438"), belly = sh("#b4b0a4");
+    const s = se.s, body = sh("#7a7468"), spot = sh("#4a4438"), belly = sh("#b4b0a4"), dark = sh("#5e584c");
+    // it swims with its hind flippers, which sweep from side to side: seen from here they get shorter and longer
+    const beat = t * 5, sweep = Math.sin(beat), hard = 0.6 + 0.4 * se.alarm;
+    const flip = (x, y, turn, col) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); fillWith(P(SEAL_FLIP), col); ctx.restore(); };
     ctx.save();
     ctx.translate(se.x, y);
-    ctx.scale(faceOf(se), 1);
+    ctx.scale(faceOf(se) * s * 0.0118, s * 0.0118);
     ctx.rotate(ang);
-    ctx.fillStyle = body;
-    ctx.save(); ctx.translate(-s * 0.5, 0); ctx.rotate(Math.sin(t * 5) * 0.3);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-s * 0.25, -s * 0.12); ctx.lineTo(-s * 0.22, 0); ctx.lineTo(-s * 0.25, s * 0.12); ctx.fill();
+    const trunk = bendP(SEAL_BODY, x => x < -10 ? sweep * hard * 1.8 * ((-10 - x) / 42) ** 2 : 0);
+    for (const side of [-1, 1]) { ctx.save(); ctx.translate(-50, 1 + sweep * hard * 1.7); ctx.rotate(side * 0.16 + sweep * 0.1 * hard); ctx.scale(0.86 + side * sweep * 0.24 * hard, 0.8); fillWith(P(SEAL_HIND), side < 0 ? dark : body); ctx.restore(); }
+    flip(15, 7, 0.5 + Math.sin(beat * 0.6 + 0.6) * 0.2 + se.alarm * 0.5, dark);
+    fillWith(trunk, body);
+    ctx.save(); ctx.clip(trunk);
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.beginPath(); ctx.ellipse(-4, -14, 48, 6, -0.04, 0, TAU); ctx.fill();
+    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(2, 13, 50, 6.4, 0.02, 0, TAU); ctx.fill();
+    fillWith(P(SEAL_SPOTS), spot);
+    ctx.strokeStyle = spot; ctx.lineWidth = 0.8; ctx.stroke(P(SEAL_RINGS));
+    ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(47.5, 0.6, 5.4, 4.6, 0, 0, TAU); ctx.fill();
     ctx.restore();
-    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.55, s * 0.16, 0, 0, TAU); ctx.fill();
-    // a round head with a high forehead and a short, dog-like muzzle
-    ctx.beginPath(); ctx.ellipse(s * 0.48, -s * 0.03, s * 0.14, s * 0.13, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(s * 0.6, s * 0.01, s * 0.08, s * 0.065, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = belly;
-    ctx.beginPath(); ctx.ellipse(s * 0.05, s * 0.08, s * 0.45, s * 0.06, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = spot;
-    for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(-s * 0.4 + i * s * 0.055, -s * 0.07 + ((i * 7) % 4) * s * 0.025, s * 0.012, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = sh("#5e584c"); // the near flipper, a shade darker than the coat
-    ctx.save(); ctx.translate(s * 0.25, s * 0.1); ctx.rotate(0.6 + Math.sin(t * 3) * 0.3);
-    ctx.beginPath(); ctx.ellipse(-s * 0.08, 0, s * 0.12, s * 0.04, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = "#111";
-    ctx.beginPath(); ctx.arc(s * 0.52, -s * 0.07, s * 0.028, 0, TAU); ctx.fill();
-    // the nostrils form a V at the tip of the muzzle
-    ctx.strokeStyle = "#111"; ctx.lineWidth = Math.max(0.8, s * 0.012); ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(s * 0.633, -s * 0.024); ctx.lineTo(s * 0.646, -s * 0.002); ctx.lineTo(s * 0.659, -s * 0.024); ctx.stroke();
-    ctx.strokeStyle = "rgba(230,230,220,0.6)"; ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    for (let i = -1; i <= 1; i++) { ctx.moveTo(s * 0.63, s * 0.03); ctx.lineTo(s * 0.76, s * 0.03 + i * s * 0.04); }
-    ctx.stroke();
+    // the pale muzzle with its smile, the V of the nostrils and the whiskers
+    ctx.strokeStyle = spot; ctx.lineWidth = 0.9; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(49.4, 1.6); ctx.quadraticCurveTo(46, 4, 41.5, 1.8); ctx.stroke();
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(46.4, -3.6); ctx.lineTo(48, -1.6); ctx.lineTo(48.6, -2.6); ctx.stroke();
+    ctx.strokeStyle = "rgba(230,230,220,0.6)"; ctx.lineWidth = 0.6; ctx.stroke(P("M 47 -0.2 Q 52 -1 56 0 M 47 0.4 Q 52 1 56 3 M 47 1 Q 52 3 56 6"));
+    ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.arc(27, -5, 0.9, 0, TAU); ctx.fill();
+    eye(39, -8.4, 2.5, "#111");
+    // the near flipper, a shade darker than the coat, steers and is held close when it speeds
+    flip(20, 8, 0.35 + Math.sin(beat * 0.6) * 0.25 + se.alarm * 0.55, dark);
     ctx.restore();
   }
 

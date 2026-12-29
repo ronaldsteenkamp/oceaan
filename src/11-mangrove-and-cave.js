@@ -564,23 +564,36 @@
   }
 
   // ---- visitors -----------------------------------------------------------
+  // A manatee: a plump body that runs into a round paddle, a square bristly snout and flippers with small nails.
+  const MAN_BODY = "M 52 5 C 52.6 -1 49 -6 41 -8 C 32 -14 18 -17 0 -17 C -20 -17 -36 -9 -48 -3.6 L -48 4.6 C -36 10 -20 16.6 2 17 C 18 17 28 15 36 13.6 C 45 15 51.6 12 52 5 Z";
+  const MAN_TAIL = "M 6 -5 C -4 -5 -8 -11 -17 -11 C -25 -11 -29.5 -6 -29.5 0 C -29.5 6 -25 11 -17 11 C -8 11 -4 5 6 5 Z";
+  const MAN_FLIP = "M -4 -2 C -5 6 -4 13 -1 17 C 2 19.5 6 17 5.6 12 C 5.4 7 5 3 4 -2 Z";
+  // the pale belly, the algae on its back and the darker snout share their outer edge with the body
+  const MAN_BELLY = "M -48 4.6 C -36 10 -20 16.6 2 17 C 18 17 28 15 36 13.6 C 38.4 14 40.8 14 42.9 13.7 C 34 9 18 7.6 4 7.4 C -16 7.4 -34 6.4 -48 4.6 Z";
+  const MAN_ALGAE = "M 25.90 -14.28 C 18.59 -16.09 9.90 -17.00 0.00 -17.00 C -9.00 -17.00 -17.19 -15.38 -24.57 -13.11 C -14 -10 10 -10.4 25.90 -14.28 Z";
+  const MAN_SNOUT = "M 47.22 12.45 C 50.05 11.00 51.80 8.50 52.00 5.00 C 52.33 1.70 51.39 -1.30 49.15 -3.66 C 44 0 42 7 47.22 12.45 Z";
   function drawManatee(v) {
     const L = v.size, skin = sh("#8a8a80"), dark = sh("#5a5a52");
-    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1); ctx.rotate(Math.sin(v.ph) * 0.03);
-    ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(-L * 0.42, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.25);
-    ctx.beginPath(); ctx.ellipse(-L * 0.1, 0, L * 0.14, L * 0.1, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.beginPath(); ctx.ellipse(0, 0, L * 0.45, L * 0.16, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(L * 0.42, L * 0.03, L * 0.12, L * 0.1, 0.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = dark;
-    ctx.beginPath(); ctx.ellipse(L * 0.5, L * 0.07, L * 0.05, L * 0.04, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(L * 0.42, -L * 0.02, L * 0.012, 0, TAU); ctx.fill();
-    ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(L * 0.25, L * 0.1); ctx.rotate(0.6 + Math.sin(v.ph * 2) * 0.3); ctx.beginPath(); ctx.ellipse(0, L * 0.06, L * 0.03, L * 0.08, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.7, L * 0.006);
-    // green algae grow on its back; the scars of boat propellers are cut through them
-    ctx.fillStyle = "rgba(90,130,60,0.35)"; ctx.beginPath(); ctx.ellipse(0, -L * 0.115, L * 0.2, L * 0.032, 0, 0, TAU); ctx.fill();
-    for (const x of [-0.1, -0.02, 0.06]) { ctx.beginPath(); ctx.moveTo(L * x, -L * 0.133); ctx.lineTo(L * (x + 0.035), -L * 0.098); ctx.stroke(); }
+    // the paddle sweeps up and down, and the back half of the body goes along
+    const beat = tailBeat(10, -46, Math.sin(v.ph * 2) * 6), body = bendP(MAN_BODY, beat.at);
+    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v) * L / 100, L / 100); ctx.rotate(Math.sin(v.ph) * 0.03);
+    ctx.save(); ctx.translate(-45, beat.at(-45)); ctx.rotate(beat.turn - Math.cos(v.ph * 2) * 0.14); fillWith(P(MAN_TAIL), skin); ctx.restore();
+    const flip = (x, y, turn) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); fillWith(P(MAN_FLIP), skin); };
+    flip(30, 10, 0.2 + Math.sin(v.ph * 2 + 0.8) * 0.3); fillWith(P(MAN_FLIP), "rgba(0,0,0,0.2)"); ctx.restore();
+    fillWith(body, skin);
+    fillWith(bendP(MAN_BELLY, beat.at), "rgba(255,255,255,0.15)");
+    fillWith(bendP(MAN_ALGAE, beat.at), "rgba(90,130,60,0.35)");
+    ctx.save(); ctx.globalAlpha *= 0.55; fillWith(P(MAN_SNOUT), dark); ctx.restore();
+    // the scars, the folds in the neck and round the snout, the mouth, the nostril and the bristles
+    ctx.strokeStyle = dark; ctx.lineCap = "round"; ctx.lineWidth = 0.9;
+    ctx.stroke(P("M -10 -14.6 L -7 -11.6 M -2 -14.6 L 1 -11.6 M 6 -14.6 L 9 -11.6 M 29 -6 Q 26 1 28.6 8 M 43.4 2 Q 41.4 6 43.4 10 M 50.6 10 Q 46 11.6 42.4 10.4"));
+    ctx.fillStyle = "#23231e"; ctx.beginPath(); ctx.ellipse(48.6, -2.2, 1.1, 0.8, 0.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(240,240,225,0.55)"; ctx.lineWidth = 0.5; ctx.stroke(P("M 48.6 3 L 53 4 M 50.2 4.4 L 54.4 5.8 M 48.6 5.8 L 53 7.6 M 50.2 7.2 L 54.4 9.4"));
+    eye(38.6, -2.6, 1.5, "#23231e");
+    // the near flipper, with nails at its tip
+    flip(23, 11, 0.45 + Math.sin(v.ph * 2) * 0.35);
+    ctx.fillStyle = "rgba(0,0,0,0.1)"; ctx.fill(P(MAN_FLIP));
+    ctx.strokeStyle = "rgba(245,240,225,0.6)"; ctx.lineWidth = 1.4; ctx.stroke(P("M 0.4 16.3 L 0.5 16.6 M 2.6 16.9 L 2.6 17.2 M 4.4 15.5 L 4.3 15.8")); ctx.restore();
     ctx.restore();
   }
 
@@ -656,24 +669,26 @@
     ctx.restore();
   }
 
+  // A beluga: white, with a round melon and no dorsal fin. Unlike most whales it can turn its head, so it nods as it swims.
+  const BEL_BODY = "M 50 3 C 50 -12 38 -17 28 -12.5 C 10 -15 -25 -10 -46 -1.6 L -46 1.6 C -27 7 -8 12.6 10 13 C 36 13.6 48 10 50 3 Z";
+  const BEL_FLUKE = "M 5 -2 C -3 -3 -9 -7 -14 -10 C -11 -4 -11 4 -14 10 C -9 7 -3 3 5 2 Z";
+  const BEL_FLIP = "M -3.6 0 C -4.4 -3.4 3.4 -3.6 3.8 0 C 4.6 4 6 7 4.6 10.6 C 3.6 14 0 15 -2.4 12.6 C -4.6 10 -3.4 4 -3.6 0 Z";
   function drawBeluga(v) {
-    const L = v.size, skin = sh("#eef2f2"), shade = sh("#c8d2d6");
-    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v), 1); ctx.rotate(Math.sin(v.ph) * 0.04);
-    ctx.fillStyle = skin;
-    ctx.save(); ctx.translate(-L * 0.44, 0); ctx.rotate(Math.sin(v.ph * 2) * 0.22);
-    ctx.beginPath(); ctx.moveTo(L * 0.04, 0); ctx.quadraticCurveTo(-L * 0.05, -L * 0.03, -L * 0.12, -L * 0.09); ctx.quadraticCurveTo(-L * 0.07, 0, -L * 0.12, L * 0.09); ctx.quadraticCurveTo(-L * 0.05, L * 0.03, L * 0.04, 0); ctx.fill();
-    ctx.restore();
-    ctx.beginPath(); ctx.moveTo(L * 0.5, L * 0.03);
-    ctx.bezierCurveTo(L * 0.5, -L * 0.12, L * 0.38, -L * 0.17, L * 0.28, -L * 0.12);
-    ctx.bezierCurveTo(L * 0.1, -L * 0.15, -L * 0.25, -L * 0.1, -L * 0.45, 0);
-    ctx.quadraticCurveTo(-L * 0.25, L * 0.1, L * 0.1, L * 0.13);
-    ctx.quadraticCurveTo(L * 0.42, L * 0.13, L * 0.5, L * 0.03); ctx.fill();
-    ctx.save(); ctx.clip(); ctx.fillStyle = shade; ctx.beginPath(); ctx.ellipse(-L * 0.05, L * 0.1, L * 0.36, L * 0.045, 0.06, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = sh("#8a9498"); ctx.lineWidth = Math.max(0.8, L * 0.008);
-    ctx.beginPath(); ctx.moveTo(L * 0.48, L * 0.05); ctx.quadraticCurveTo(L * 0.42, L * 0.08, L * 0.36, L * 0.05); ctx.stroke();
-    ctx.fillStyle = "#20282c"; ctx.beginPath(); ctx.arc(L * 0.33, -L * 0.02, L * 0.014, 0, TAU); ctx.fill();
-    ctx.fillStyle = shade;
-    ctx.save(); ctx.translate(L * 0.22, L * 0.09); ctx.rotate(0.7 + Math.sin(v.ph * 1.5) * 0.2); ctx.beginPath(); ctx.ellipse(0, L * 0.04, L * 0.025, L * 0.06, 0, 0, TAU); ctx.fill(); ctx.restore();
+    const L = v.size, skin = sh("#eef2f2"), shade = sh("#c8d2d6"), line = sh("#8a9498");
+    const beat = tailBeat(12, -46, Math.sin(v.ph * 2) * 6.5), nod = Math.sin(v.ph * 0.9) * 0.13;
+    const lift = x => beat.at(x) + (x > 16 ? nod * (x - 16) * smooth01(Math.min(1, (x - 16) / 14)) : 0), body = bendP(BEL_BODY, lift);
+    ctx.save(); ctx.translate(v.x, v.y + v.yOff); ctx.scale(faceOf(v) * L / 100, L / 100); ctx.rotate(Math.sin(v.ph) * 0.04);
+    ctx.save(); ctx.translate(-45, lift(-45)); ctx.rotate(beat.turn - Math.cos(v.ph * 2) * 0.18); fillWith(P(BEL_FLUKE), skin); ctx.restore();
+    const flip = (x, y, turn, far) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); fillWith(P(BEL_FLIP), shade); if (far) fillWith(P(BEL_FLIP), "rgba(40,70,90,0.22)"); ctx.restore(); };
+    flip(30, 8, -0.1 + Math.sin(v.ph * 1.5 + 0.7) * 0.2, true);
+    fillWith(body, skin);
+    // the shade under it follows the line of the belly, and a crease shows where the neck turns
+    paintInside(body, shade, bendP("M 52 9 C 34 9.6 0 9 -46 1.8 L -46 24 L 52 24 Z", lift));
+    ctx.lineCap = "round"; ctx.strokeStyle = shade; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(25, -9 + lift(25)); ctx.quadraticCurveTo(21.6, -4, 23.4, 2); ctx.stroke();
+    ctx.save(); ctx.translate(33, lift(33)); ctx.rotate(nod * 1.2); ctx.translate(-33, 0);
+    ctx.strokeStyle = line; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(48.4, 4.4); ctx.quadraticCurveTo(42, 8, 36, 4.6); ctx.stroke();
+    eye(34, -2.4, 1.6, "#20282c"); ctx.restore();
+    flip(19, 9, 0.75 + Math.sin(v.ph * 1.5) * 0.25);
     ctx.restore();
   }
 

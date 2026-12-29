@@ -327,6 +327,9 @@
   const PUF_BODY = "M -36 -2 C -34 -14 -16 -22 4 -22 C 14 -22 20 -26 24 -32 C 28 -38 38 -40 44 -36 C 48 -33 48 -26 44 -22 C 40 -18 36 -14 34 -8 C 30 2 10 6 -14 5 C -28 4 -38 3 -36 -2 Z";
   const PUF_FACE = "M 30 -30 C 32 -38 42 -40 46 -35 C 47 -30 45 -26 40 -24 C 35 -24 31 -26 30 -30 Z";
   const PUF_BILL = "M 0 -5 C 8 -3 12 3 10 8 C 6 8 2 7 -1 6 Z";
+  // the same bird stretched out under water, and its short wing
+  const PUF_DIVE = "M -42 0 C -34 -8 -16 -13 4 -13 C 14 -13 22 -13 27 -12.5 C 32 -15.5 42 -15 46 -9 C 49 -4 48 3 43 6 C 38 9 34 9 28 10 C 16 14 4 14 -8 12 C -24 9 -36 4 -42 0 Z";
+  const DIVE_WING = "M 5 -4 C -6 -7.5 -22 -5 -33 4 C -21 6 -6 6.5 4 4 Z";
   function puffinBill(x, y, rot, fish, ph) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
     fillWith(P(PUF_BILL), sh("#f0602a"));
@@ -345,40 +348,37 @@
     const fish = f.fishUntil > f.ph;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
     const black = sh("#1a1c20"), white = sh("#f2f0ea"), orange = sh("#f0602a");
-    if (under < 0.12) {
-      ctx.save(); ctx.translate(-4, 3); ctx.rotate(Math.sin(f.ph * 2) * 0.5); fillUnder(P("M -3 0 L 3 0 L 6 10 L -6 10 Z"), orange); ctx.restore();
-      const beat = f.beat || 0;
-      const wing = turn => { ctx.save(); ctx.translate(2, -14); ctx.rotate(turn + Math.sin(f.ph * 9) * 0.55 * beat); ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(-20 * beat, 0, 22 * beat, 6, 0, 0, TAU); ctx.fill(); ctx.restore(); };
-      if (beat > 0.05) wing(1.9);
-      fillWith(P(PUF_BODY), black);
-      paintInside(P(PUF_BODY), white, P("M 20 -22 C 30 -20 40 -10 40 0 L 40 10 L 4 10 C 12 0 16 -10 20 -22 Z"));
-      fillWith(P(PUF_FACE), white);
-      puffinBill(45, -31, 0, fish, f.ph);
-      eye(39.5, -32, 1.8, "#101010");
-      ctx.strokeStyle = sh("#e05040"); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(39.5, -32, 2.6, 0, TAU); ctx.stroke();
-      if (beat > 0.05) wing(0.75);
-      underVeil(P(PUF_BODY));
-      ripple(-34, 30, f.ph);
-    } else {
-      // under water it "flies" with its short wings
-      ctx.rotate((f.diveDir || 0) * 0.45 + Math.sin(f.ph) * 0.08);
-      ctx.fillStyle = orange; ctx.beginPath(); ctx.moveTo(-38, 0); ctx.lineTo(-50, -4 + Math.sin(f.ph * 6) * 3); ctx.lineTo(-50, 5 + Math.sin(f.ph * 6) * 3); ctx.fill();
-      ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(0, 0, 40, 13, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = white; ctx.beginPath(); ctx.ellipse(4, 5, 32, 7, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = black; ctx.beginPath(); ctx.arc(36, -3, 11, 0, TAU); ctx.fill();
-      ctx.fillStyle = white; ctx.beginPath(); ctx.ellipse(38, -3, 7, 6, 0, 0, TAU); ctx.fill();
-      puffinBill(46, -3, 0, fish, f.ph);
-      eye(39, -4, 1.6, "#101010");
-      ctx.save(); ctx.translate(8, -5); ctx.rotate(-0.3 + Math.sin(f.ph * 9) * 0.7); ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(-12, 0, 16, 4.5, 0, 0, TAU); ctx.fill(); ctx.restore();
-      if (Math.random() < 0.06) bubbles.push({ x: f.x, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
-    }
+    const q = diveShape(f), sink = sinkOf(f), beat = f.beat || 0;
+    ctx.rotate(((f.diveDir || 0) * 0.45 + Math.sin(f.ph) * 0.08) * q);
+    // the orange feet paddle below it, and trail behind when it dives
+    ctx.save(); ctx.translate(-4 - 34 * q, 3 - 2 * q); ctx.rotate(Math.PI / 2 * q + Math.sin(f.ph * (2 + 4 * q)) * (0.5 - 0.25 * q)); fillWith(P("M -3 0 L 3 0 L 6 12 L -6 12 Z"), orange); sinkVeil(P("M -3 0 L 3 0 L 6 12 L -6 12 Z"), Math.max(q, 0.25), 20, 0, 0, 0); ctx.restore();
+    const wing = turn => { ctx.save(); ctx.translate(2, -14); ctx.rotate(turn + Math.sin(f.ph * 9) * 0.55 * beat); ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(-20 * beat, 0, 22 * beat, 6, 0, 0, TAU); ctx.fill(); ctx.restore(); };
+    // under water it "flies" with its short wings, the far one half a beat behind
+    const stroke = lag => { ctx.save(); ctx.translate(9, -5); ctx.rotate(-0.15 + Math.sin(f.ph * 9 - lag) * 0.75); ctx.scale(q, q); fillWith(P(DIVE_WING), black); ctx.restore(); };
+    if (beat > 0.05) wing(1.9);
+    if (q > 0.03) stroke(0.5);
+    const body = mixP(PUF_BODY, PUF_DIVE, q);
+    fillWith(body, black);
+    paintInside(body, white, mixP("M 20 -22 C 30 -20 40 -10 40 0 L 40 10 L 4 10 C 12 0 16 -10 20 -22 Z", "M 27 1 C 31 3 38 6 44 9 L 40 18 L -36 18 C -24 6 4 3 27 1 Z", q));
+    ctx.save(); ctx.translate(-0.5 * q, 28 * q);
+    fillWith(P(PUF_FACE), white);
+    puffinBill(45, -31, 0, fish, f.ph);
+    eye(39.5, -32, 1.8, "#101010");
+    ctx.strokeStyle = sh("#e05040"); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(39.5, -32, 2.6, 0, TAU); ctx.stroke();
+    ctx.restore();
+    if (beat > 0.05) wing(0.75);
+    if (q > 0.03) stroke(0);
+    sinkVeil(body, q, sink, -34, 30, f.ph);
+    if (q >= 1 && Math.random() < 0.06) bubbles.push({ x: f.x, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
     ctx.restore();
   }
 
   // A northern gannet: from high above it dives into the sea like an arrow, wings folded back, with a splash
   // and a trail of bubbles. Then it bobs on the water for a while and flies off again.
-  const GAN_ARROW = "M 46 0 C 38 -4 20 -6 0 -6 C -20 -6 -38 -3 -50 0 C -38 3 -20 6 0 6 C 20 6 38 4 46 0 Z";
   const GAN_BODY = "M -46 -8 C -40 -18 -12 -22 12 -20 C 22 -20 26 -26 28 -32 C 31 -40 40 -42 46 -38 C 50 -35 50 -29 46 -26 C 42 -22 38 -16 36 -8 C 30 2 0 6 -30 4 C -42 3 -50 -2 -46 -8 Z";
+  // the arrow of the plunge: the same outline, stretched out
+  const GAN_ARROW = "M -50 0 C -38 -3 -20 -6 0 -6 C 14 -6 24 -6 32 -5.5 C 38 -7 44 -7 49 -4 C 52 -1 52 2 49 4 C 44 6.5 38 6.5 32 5.5 C 20 6 0 6.5 -18 5.5 C -32 4 -42 2 -50 0 Z";
+  const GAN_BACK = "M 26 -4 C 10 -7 -16 -6 -42 -3 C -50 -2 -58 -1.4 -66 -0.5 C -56 3 -40 4 -20 3 C 0 2 16 -0.5 26 -4 Z";
   const GAN_FOLD = "M 30 -16 C 10 -24 -20 -20 -46 -10 C -54 -7 -62 -8 -68 -10 C -56 -3 -40 -1 -20 -5 C 0 -9 18 -11 30 -16 Z";
   const GAN_WING = "M 0 0 C 20 -7 50 -11 86 -7 C 50 -2 20 2 0 5 Z";
   const GAN_TIPS = "M 56 -20 L 100 -20 L 100 10 L 56 10 Z";
@@ -397,29 +397,27 @@
     if (st === "wait" || f.cy === undefined) return;
     const s = f.s, white = sh("#f2f2ec"), black = sh("#1e1e22");
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
-    if (st === "plunge" || st === "swim") {
-      // wings folded back: a white arrow with black tips
-      ctx.rotate(Math.atan2(f.vy || 0, Math.abs(f.vx || 1)));
-      ctx.fillStyle = black; ctx.beginPath(); ctx.moveTo(-40, -3); ctx.lineTo(-62, -1); ctx.lineTo(-40, 4); ctx.fill();
-      fillWith(P(GAN_ARROW), white);
-      ctx.fillStyle = sh("#2a2a2e"); ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(-58, -4); ctx.lineTo(-58, 4); ctx.fill();
-      gannetHead(44, 0, 0);
-    } else if (st === "fly") {
-      const flap = Math.sin(f.ph * 7);
-      ctx.rotate(-0.3);
-      ctx.save(); ctx.translate(4, -4); ctx.rotate(Math.PI + 0.4 + flap * 0.6); ctx.scale(1, -1); fillWith(P(GAN_WING), white); paintInside(P(GAN_WING), black, P(GAN_TIPS)); ctx.restore();
-      fillWith(P(GAN_ARROW), white);
-      ctx.fillStyle = white; ctx.beginPath(); ctx.moveTo(-34, -3.4); ctx.lineTo(-62, -5); ctx.lineTo(-60, 5); ctx.lineTo(-34, 3.4); ctx.fill();
-      gannetHead(44, 0, 0);
-      ctx.save(); ctx.translate(4, -4); ctx.rotate(Math.PI - 0.4 - flap * 0.6); ctx.scale(1, -1); fillWith(P(GAN_WING), white); paintInside(P(GAN_WING), black, P(GAN_TIPS)); ctx.restore();
-    } else {
-      fillWith(P(GAN_BODY), white);
-      fillWith(P(GAN_FOLD), white);
-      paintInside(P(GAN_FOLD), black, P("M -80 -30 L -34 -30 C -36 -14 -42 -8 -58 -4 L -80 10 Z"));
-      gannetHead(40, -34, 0);
-      underVeil(P(GAN_BODY));
-      ripple(-44, 34, f.ph);
+    // q: 0 is the bird that sits on the water, 1 the arrow of its plunge and its flight; coming up or taking off it is in between
+    const top = st === "swim" ? waveY(f.x) : 0, air = st === "fly" ? smooth01(f.air || 0) : 0;
+    const q = st === "plunge" ? 1 : st === "swim" ? smooth01(Math.max(0, Math.min(1, (f.cy - top) / (s * 1.1)))) : air;
+    ctx.rotate(st === "fly" ? -0.3 * air : st === "float" ? 0 : Math.atan2(f.vy || 0, Math.abs(f.vx || 1)) * q);
+    const flap = Math.sin(f.ph * 7), body = mixP(GAN_BODY, GAN_ARROW, q);
+    const wing = side => { ctx.save(); ctx.translate(4, -4 - 12 * (1 - q)); ctx.rotate(Math.PI + side * (0.4 + flap * 0.6)); ctx.scale(air, -air); fillWith(P(GAN_WING), white); paintInside(P(GAN_WING), black, P(GAN_TIPS)); ctx.restore(); };
+    if (air > 0.05) {
+      wing(1);
+      ctx.save(); ctx.globalAlpha *= air; ctx.fillStyle = white; ctx.beginPath(); ctx.moveTo(-34, -3.4); ctx.lineTo(-62, -5); ctx.lineTo(-60, 5); ctx.lineTo(-34, 3.4); ctx.fill(); ctx.restore();
     }
+    fillWith(body, white);
+    // the folded wing with its black tip lies over the back; it opens when the bird takes off
+    if (air < 1) {
+      const fold = mixP(GAN_FOLD, GAN_BACK, q);
+      ctx.save(); ctx.globalAlpha *= 1 - air;
+      fillWith(fold, white); paintInside(body, "rgba(40,60,90,0.1)", fold);
+      paintInside(fold, black, mixP("M -80 -30 L -34 -30 C -36 -14 -42 -8 -58 -4 L -80 10 Z", "M -80 -12 L -38 -12 C -39 -5 -41 0 -44 8 L -80 12 Z", q)); ctx.restore();
+    }
+    gannetHead(40 + 4 * q, -34 + 34 * q, 0);
+    if (air > 0.05) wing(-1);
+    else if (st !== "plunge") sinkVeil(body, q, st === "swim" ? (f.cy - top) / s * 100 : 0, -44, 34, f.ph);
     ctx.restore();
   }
   function moveGannet(f, F, k) {
@@ -452,8 +450,9 @@
       if (f.x < 30 * u) f.dir = 1;
       if (f.x > W - 30 * u) f.dir = -1;
       f.cy = f.y = waveY(f.x);
-      if ((f.tm -= f.nap > 0.3 ? 0 : dt) <= 0) { f.st = "fly"; f.vx = f.dir * 0.6 * u; f.vy = 0; }
+      if ((f.tm -= f.nap > 0.3 ? 0 : dt) <= 0) { f.st = "fly"; f.air = 0; f.vx = f.dir * 0.6 * u; f.vy = 0; }
     } else if (f.st === "fly") {
+      f.air = Math.min(1, (f.air || 0) + dt * 1.8);
       f.vx += (f.dir * 2.6 * u - f.vx) * 0.03 * k;
       f.vy = Math.max(-1.4 * u, f.vy - 0.025 * u * k);
       f.x += f.vx * k; f.y += f.vy * k;
@@ -466,17 +465,20 @@
   // A harbour porpoise: the small, shy whale of the North Sea. A round head without a beak, a low triangular fin,
   // and it swims off quickly when the diver comes near.
   const POR_BODY = "M 50 2 C 50 -5 44 -10 34 -12 C 18 -15 -10 -13 -30 -6 C -38 -3 -44 -1 -46 0 C -44 2 -38 4 -30 6 C -10 12 18 14 34 12 C 44 10 50 7 50 2 Z";
-  const POR_DORSAL = "M 7 -9 C 0 -17 -4 -22 -8 -25 C -9 -20 -10 -14 -16 -7 Z";
+  const POR_DORSAL = "M 7 -10 C 0 -14 -6 -18.4 -11 -20.4 C -12 -16.4 -14 -12 -20 -6 Z";
   const POR_FLUKE = "M 2 0 C -4 -4 -10 -8 -16 -11 C -13 -5 -13 5 -16 11 C -10 8 -4 4 2 0 Z";
   const POR_FLIP = "M 0 0 C -3 5 -8 9 -12 10 C -9 5 -5 2 0 -1 Z";
   function drawPorpoise(f) {
     const s = f.s;
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(Math.sin(f.ph) * 0.04);
     const back = sh("#3e464e"), belly = sh("#d8dcde");
-    ctx.save(); ctx.translate(-44, 0); ctx.rotate(Math.sin(f.ph * 2.5) * 0.18); fillWith(P(POR_FLUKE), back); ctx.restore();
-    fillWith(P(POR_DORSAL), back);
-    fillWith(P(POR_BODY), back);
-    paintInside(P(POR_BODY), belly, P("M 60 2 C 30 0 0 2 -40 3 L -40 20 L 60 20 Z"));
+    // the back half of the body beats up and down, and the fluke follows a little later
+    const beat = tailBeat(8, -45, Math.sin(f.ph * 2.5) * 5), body = bendP(POR_BODY, beat.at);
+    ctx.save(); ctx.translate(-44, beat.at(-44)); ctx.rotate(beat.turn - Math.cos(f.ph * 2.5) * 0.2); fillWith(P(POR_FLUKE), back); ctx.restore();
+    fillWith(bendP(POR_DORSAL, beat.at), back);
+    fillWith(body, back);
+    paintInside(body, "rgba(180,195,205,0.35)", bendP("M 60 -3 C 30 -5 0 -4 -46 -1 L -46 20 L 60 20 Z", beat.at));
+    paintInside(body, belly, bendP("M 60 2 C 30 0 0 3 -46 4 L -46 20 L 60 20 Z", beat.at));
     ctx.save(); ctx.translate(28, 6); ctx.rotate(0.3 + Math.sin(f.ph * 2) * 0.15); fillWith(P(POR_FLIP), back); ctx.restore();
     ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(50, 3); ctx.quadraticCurveTo(46, 5, 42, 4); ctx.stroke();
     eye(40, -1, 1.5, "#0c0e10");
@@ -1005,15 +1007,15 @@
   // ---- the polar bear climbs onto the ice -----------------------------------------
   // It swims to a floe, hauls itself up and out of sight (from below you only see its shadow walking on the ice),
   // and after a while it jumps back in with a big splash, dives down and paddles up again.
-  function drawBearUnder(f, ang) {
+  function drawBearUnder(f, ang, part = fillUnder) {
     const s = f.s, sw = Math.sin(f.ph * 3);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100); ctx.rotate(ang);
     const fur = sh("#f4f0e2"), shade = sh("#d6cfba");
-    ctx.save(); ctx.translate(20, 18); ctx.rotate(-1.0 - sw * 0.4); fillUnder(P(BEAR_LEG), shade); ctx.restore();
-    ctx.save(); ctx.translate(-44, 20); ctx.rotate(1.2 - sw * 0.3); fillUnder(P(BEAR_LEG), shade); ctx.restore();
-    fillUnder(P(BEAR_BODY), fur);
-    ctx.save(); ctx.translate(26, 18); ctx.rotate(-0.8 + sw * 0.4); fillUnder(P(BEAR_LEG), fur); ctx.restore();
-    ctx.save(); ctx.translate(-38, 20); ctx.rotate(1.3 + sw * 0.3); fillUnder(P(BEAR_LEG), fur); ctx.restore();
+    ctx.save(); ctx.translate(20, 18); ctx.rotate(-1.0 - sw * 0.4); part(P(BEAR_LEG), shade); ctx.restore();
+    ctx.save(); ctx.translate(-44, 20); ctx.rotate(1.2 - sw * 0.3); part(P(BEAR_LEG), shade); ctx.restore();
+    bearTrunk(part, fur, shade);
+    ctx.save(); ctx.translate(26, 18); ctx.rotate(-0.8 + sw * 0.4); part(P(BEAR_LEG), fur); ctx.restore();
+    ctx.save(); ctx.translate(-38, 20); ctx.rotate(1.3 + sw * 0.3); part(P(BEAR_LEG), fur); ctx.restore();
     ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(39.5, -22.5, 2, 0, TAU); ctx.fill();
     eye(52, -14.5, 1.9, "#141414");
     ctx.fillStyle = "#141414"; ctx.beginPath(); ctx.ellipse(71.5, -8, 3, 2.4, 0.3, 0, TAU); ctx.fill();
@@ -1026,7 +1028,10 @@
     if (st === "climb") return;
     // coming up it levels out before it breaks the surface
     const flat = st === "rise" ? smooth01(Math.max(0, Math.min(1, (f.cy - waveY(f.x)) / (f.s * 0.7)))) : 1;
-    drawBearUnder(f, Math.atan2(f.vy || 0, Math.abs(f.vx || 0.01)) * 0.8 * flat);
+    const ang = Math.atan2(f.vy || 0, Math.abs(f.vx || 0.01)) * 0.8 * flat, turn = f.turn, top = waveY(f.x);
+    drawBearUnder(f, ang);
+    // what sticks out above the water has its own white colour
+    if (f.cy < top + f.s) { f.turn = turn; ctx.save(); ctx.beginPath(); ctx.rect(f.x - f.s * 2, top - f.s * 4, f.s * 4, f.s * 4); ctx.clip(); drawBearUnder(f, ang, fillWith); ctx.restore(); }
   }
   function moveBear(f, F, k) {
     f.ph += 0.05 * k;
@@ -1085,7 +1090,7 @@
     const fur = sh("#f4f0e2"), shade = sh("#d6cfba");
     ctx.save(); ctx.translate(-44, 20); ctx.rotate(0.9 + kick * 0.5); ctx.fillStyle = shade; ctx.fill(P(BEAR_LEG)); ctx.restore();
     ctx.save(); ctx.translate(20, 14); ctx.rotate(-1.6 + p * 0.3); ctx.fillStyle = shade; ctx.fill(P(BEAR_LEG)); ctx.restore();
-    ctx.fillStyle = fur; ctx.fill(P(BEAR_BODY));
+    bearTrunk(fillWith, fur, shade);
     ctx.save(); ctx.translate(-38, 20); ctx.rotate(1.1 - kick * 0.5); ctx.fillStyle = fur; ctx.fill(P(BEAR_LEG)); ctx.restore();
     ctx.save(); ctx.translate(26, 14); ctx.rotate(-1.9 + p * 0.3); ctx.fillStyle = fur; ctx.fill(P(BEAR_LEG)); ctx.restore();
     ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(39.5, -22.5, 2, 0, TAU); ctx.fill();

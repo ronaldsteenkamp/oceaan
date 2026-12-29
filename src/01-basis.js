@@ -651,6 +651,43 @@
     ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-200, 0, 400, 200);
     ctx.restore();
   }
+  // The same outline in another shape. mixP goes from outline a to outline b (q from 0 to 1; both have the same steps),
+  // so a bird can stretch out while it dives. bendP lifts every point by lift(x), so a body bends and its pattern with it.
+  const STEPS = {};
+  const stepsOf = d => STEPS[d] || (STEPS[d] = d.match(/[MLCQZ][^MLCQZ]*/g).map(q => [q[0], (q.match(/-?[\d.]+/g) || []).map(Number)]));
+  function pathFrom(steps, value) {
+    const p = new Path2D();
+    steps.forEach(([c, n], i) => {
+      if (c === "Z") { p.closePath(); return; }
+      const v = n.map((_, j) => value(n, i, j));
+      if (c === "M") p.moveTo(v[0], v[1]); else if (c === "L") p.lineTo(v[0], v[1]);
+      else if (c === "Q") p.quadraticCurveTo(v[0], v[1], v[2], v[3]); else p.bezierCurveTo(v[0], v[1], v[2], v[3], v[4], v[5]);
+    });
+    return p;
+  }
+  function mixP(a, b, q) {
+    if (q <= 0) return P(a);
+    if (q >= 1) return P(b);
+    const to = stepsOf(b);
+    return pathFrom(stepsOf(a), (n, i, j) => n[j] + (to[i][1][j] - n[j]) * q);
+  }
+  const bendP = (d, lift) => pathFrom(stepsOf(d), (n, i, j) => j % 2 ? n[j] + lift(n[j - 1]) : n[j]);
+  // A tail that beats up and down: behind x0 the body bends along, most at the end. at(x) is how far, turn the slope there.
+  function tailBeat(x0, end, amp) {
+    const d = x0 - end;
+    return { at: x => x < x0 ? amp * ((x0 - x) / d) ** 2 : 0, turn: -2 * amp / d };
+  }
+  // The water line over a bird that is on its way down or up (q from 0 floating to 1 under water; sink is how deep it is):
+  // the veil and the bright line fade away while it sinks.
+  function sinkVeil(path, q, sink, x0, x1, ph) {
+    if (q >= 1) return;
+    ctx.save(); ctx.globalAlpha *= 1 - q; ctx.clip(path);
+    ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-200, -sink, 400, 300); ctx.restore();
+    if (q < 0.25) { ctx.save(); ctx.globalAlpha *= 1 - q * 4; ctx.translate(0, -sink); ripple(x0, x1, ph); ctx.restore(); }
+  }
+  // how far a diving bird has stretched out, and how deep it is in its own measure (100 = its size)
+  const sinkOf = f => f.under > 0 ? Math.max(0, f.cy - waveY(f.x)) / f.s * 100 : 0;
+  const diveShape = f => smooth01(Math.min(1, sinkOf(f) / 45));
   // a part that is fully under water: its colour, then the same veil on top
   function fillUnder(path, col) { ctx.fillStyle = col; ctx.fill(path); ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fill(path); }
   function ripple(x0, x1, ph) {

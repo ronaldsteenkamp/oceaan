@@ -93,6 +93,7 @@
         const g = S.ground.find(x => x.kind === "chest");
         if (g) { g.x = W * 0.3; g.mimic = g.opened = g.revealed = true; g.open = 1; startMimic(g); const m = g.mim; m.dir = 1; m.t = o.scene ? 9 : 6; at = { obj: m, get: () => [m.x, m.y], r: m.s * 1.2, here: () => m.state !== "gone" }; }
       }
+      if (key === "otters" && S.otters.length) { S.otters[0].shell = true; if (S.otters[1]) S.otters[1].shell = false; }
       if (!at && e) at = { obj: e.obj, get: e.get, r: e.r };
       if (!at) { const g = S.ground.find(x => x.kind === key); if (g) at = { obj: g, get: () => [g.x, sandY(g.x) - 25 * u], r: (g.w || 80 * u) * 0.35 }; }
       // only the shiny scheme that was asked for
@@ -186,7 +187,7 @@
     }
     const half = Math.max(at.r * 3.1, 30 * u), N = 150;
     const U = { x0: 0, y0: 0, x1: 0, y1: 0 }, wide = [], sides = [], events = [], values = {}, first = {};
-    const lastStr = {}; let phase0, ph0 = at.obj.ph, turnAt = null, dir0 = at.obj.dir;
+    const lastStr = {}; let wasWet = false, phase0, ph0 = at.obj.ph, turnAt = null, dir0 = at.obj.dir;
     const len = visiting ? Math.min(DAY, 60 * FPS) : DAY;
     let gone = null, prev = null, jumps = [], looseMax = { n: 0 }, area = 0;
     for (let f = 0; f < len; f++) {
@@ -211,6 +212,8 @@
       const dirNow = o.dir !== undefined ? o.dir : o.face !== undefined ? Math.sign(o.face) : o.vx !== undefined ? Math.sign(o.vx) : undefined;
       if (f > 30 && turnAt === null && dir0 !== undefined && dirNow !== dir0 && dirNow) turnAt = f;
       if (dirNow) dir0 = dirNow;
+      // a diving bird on its way down and on its way back up
+      if (o.under !== undefined) { const wet = o.under > 0; if (f > 5 && wet !== wasWet && !first["duik" + wet]) { first["duik" + wet] = 1; events.push(wet ? { f: f - 2, id: "duikt weg", step: 5 } : { f: f - 26, id: "komt boven", step: 5 }); } wasWet = wet; }
       for (const p in o) {
         const v = o[p]; if (SKIP.has(p)) continue;
         if (typeof v === "string" && v.length < 14 && !v.startsWith("#")) { if (lastStr[p] !== v) { lastStr[p] = v; const id = p + "=" + v; if (!first[id]) { first[id] = 1; events.push({ f, id, step: 24 }); } } }

@@ -4,7 +4,7 @@ Bekeken op 29 december 2026, elk dier apart op zijn bewegingsblad (`python beweg
 
 Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout of onherkenbaar. De cijfers gelden voor fase 1, dus vóór het herstel van de tekenfouten.
 
-- **316 tekenfouten** bij 136 dieren, waarvan **312 hersteld**. Bij 10 dieren is niets gevonden.
+- **316 tekenfouten** bij 136 dieren, waarvan **316 hersteld**. Bij 10 dieren is niets gevonden.
 - Model gemiddeld 3.6, animatie gemiddeld 3.6.
 
 ## Waar verbetering het meeste oplevert
@@ -39,7 +39,7 @@ Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout o
 ## Na het herstel (fase 2)
 
 - Alle bladen van alle 146 dieren zijn opnieuw bekeken. Daarbij zijn nog drie fouten gevonden en hersteld: stippen buiten het lijf bij de tuinalen, een verkeerde kleur bij de shiny nabootser en een sprong bij de zeekrait.
-- **Niet hersteld:** aalscholver, eidereend, papegaaiduiker en jan-van-gent hebben een losse tekening voor boven en voor onder water, die in één beeld wisselen. Dat vraagt een nieuwe tussenhouding en hoort dus in fase 3.
+- **Niet hersteld:** aalscholver, eidereend, papegaaiduiker en jan-van-gent hebben een losse tekening voor boven en voor onder water, die in één beeld wisselen. Dat vroeg een nieuwe tussenhouding. **Opgelost in ronde 2.**
 - Tekentijd van alle dieren samen: van 12,6 naar 13,6 ms. Geen dier werd meer dan ongeveer 0,1 ms zwaarder. De grootste verschillen zitten bij walvishaai, blauwe vinvis, gewone vinvis, orka en zeepaardje.
 
 ## Ronde 1: bodem (fase 3)
@@ -60,10 +60,25 @@ Alle cijfers hieronder bij de dieren zijn van fase 1. Dit is er in ronde 1 veran
 
 Tekentijd: de reuzenpissebed is het meest gestegen (van 0,05 naar ongeveer 0,14 ms); de andere bewegende dieren hoogstens enkele honderdsten. De sponzen worden in het spel één keer in de achtergrond getekend en kosten daarna niets.
 
+## Ronde 2: zeezoogdieren en vogels (fase 3)
+
+- **Aalscholver, eidereend, papegaaiduiker en jan-van-gent**: drijven en duiken zijn nu één tekening. Lijf, hals en kop strekken zich in ongeveer een kwart seconde uit terwijl de vogel zinkt, en de waterlijn vervaagt mee. Daarmee zijn de laatste vier tekenfouten hersteld.
+  - Aalscholver: onder water een lange hals, haaksnavel, oog en twee trappende zwempoten.
+  - Eidereend: onder water nu dezelfde vogel als erboven, met zwarte kap, groene nekvlek en witte rug.
+  - Jan-van-gent: vouwt zijn vleugels open bij het opvliegen in plaats van in één beeld te wisselen.
+- **Zeehond**: opnieuw getekend, met ronde kop, hondensnuit, vlekken en kringen. De achterflippers slaan zijwaarts.
+- **Zeeotter**: kop met oor, snuit en snorharen, zichtbare achterpoten. Hij slaat zijn schelp stuk op een steen op zijn buik, eet hem op, poetst zijn wangen (zonder schelp), rolt om en kijkt op als de duiker dichtbij komt.
+- **IJsbeer**: ronde achterkant met staartje, dikkere poten en een schaduw onder de buik, in alle vier de tekeningen.
+- **Zeekoe**: stompe snuit met plooi en borstels, nagels op de flippers, een lichte buik. Het achterlijf golft mee met de staart.
+- **Bruinvis**: lagere, driehoekige rugvin; het achterlijf buigt mee.
+- **Beloega**: de buikschaduw volgt het lijf, de kop knikt en het achterlijf buigt mee.
+
+Tekentijd: zeekoe van 0,09 naar 0,19 ms, zeehond van 0,05 naar 0,13 ms; de andere acht ongeveer gelijk.
+
 ## Voorstel voor verbeterrondes
 
-1. **Bodem** (gedaan, wacht op akkoord): gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
-2. **Zeezoogdieren en vogels**: `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
+1. **Bodem** (gedaan, akkoord): gedeelde schaduw voor alle bodemdieren, en de dieren `isopod`, `yeticrab`, `whelk`, `krill`, `shrimp`, `sponges`, `seacucumber`, `clam`, `urchin`, `scorpionfish`.
+2. **Zeezoogdieren en vogels** (gedaan, wacht op akkoord): `seal`, `otters`, `cormorant`, `eider`, `puffin`, `gannet`, `polarbear`, `manatee`, `porpoise`, `beluga`. De vier duikvogels krijgen een tussenhouding tussen drijven en duiken.
 3. **Haaien en roggen**: gedeelde staartslag, met `whaleshark`, `hammerhead`, `leopardshark`, `greatwhite`, `whitetip`, `greenland`, `sawfish`, `guitarfish`, `ray`, `manta`.
 4. **Grote walvissen**: gedeelde buiging, met `humpback`, `finwhale`, `bluewhale`, `spermwhale`, `narwhal`, `falsekiller`, `pilotwhale`, `dolphins`, `orca`, en de `penguins`.
 5. **Rif**: `seahorse`, `lionfish`, `puffer`, `wrasse`, `archer`, `goby`, `barracuda`, `needlefish`, `sargassumfish`, `sheephead`.
@@ -426,17 +441,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - [x] **Aalscholver**: bij het drogen steekt de hals als een donkere stomp over het lijf tot onder de waterlijn
 - [x] **Aalscholver**: onder water ontbreekt het oog
 - [x] **Aalscholver**: gaat in één beeld van duiken naar stijgen (beeld 326)
-- [ ] **Aalscholver**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding **Voorstel voor fase 3: opnieuw tekenen.**
+- [x] **Aalscholver**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding
 - [x] **Eidereend**: onder water ontbreken het oog en de groene nekvlek
 - [x] **Eidereend**: springt in één beeld van plaats als hij bovenkomt (beeld 3810)
 - [x] **Eidereend**: de kop knikt in één beeld om bij het duiken en stijgen (beeld 280)
-- [ ] **Eidereend**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding **Voorstel voor fase 3: opnieuw tekenen.**
+- [x] **Eidereend**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding
 - [x] **Jan-van-gent**: in vlucht steekt de staart als een los driehoekje onder de vleugel uit
 - [x] **Jan-van-gent**: de donkere vleugelpunt begint op het water met een rechte rand die buiten het lijf steekt
-- [ ] **Jan-van-gent**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding **Voorstel voor fase 3: opnieuw tekenen.**
+- [x] **Jan-van-gent**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding
 - [x] **Papegaaiduiker**: bij het klapperen zweven de vleugels los boven de rug (beeld 792 en 2520)
 - [x] **Papegaaiduiker**: gaat in één beeld van duiken naar stijgen (beeld 1931)
-- [ ] **Papegaaiduiker**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding **Voorstel voor fase 3: opnieuw tekenen.**
+- [x] **Papegaaiduiker**: wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding
 - [x] **Albatros**: de uitgeslagen vleugel begint met een recht blokje op de rug
 - [x] **Albatros**: de grijze rugvlek houdt bij de hals op met een rechte verticale rand
 - [x] **Pinguïns**: de flipper begint met een recht, hoekig uiteinde op de borst
@@ -1904,7 +1919,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
   - bij het drogen steekt de hals als een donkere stomp over het lijf tot onder de waterlijn (`drawCormorant`) – hersteld
   - onder water ontbreekt het oog (`drawCormorant`) – hersteld
   - gaat in één beeld van duiken naar stijgen (beeld 326) (`drawCormorant`) – hersteld
-  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawCormorant`)
+  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawCormorant`) – hersteld
 - Model **2**: Boven water herkenbaar. Onder water zijn het drie ovalen met een kegel als snavel. Het lijf is te dik en de staart te klein.
 - Animatie **3**: Vleugels drogen is een mooi gebaar. Onder water beweegt alleen de staart; hij hoort met zijn poten te trappen.
 - Voorstel: Onder water opnieuw tekenen: lange hals, haaksnavel, oog en trappende poten.
@@ -1916,7 +1931,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
   - onder water ontbreken het oog en de groene nekvlek (`drawEider`) – hersteld
   - springt in één beeld van plaats als hij bovenkomt (beeld 3810) (`drawEider`) – hersteld
   - de kop knikt in één beeld om bij het duiken en stijgen (beeld 280) (`drawEider`) – hersteld
-  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawEider`)
+  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawEider`) – hersteld
 - Model **3**: Boven water uitstekend. Onder water valt hij uiteen in losse ovalen en lijkt hij een andere vogel.
 - Animatie **4**: Duikt naar mosselen en eet ze boven op. Goed.
 - Voorstel: De tekening onder water laten lijken op die erboven.
@@ -1927,7 +1942,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - Tekenfouten:
   - in vlucht steekt de staart als een los driehoekje onder de vleugel uit (`drawGannet`) – hersteld
   - de donkere vleugelpunt begint op het water met een rechte rand die buiten het lijf steekt (`drawGannet`) – hersteld
-  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawGannet`)
+  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawGannet`) – hersteld
 - Model **4**: Gele kop en blauwe snavel kloppen.
 - Animatie **4**: Stort zich als een pijl in het water. Heel goed.
 - Voorstel: Zo laten na het herstel.
@@ -1938,7 +1953,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - Tekenfouten:
   - bij het klapperen zweven de vleugels los boven de rug (beeld 792 en 2520) (`drawPuffin`) – hersteld
   - gaat in één beeld van duiken naar stijgen (beeld 1931) (`drawPuffin`) – hersteld
-  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawPuffin`)
+  - wisselt in één beeld tussen de drijvende en de duikende tekening; er is geen tussenhouding (`drawPuffin`) – hersteld
 - Model **4**: Kleurige snavel met visjes erin. Direct herkenbaar.
 - Animatie **4**: Vliegt onder water met zijn vleugels, zoals het hoort.
 - Voorstel: Zo laten na het herstel.

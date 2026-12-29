@@ -603,8 +603,16 @@
     ctx.restore();
   }
 
-  const BEAR_BODY = "M -60 4 C -40 1 -10 1 12 -1 C 20 -3 27 -13 35 -18 L 36 -23 C 38 -27 42 -27 43 -22 C 52 -22 61 -17 68 -12 C 72 -10 75 -7 72 -4 C 66 -2 58 -1 52 1 C 46 4 41 10 36 16 C 30 24 18 30 0 32 C -20 34 -38 32 -50 28 C -60 24 -64 12 -60 4 Z";
-  const BEAR_LEG = "M -8 -4 C -9 6 -6 13 -6 19 C -8 23 -7 29 0 30 C 7 30 10 27 8 22 C 6 17 8 8 7 -4 Z";
+  const BEAR_BODY = "M -50 4 C -34 0 -10 1 12 -1 C 20 -3 27 -13 35 -18 L 36 -23 C 38 -27 42 -27 43 -22 C 52 -22 61 -17 68 -12 C 72 -10 75 -7 72 -4 C 66 -2 58 -1 52 1 C 46 4 41 10 36 17 C 30 27 18 32 0 34 C -20 36 -38 36 -50 32 C -62 28 -68 20 -65 12 C -63 7 -57 5 -50 4 Z";
+  const BEAR_TAIL = "M 6 -5 C 0 -5 -5 -3.6 -6.6 -0.4 C -6.4 3 -2 5 6 5 Z";
+  const BEAR_LEG = "M -11 -8 C -12 5 -9 13 -9 20 C -12 24 -10 32 0 33 C 9 33.5 14 30 12 24 C 10 17 12 8 10 -8 Z";
+  const BEAR_BELLY = "M 44 12 C 26 22 -20 27 -72 18 L -72 40 L 44 40 Z";
+  // the trunk with its stub of a tail and the shade under its belly; part is fillWith, or fillUnder below the water
+  function bearTrunk(part, fur, shade) {
+    ctx.save(); ctx.translate(-65, 14); part(P(BEAR_TAIL), fur); ctx.restore();
+    part(P(BEAR_BODY), fur);
+    ctx.save(); ctx.clip(P(BEAR_BODY)); ctx.globalAlpha *= 0.6; part(P(BEAR_BELLY), shade); ctx.restore();
+  }
   function drawPolarBear(f) {
     const s = f.s, sw = Math.sin(f.ph * 2);
     ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
@@ -612,7 +620,9 @@
     // the far legs paddle behind, the near legs in front of the body
     ctx.save(); ctx.translate(20, 18); ctx.rotate(-0.6 - sw * 0.5); fillUnder(P(BEAR_LEG), shade); ctx.restore();
     ctx.save(); ctx.translate(-44, 20); ctx.rotate(0.6 - sw * 0.35); fillUnder(P(BEAR_LEG), shade); ctx.restore();
-    ctx.fillStyle = fur; ctx.fill(P(BEAR_BODY));
+    ctx.save(); ctx.translate(-65, 14); fillUnder(P(BEAR_TAIL), fur); ctx.restore();
+    fillWith(P(BEAR_BODY), fur);
+    ctx.save(); ctx.clip(P(BEAR_BODY)); ctx.globalAlpha *= 0.6; fillWith(P(BEAR_BELLY), shade); ctx.restore();
     underVeil(P(BEAR_BODY));
     ctx.save(); ctx.translate(26, 18); ctx.rotate(-0.4 + sw * 0.5); fillUnder(P(BEAR_LEG), fur); ctx.restore();
     ctx.save(); ctx.translate(-38, 20); ctx.rotate(0.8 + sw * 0.35); fillUnder(P(BEAR_LEG), fur); ctx.restore();
@@ -627,42 +637,46 @@
   }
 
   const CORM_WING = "M 4 2 C 0 -20 -16 -38 -48 -40 C -58 -40 -62 -34 -60 -28 L -54 -24 L -57 -14 L -48 -15 L -48 -5 L -39 -8 L -36 2 L -27 -3 L -20 5 Z";
-  // A cormorant floats, then dives after fish and comes back up.
+  // A cormorant floats, then dives after fish and comes back up. Its body, neck and tail stretch out as it goes down.
+  const CORM_BODY = "M -50 -3 C -40 -12 -18 -15 4 -14 C 22 -14 36 -10 40 -2 C 40 6 24 12 4 12 C -18 12 -40 8 -50 -3 Z";
+  const CORM_DIVE = "M -48 0 C -36 -7 -16 -10 4 -10 C 20 -10 32 -8 38 -3 C 36 5 22 9 4 9 C -16 9 -36 6 -48 0 Z";
+  const CORM_FOLD = "M 12 -12 C 0 -14 -26 -11 -47 -3 C -28 1 -6 1 10 -2 C 13 -5 14 -9 12 -12 Z";
+  const CORM_FOLD2 = "M 16 -7.6 C 4 -9.4 -22 -7.4 -44 -0.5 C -26 3.4 -4 3.4 14 1.6 C 17 -1 18 -5 16 -7.6 Z";
+  const CORM_TAIL = "M 6 -5 C -4 -5 -14 -6 -22 -6 L -23 0 L -22 5 C -14 4 -4 4 6 3 Z";
+  const CORM_FOOT = "M 0 -1.8 L -10 -2 C -14 -5 -19 -7 -24 -6 C -21 -1 -21 3 -23 7 C -17 6 -13 3 -10 2 L 0 1.8 Z";
+  const CORM_BILL = "M 3 -4 C 11 -3.6 19 -2.6 24.5 -1 C 27.4 0 27.4 4 25 5.4 C 24.6 3.6 23.6 2.6 21.6 2.4 L 4 3 Z";
+  // the neck from the shoulders to the head, upright and stretched out in front
+  const CORM_NECK = [[22, -3], [35, -16], [38, -33], [33, -46], [38, -57]], CORM_REACH = [[22, -1.5], [35, -4.5], [45, -6], [54, -5.5], [62, -4]];
   function drawCormorant(f) {
-    const s = f.s, under = f.under || 0;
-    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f), 1);
-    const black = sh("#1e2226"), sheen = sh("#2e4a3a");
-    if (under < 0.15) {
-      const dry = f.dry || 0;
-      // after a dive it holds out its wings to dry, the far one behind its neck
-      const wing = (side, col) => { ctx.save(); ctx.translate(s * 0.08, -s * 0.08); ctx.scale(side * s / 100 * (0.35 + 0.75 * dry), s / 100 * dry * 0.6); ctx.rotate(Math.sin(f.ph * 1.7) * 0.05); fillWith(P(CORM_WING), col); paintInside(P(CORM_WING), sheen, P("M 0 0 L -6 -22 C -22 -38 -34 -40 -48 -38 L -36 -24 Z")); ctx.restore(); };
-      if (dry > 0.03) wing(-1, sh("#1e2226"));
-      ctx.fillStyle = black;
-      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, TAU); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.42, s * 0.14, 0, 0, TAU); ctx.clip();
-      ctx.fillStyle = "rgba(30,80,120,0.42)"; ctx.fillRect(-s, 0, s * 2, s); ctx.restore();
-      ctx.save(); ctx.scale(s / 100, s / 100); ripple(-36, 30, f.ph); ctx.restore();
-      if (dry > 0.03) wing(1, black);
-      ctx.fillStyle = black;
-      ctx.save(); ctx.translate(0, s * 0.22 * dry); // it draws in its neck
-      ctx.strokeStyle = black; ctx.lineWidth = s * 0.1; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.06 - s * 0.24 * dry); ctx.quadraticCurveTo(s * 0.42, -s * 0.45, s * 0.36, -s * 0.55); ctx.stroke();
-      ctx.fillStyle = black; ctx.beginPath(); ctx.arc(s * 0.38, -s * 0.57, s * 0.08, 0, TAU); ctx.fill();
-      ctx.fillStyle = sh("#e8b040"); ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.6); ctx.lineTo(s * 0.66, -s * 0.55); ctx.quadraticCurveTo(s * 0.7, -s * 0.5, s * 0.64, -s * 0.5); ctx.lineTo(s * 0.44, -s * 0.53); ctx.fill();
-      ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(s * 0.41, -s * 0.59, s * 0.02, 0, TAU); ctx.fill();
-      ctx.restore();
-    } else {
-      // streamlined under water, wings tucked, feet kicking
-      ctx.rotate(Math.sin(f.ph) * 0.15 + (f.diveDir || 0) * 0.5);
-      ctx.fillStyle = black;
-      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.45, s * 0.1, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = sheen; ctx.beginPath(); ctx.ellipse(-s * 0.05, -s * 0.03, s * 0.3, s * 0.05, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(s * 0.5, -s * 0.02, s * 0.1, s * 0.06, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = sh("#e8b040"); ctx.beginPath(); ctx.moveTo(s * 0.58, -s * 0.03); ctx.lineTo(s * 0.78, -s * 0.01); ctx.lineTo(s * 0.58, s * 0.01); ctx.fill();
-      ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.035, s * 0.018, 0, TAU); ctx.fill();
-      ctx.fillStyle = black; ctx.beginPath(); ctx.moveTo(-s * 0.42, 0); ctx.lineTo(-s * 0.6, -s * 0.05 + Math.sin(f.ph * 6) * s * 0.06); ctx.lineTo(-s * 0.6, s * 0.06 + Math.sin(f.ph * 6) * s * 0.06); ctx.fill();
-      if (Math.random() < 0.1) bubbles.push({ x: f.x + f.dir * s * 0.5, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
-    }
+    const s = f.s, q = diveShape(f), dry = (f.dry || 0) * (1 - q), sink = sinkOf(f);
+    ctx.save(); ctx.translate(f.x, f.cy); ctx.scale(faceOf(f) * s / 100, s / 100);
+    ctx.rotate((Math.sin(f.ph) * 0.12 + (f.diveDir || 0) * 0.5) * q);
+    const black = sh("#1e2226"), sheen = sh("#2e4a3a"), yellow = sh("#e8b040");
+    // after a dive it holds out its wings to dry, the far one behind its neck
+    const wing = side => { ctx.save(); ctx.translate(8, -8); ctx.scale(side * (0.35 + 0.75 * dry), dry * 0.6); ctx.rotate(Math.sin(f.ph * 1.7) * 0.05); fillWith(P(CORM_WING), black); paintInside(P(CORM_WING), sheen, P("M 0 0 L -6 -22 C -22 -38 -34 -40 -48 -38 L -36 -24 Z")); ctx.restore(); };
+    if (dry > 0.03) wing(-1);
+    // under water both webbed feet kick back together, then draw in slowly
+    const kick = Math.sin(f.ph * 5 + Math.sin(f.ph * 5) * 0.6), foot = (y, lag) => { ctx.save(); ctx.translate(-26, y); ctx.rotate(-0.55 + kick * 0.5 + lag); ctx.scale(q, q); fillWith(P(CORM_FOOT), black); ctx.restore(); };
+    if (q > 0.03) foot(3, 0.22);
+    const body = mixP(CORM_BODY, CORM_DIVE, q);
+    ctx.save(); ctx.translate(-42, -2 + q * 2); ctx.rotate(0.12 * (1 - q) - kick * 0.08 * q); fillWith(P(CORM_TAIL), black); ctx.restore();
+    fillWith(body, black);
+    ctx.save(); ctx.globalAlpha *= 1 - dry; fillWith(mixP(CORM_FOLD, CORM_FOLD2, q), sheen); ctx.restore();
+    // it draws in its neck while it dries, and looks around while it floats
+    const pts = CORM_NECK.map(([x, y], i) => { const y0 = -3 + (y + 3) * (1 - 0.34 * dry); return [x + (CORM_REACH[i][0] - x) * q, y0 + (CORM_REACH[i][1] - y0) * q]; });
+    taperPath(pts, [8 - 1.5 * q, 6.6, 4.8, 4.4, 5.2], 3); ctx.fillStyle = black; ctx.fill();
+    sinkVeil(body, q, sink, -40, 32, f.ph);
+    if (q > 0.03) foot(6, 0);
+    if (dry > 0.03) wing(1);
+    const [hx, hy] = pts[4];
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.sin(f.ph * 0.9) * 0.07 * (1 - q));
+    fillWith(P(CORM_BILL), yellow);
+    ctx.fillStyle = black; ctx.beginPath(); ctx.ellipse(0.5, -0.5, 7.4, 5.8, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(7.5, 0.4); ctx.lineTo(23, 1.6); ctx.stroke();
+    ctx.fillStyle = "#3fbf8a"; ctx.beginPath(); ctx.arc(3, -2, 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.arc(3.3, -2, 0.9, 0, TAU); ctx.fill();
+    ctx.restore();
+    if (q >= 1 && Math.random() < 0.1) bubbles.push({ x: f.x + f.dir * s * 0.5, y: f.cy - s * 0.1, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
     ctx.restore();
   }
 
