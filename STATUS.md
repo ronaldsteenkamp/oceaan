@@ -3,6 +3,6 @@ status: klaar
 laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Alle zes verbeterrondes van de dieren zijn klaar en akkoord; zie docs/dieren-evaluatie.md. bord.webp en bord.webm zijn opnieuw gemaakt met de nieuwe dieren. Alles staat op de branch dieren-evaluatie en is nog niet online.
-Volgende stap: De branch dieren-evaluatie samenvoegen met main, zodat alles online komt.
-Wacht op: Ronalds toestemming om de branch online te zetten.
+Laatste resultaat: Alle 146 dieren zijn nagekeken en staan vernieuwd online: 316 tekenfouten hersteld en zes verbeterrondes voor model en beweging; zie docs/dieren-evaluatie.md. bord.webp en bord.webm tonen de nieuwe dieren.
+Volgende stap: Op een echte (oude) telefoon bekijken of het spel met de nieuwe dieren soepel loopt, en daar meteen 'Wie eet wie' proberen: slepen, knijpen, namen lezen en dieren aantikken.
+Wacht op: Ronalds proef op een telefoon.
