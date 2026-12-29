@@ -3,7 +3,7 @@
   // Each picture reuses the real drawing code, inside a tiny stand-in world of 120 by 84.
   const TW = 120, TH = 84;
   const THUMB_WATER = Object.assign({}, WATERS[0], { name: "thumb", tintK: 0, glow: false, surface: true });
-  const FULL_THUMBS = new Set([...WATERS.map(w => "w:" + w.name), "canyon", "storm"]);
+  const FULL_THUMBS = new Set([...WATERS.map(w => "w:" + w.name), "canyon"]);
   const FLOOR_THUMBS = new Set(["mimic", ...PROP_KEYS.filter(k => k !== "canyon"), "moray", "treasure", "eels", "crab", "starfish", "urchin", "octopus", "hermit", "slugs", "mantis", "eruption", "coralspawn", "whalefall",
     "goldpearl", "cassiopea", "lobster", "isopod", "pistol", "spidercrab", "parrotfish", "crabmarch", "quake"]);
   const thumbCache = new Map();
@@ -155,11 +155,12 @@
     giant: () => drawGiantSquid(74, 42, 1, 70, 0.8),
     kraken: () => {
       [[22, 0.25, 1.5], [60, -0.1, -1.6], [98, -0.3, 1.4]].forEach(([bx, a, c], i) => drawTentacle({ bx, by: 92, ang: -Math.PI / 2 + a, len: 82, w: 16, ph: i, curl: c, side: Math.sign(c) }, 1, sh("#6a1f2e"), sh("#e0a0a0"), 1));
+      ctx.fillStyle = sh("#4a1420"); ctx.beginPath(); ctx.ellipse(60, 90, 42, 24, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = "#e8c23a"; ctx.beginPath(); ctx.ellipse(60, 80, 14, 8, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = "#120808"; ctx.beginPath(); ctx.ellipse(60, 80, 9, 2, 0, 0, TAU); ctx.fill();
     },
-    ghost: () => { const img = makeGhost(); ctx.globalAlpha = 0.85; ctx.drawImage(img, 60 - img.width / 2, 72 - img.height * 0.72); ctx.globalAlpha = 1; },
-    whalefall: () => drawWhalefall({ x: 60, w: 112, dir: 1 }),
+    ghost: () => { const img = makeGhost(); ctx.globalAlpha = 0.85; ctx.drawImage(img, 60 - img.cw / 2, 72 - img.ch * 0.72, img.cw, img.ch); ctx.globalAlpha = 1; },
+    whalefall: () => drawWhalefall({ x: 56, w: 100, dir: 1 }),
     baitball: () => {
       for (let i = 0; i < 40; i++) {
         const a = i * 2.4, r = 6 + (i % 7) * 3.4;
@@ -366,13 +367,16 @@
   function makeGhost() {
     const L = Math.min(W * 0.55, 420 * u);
     const c = document.createElement("canvas");
-    c.width = Math.ceil(L * 1.5); c.height = Math.ceil(L * 1.0);
+    // as sharp as the screen
+    c.cw = L * 1.5; c.ch = L;
+    c.width = Math.ceil(c.cw * dpr); c.height = Math.ceil(c.ch * dpr);
     const saved = ctx;
     ctx = c.getContext("2d");
-    drawWreck({ x: c.width / 2, y0: c.height * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif" });
+    ctx.scale(c.width / c.cw, c.height / c.ch);
+    drawWreck({ x: c.cw / 2, y0: c.ch * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif" });
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = "rgba(150,255,215,0.85)";
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, c.cw, c.ch);
     ctx = saved;
     return c;
   }
@@ -380,7 +384,7 @@
   function drawGhost(k) {
     const gs = scene.ghost;
     if (!gs.img) gs.img = makeGhost();
-    const w = gs.img.width;
+    const w = gs.img.cw;
     gs.x += gs.dir * 0.15 * u * k;
     if (gs.dir > 0 && gs.x - w / 2 > W) gs.x = -w / 2;
     if (gs.dir < 0 && gs.x + w / 2 < 0) gs.x = W + w / 2;
@@ -392,7 +396,7 @@
     ctx.translate(gs.x, gs.y + drop + Math.sin(t * 0.4) * 10 * u);
     ctx.scale(faceOf(gs), 1);
     ctx.rotate(Math.sin(t * 0.3) * 0.03);
-    ctx.drawImage(gs.img, -w / 2, -gs.img.height * 0.72);
+    ctx.drawImage(gs.img, -w / 2, -gs.img.ch * 0.72, w, gs.img.ch);
     ctx.restore();
   }
 

@@ -112,9 +112,14 @@
   function drawWhalefall(g) {
     const L = g.w, x = g.x, y = sandY(x) + 4 * u;
     const bone = sh("#ddd6c2", 0.1);
+    // a pale mat of bacteria follows the floor and stops where the floor does
+    const mat0 = Math.max(x - L * 0.55, scene.floorL), mat1 = Math.min(x + L * 0.55, scene.floorR), mat = [];
+    for (let i = 0; i <= 24; i++) { const f = i / 24, mx = mat0 + (mat1 - mat0) * f; mat.push([mx, sandY(mx) + 6 * u, L * 0.045 * Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2))]); }
+    ctx.fillStyle = "rgba(240,240,230,0.3)"; ctx.beginPath();
+    mat.forEach(([mx, my, h], i) => i ? ctx.lineTo(mx, my - h * 0.5) : ctx.moveTo(mx, my));
+    for (let i = 24; i >= 0; i--) ctx.lineTo(mat[i][0], mat[i][1] + mat[i][2]);
+    ctx.closePath(); ctx.fill();
     ctx.save(); ctx.translate(x, y); ctx.scale(faceOf(g), 1);
-    ctx.fillStyle = "rgba(240,240,230,0.3)";
-    ctx.beginPath(); ctx.ellipse(0, 0, L * 0.55, L * 0.05, 0, 0, TAU); ctx.fill();
     // ribs arch over the spine like a cage
     ctx.strokeStyle = bone; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.5, L * 0.008);
     for (let i = 0; i < 9; i++) {
@@ -384,6 +389,8 @@
     B.rot = Math.random() < 0.5 ? 1 : -1;
     const n = Math.round(90 + 50 * Math.min(1, (W * H) / (1280 * 800)));
     B.fish = Array.from({ length: n }, () => ({ a: Math.random() * TAU, r: Math.sqrt(Math.random()) * 0.95 + 0.05, sp: 0.01 + Math.random() * 0.015, ox: 0, oy: 0, ph: Math.random() * TAU }));
+    // they come streaming in from both sides of the screen, one a little later than the other
+    for (const f of B.fish) { f.far = Math.cos(f.a) < 0 ? -(B.cx + B.R + Math.random() * 60 * u) : W - B.cx + B.R + Math.random() * 60 * u; f.wait = Math.random() * 1.6; }
     // the hunters start outside the screen and swim in towards the ball
     const mk = (type, L) => {
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -391,7 +398,8 @@
       const y = B.cy + (Math.random() - 0.5) * B.R * 1.5;
       const back = Math.atan2(B.cy - y, B.cx - x);
       const rel = Math.max(-0.6, Math.min(0.6, Math.atan2(Math.sin(back), Math.abs(Math.cos(back)))));
-      return { type, L, x, y, ang: Math.cos(back) >= 0 ? rel : Math.PI - rel, sp: (type === "sail" ? 5 : 4) * u, ph: Math.random() * TAU };
+      const ang = Math.cos(back) >= 0 ? rel : Math.PI - rel, sp = (type === "sail" ? 5 : 4) * u;
+      return { type, L, x, y, ang, sp, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, ph: Math.random() * TAU };
     };
     B.att = Array.from({ length: 1 + Math.floor(Math.random() * 4) }, () => mk("dolphin", (70 + Math.random() * 20) * u));
     if (Math.random() < 0.6) B.att.push(mk("sail", 150 * u));
@@ -437,11 +445,14 @@
       if (sa) shinyHunterStays(sa);
       B.active = false; B.timer = 100 + Math.random() * 60; return;
     }
-    const inF = smooth(Math.min(1, B.age / 4)), outF = B.age > 26 ? Math.min(1, (B.age - 26) / 5) : 0;
-    const spread = 1 + (1 - inF) * 3 + outF * 3;
+    const outF = B.age > 26 ? Math.min(1, (B.age - 26) / 5) : 0;
+    const spread = 1 + outF * 3;
     B.cx += (Math.sin(t * 0.2) * 0.2 + current * 0.3) * u * k;
     for (const a of B.att) {
-      a.x += Math.cos(a.ang) * a.sp * k; a.y += Math.sin(a.ang) * a.sp * k; a.ph += 0.2 * k;
+      // ang is where it wants to go; it swings round to it in a bend
+      const bend = 1 - Math.pow(0.93, k);
+      a.vx += (Math.cos(a.ang) * a.sp - a.vx) * bend; a.vy += (Math.sin(a.ang) * a.sp - a.vy) * bend;
+      a.x += a.vx * k; a.y += a.vy * k; a.ph += 0.2 * k;
       if (water.surface) a.y = Math.max(a.y, waveY(a.x) + a.L * 0.2);
       const dx = a.x - B.cx, dy = a.y - B.cy;
       if (B.age < 26 && Math.hypot(dx, dy) > B.R * 3.2 && dx * Math.cos(a.ang) + dy * Math.sin(a.ang) > 0) {
@@ -457,7 +468,10 @@
     for (let i = B.age > 31 ? -1 : B.fish.length - 1; i >= 0; i--) {
       const f = B.fish[i];
       f.a += f.sp * B.rot * k;
-      const x = B.cx + Math.cos(f.a) * f.r * B.R * spread + f.ox, y = B.cy + Math.sin(f.a) * f.r * B.R * 0.75 * spread + f.oy;
+      const come = Math.max(0, Math.min(1, (B.age - f.wait) / 4)), away = 1 - smooth(come);
+      const x = B.cx + Math.cos(f.a) * f.r * B.R * spread + f.ox + away * f.far, y = B.cy + Math.sin(f.a) * f.r * B.R * 0.75 * spread + f.oy;
+      // on its way in it looks where it swims; in the ball it follows the round
+      const face = come < 1 && f.x !== undefined && Math.hypot(x - f.x, y - f.y) > 0.01 * u ? Math.atan2(y - f.y, x - f.x) : f.a + B.rot * Math.PI / 2;
       let eaten = false;
       for (const a of B.att) {
         const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy);
@@ -469,16 +483,17 @@
       f.ph += 0.4 * k;
       f.x = x; f.y = y;
       if (!B.fishSeen && i % 4 === 0 && lit(x, y, 4 * u)) { B.fishSeen = true; sight("fish", [x, y]); }
-      if (f.shiny) shinyDraw(f, () => drawFishShape(x, y, f.a + B.rot * Math.PI / 2, 5 * u, main, dark, f.ph, false)); else stampFish(x, y, f.a + B.rot * Math.PI / 2, 5 * u, main, dark, f.ph);
+      if (f.shiny) shinyDraw(f, () => drawFishShape(x, y, face, 5 * u, main, dark, f.ph, false)); else stampFish(x, y, face, 5 * u, main, dark, f.ph);
     }
     ctx.globalAlpha = 1;
     for (const a of B.att) {
-      const dir = Math.cos(a.ang) >= 0 ? 1 : -1, rel = Math.atan2(Math.sin(a.ang), Math.abs(Math.cos(a.ang)));
+      a.dir = a.vx >= 0 ? 1 : -1;
+      const face = faceOf(a), rel = Math.atan2(a.vy, Math.max(Math.abs(a.vx), a.sp * 0.4));
       if (lit(a.x, a.y, a.L * 0.3)) sight(a.type === "sail" ? "swordfish" : "dolphins", [a.x, a.y]);
-      if (a.type === "dolphin") shinyDraw(a, () => drawDolphin(a.x, a.y, dir, rel, a.L, a.ph));
+      if (a.type === "dolphin") shinyDraw(a, () => drawDolphin(a.x, a.y, face, rel, a.L, a.ph));
       else shinyDraw(a, () => {
-        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(dir > 0 ? rel : -rel);
-        drawSwordfish({ x: 0, y: 0, yOff: 0, dir, size: a.L, ph: a.ph });
+        ctx.save(); ctx.translate(a.x, a.y); ctx.scale(face, 1); ctx.rotate(rel);
+        drawSwordfish({ x: 0, y: 0, yOff: 0, dir: 1, size: a.L, ph: a.ph });
         ctx.restore();
       });
     }
@@ -493,10 +508,11 @@
         .sort((a, b) => a.fish.length / a.count - b.fish.length / b.count);
       const sp = cands[0];
       if (sp) {
-        let cx = 0, cy = 0;
-        for (const f of sp.fish) { cx += f.x; cy += f.y; }
-        cx /= sp.fish.length; cy /= sp.fish.length;
-        for (let i = 0; i < 24; i++) eggs.push({ x: cx + (Math.random() - 0.5) * 40 * u, y: cy + (Math.random() - 0.5) * 30 * u, life: 8 + Math.random() * 3, sp });
+        // the thick of one school lays them, fish by fish; the middle of all fish can lie in empty water between two schools
+        const near = f => sp.fish.filter(o => Math.hypot(o.x - f.x, o.y - f.y) < 70 * u);
+        let group = [];
+        for (let i = 0; i < sp.fish.length; i += Math.ceil(sp.fish.length / 12)) { const g = near(sp.fish[i]); if (g.length > group.length) group = g; }
+        for (let i = 0; i < 24; i++) { const from = group[Math.floor(Math.random() * group.length)]; eggs.push({ x: from.x, y: from.y, from, wait: i * 0.07, age: 0, life: 8 + Math.random() * 3, sp }); }
         watch("spawning", () => eggs.length ? eggs.map(e => [e.x, e.y]) : null, 10 * u);
         if (!S.spawnMoment) S.spawnMoment = {};
         momentShiny("spawning", S.spawnMoment, 20 * u, () => eggs.length ? [eggs[0].x, eggs[0].y] : [-999, -999], () => eggs.length > 0);
@@ -504,7 +520,8 @@
     }
     ctx.fillStyle = `rgba(${S.spawnMoment && S.spawnMoment.shiny ? MOMENT_GLOW.spawning[1] : MOMENT_GLOW.spawning[0]},0.8)`;
     eggs = eggs.filter(e => {
-      e.life -= dtSec;
+      if (e.wait > 0) { e.wait -= dtSec; e.x = e.from.x + (Math.random() - 0.5) * 8 * u; e.y = e.from.y + (Math.random() - 0.2) * 5 * u; return true; }
+      e.life -= dtSec; e.age += dtSec;
       e.y += 0.05 * u * k; e.x += (current * 0.4 + Math.sin(t + e.life) * 0.1) * k;
       if (e.life <= 0) {
         if (e.sp.fish.length < e.sp.count * 1.4 && Math.random() < 0.6) {
@@ -516,7 +533,7 @@
         }
         return false;
       }
-      ctx.beginPath(); ctx.arc(e.x, e.y, 1.3 * u, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x, e.y, 1.3 * u * Math.min(1, 0.2 + e.age * 2, 0.2 + e.life * 2), 0, TAU); ctx.fill();
       return true;
     });
   }
@@ -526,20 +543,29 @@
     if (corals.length && scene.moon.phase >= 0.97 && night > 0.6 && water.surface) {
       // on a full-moon night the reef releases its eggs all at once
       if (!scene.coralMoment) { scene.coralMoment = {}; momentShiny("coralspawn", scene.coralMoment, 30 * u, () => coralSpawn.length ? [coralSpawn[0].x, coralSpawn[0].y] : [-999, -999], () => coralSpawn.length > 0); }
-      if (Math.random() < 0.6 * k) {
+      // the more there are, the slower new ones come, so there are never too many
+      if (Math.random() < 0.6 * k * (1 - coralSpawn.length / 400)) {
         const g = corals[Math.floor(Math.random() * corals.length)], p = g.parts[Math.floor(Math.random() * g.parts.length)];
         coralSpawn.push({ x: g.x + p.dx + (Math.random() - 0.5) * 20 * u, y: sandY(g.x + p.dx) - 15 * u, vy: -(0.3 + Math.random() * 0.4) * u, r: (1.2 + Math.random() * 1.5) * u, ph: Math.random() * TAU });
       }
       const cp = !scene.coralLogged && coralSpawn.find(p => lit(p.x, p.y, 10 * u));
       if (cp && hold("coralspawn", [cp.x, cp.y])) { scene.coralLogged = true; seen("coralspawn", [cp.x, cp.y]); }
     }
-    ctx.fillStyle = `rgba(${scene.coralMoment && scene.coralMoment.shiny ? MOMENT_GLOW.coralspawn[1] : MOMENT_GLOW.coralspawn[0]},0.85)`;
     coralSpawn = coralSpawn.filter(p => {
       p.y += p.vy * k; p.x += (Math.sin(t + p.ph) * 0.2 + current * 0.5) * k;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      p.age = (p.age || 0) + 0.03 * k;
       return p.y > 0;
     });
-    if (coralSpawn.length > 400) coralSpawn.splice(0, coralSpawn.length - 400);
+    drawCoralEggs(0.85);
+  }
+  // Drawn with the corals, and once more after the dark has been laid over the water (see drawWave6Sky): the pale bundles
+  // catch the light of the full moon.
+  function drawCoralEggs(a) {
+    if (!coralSpawn.length) return;
+    ctx.fillStyle = `rgba(${scene.coralMoment && scene.coralMoment.shiny ? MOMENT_GLOW.coralspawn[1] : MOMENT_GLOW.coralspawn[0]},${a.toFixed(3)})`;
+    ctx.beginPath();
+    for (const p of coralSpawn) { const r = p.r * Math.min(1, 0.2 + (p.age || 0)); ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU); }
+    ctx.fill();
   }
 
   function updateStorm(dtSec) {

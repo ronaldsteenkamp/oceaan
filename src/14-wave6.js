@@ -1360,47 +1360,57 @@
     ctx.restore();
   }
 
+  // The whirlpool: spiralling streaks of white water around a dark eye. White water catches what light there is, so at
+  // night the whirlpool and the waterspout are drawn once more, fainter, after the dark has been laid over the water
+  // (see drawWave6Sky); a is how strong.
+  function drawWhirl(Wh, a) {
+    const f = Wh.fade * a;
+    ctx.save(); ctx.translate(Wh.x, Wh.y); ctx.scale(1, 0.5);
+    ctx.fillStyle = `rgba(0,10,20,${(0.25 * f).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, Wh.R * 0.25, 0, TAU); ctx.fill();
+    ctx.lineCap = "round";
+    for (let arm = 0; arm < 5; arm++) {
+      ctx.strokeStyle = `rgba(230,245,255,${(0.28 * f).toFixed(3)})`; ctx.lineWidth = 2.2 * u;
+      ctx.beginPath();
+      for (let j = 0; j <= 28; j++) { const fr = j / 28, ang = t * 1.8 + arm * TAU / 5 + fr * 4.2, r = Wh.R * (1 - fr * 0.85); j ? ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = `rgba(240,250,255,${(0.6 * f).toFixed(3)})`;
+    for (let i = 0; i < 24; i++) { const ang = t * (2.6 - (i % 4) * 0.3) + i * 1.7, r = Wh.R * (0.2 + ((i * 37) % 80) / 100); ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 1.6 * u, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+  // the waterspout: a spinning funnel of bubbles that reaches down from the stormy surface
+  function drawSpout(SP, a) {
+    const f = SP.fade * a;
+    const top = waveY(SP.x);
+    ctx.save();
+    const g = ctx.createLinearGradient(0, top, 0, top + SP.depth);
+    g.addColorStop(0, `rgba(230,240,248,${(0.35 * f).toFixed(3)})`); g.addColorStop(1, "rgba(230,240,248,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(SP.x - 34 * u, top);
+    for (let j = 0; j <= 12; j++) { const fr = j / 12; ctx.lineTo(SP.x - (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
+    for (let j = 12; j >= 0; j--) { const fr = j / 12; ctx.lineTo(SP.x + (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
+    ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 46; i++) {
+      const hf = (t * 0.45 + i / 46) % 1, ang = t * 5 + i * 0.9 + hf * 8, r = (1 - hf) * 30 * u + 5 * u;
+      const front = Math.sin(ang) > 0;
+      ctx.fillStyle = `rgba(245,250,255,${((front ? 0.75 : 0.3) * f * (1 - hf * 0.6)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(SP.x + Math.cos(ang) * r, top + hf * SP.depth, (front ? 2 : 1.3) * u, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(250,252,255,${(0.6 * f).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(SP.x, top + 2 * u, 46 * u, 6 * u, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
   function drawWave6Front(k) {
     const S = scene;
     if (!S.net) return;
     if (S.net.active) drawNet(S.net, k);
-    // the whirlpool: spiralling streaks of white water around a dark eye
-    const Wh = S.whirl;
+    const Wh = S.whirl, SP = S.spout;
     if (Wh.active && Wh.R > 2) {
-      ctx.save(); ctx.translate(Wh.x, Wh.y); ctx.scale(1, 0.5);
-      ctx.fillStyle = `rgba(0,10,20,${(0.25 * Wh.fade).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, Wh.R * 0.25, 0, TAU); ctx.fill();
-      ctx.lineCap = "round";
-      for (let arm = 0; arm < 5; arm++) {
-        ctx.strokeStyle = `rgba(230,245,255,${(0.28 * Wh.fade).toFixed(3)})`; ctx.lineWidth = 2.2 * u;
-        ctx.beginPath();
-        for (let j = 0; j <= 28; j++) { const fr = j / 28, ang = t * 1.8 + arm * TAU / 5 + fr * 4.2, r = Wh.R * (1 - fr * 0.85); j ? ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); }
-        ctx.stroke();
-      }
-      ctx.fillStyle = `rgba(240,250,255,${(0.6 * Wh.fade).toFixed(3)})`;
-      for (let i = 0; i < 24; i++) { const ang = t * (2.6 - (i % 4) * 0.3) + i * 1.7, r = Wh.R * (0.2 + ((i * 37) % 80) / 100); ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 1.6 * u, 0, TAU); ctx.fill(); }
-      ctx.restore();
+      drawWhirl(Wh, 1);
       if (Math.random() < 0.3 * k) bubbles.push({ x: Wh.x + (Math.random() - 0.5) * 20 * u, y: Wh.y, r: (1 + Math.random()) * u, ph: Math.random() * TAU });
     }
-    // the waterspout: a spinning funnel of bubbles that reaches down from the stormy surface
-    const SP = S.spout;
     if (SP.active && SP.depth > 2) {
-      const top = waveY(SP.x);
-      ctx.save();
-      const g = ctx.createLinearGradient(0, top, 0, top + SP.depth);
-      g.addColorStop(0, `rgba(230,240,248,${(0.35 * SP.fade).toFixed(3)})`); g.addColorStop(1, "rgba(230,240,248,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(SP.x - 34 * u, top);
-      for (let j = 0; j <= 12; j++) { const fr = j / 12; ctx.lineTo(SP.x - (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
-      for (let j = 12; j >= 0; j--) { const fr = j / 12; ctx.lineTo(SP.x + (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
-      ctx.closePath(); ctx.fill();
-      for (let i = 0; i < 46; i++) {
-        const hf = (t * 0.45 + i / 46) % 1, ang = t * 5 + i * 0.9 + hf * 8, r = (1 - hf) * 30 * u + 5 * u;
-        const front = Math.sin(ang) > 0;
-        ctx.fillStyle = `rgba(245,250,255,${((front ? 0.75 : 0.3) * SP.fade * (1 - hf * 0.6)).toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(SP.x + Math.cos(ang) * r, top + hf * SP.depth, (front ? 2 : 1.3) * u, 0, TAU); ctx.fill();
-      }
-      ctx.fillStyle = `rgba(250,252,255,${(0.6 * SP.fade).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(SP.x, top + 2 * u, 46 * u, 6 * u, 0, 0, TAU); ctx.fill();
-      ctx.restore();
+      drawSpout(SP, 1);
       if (Math.random() < 0.4 * k) ripples.push({ x: SP.x + (Math.random() - 0.5) * 60 * u, r: 1, a: 0.6 });
     }
     // the sardine run: a river of silver fish, with dolphins and diving gannets in among them
@@ -1419,16 +1429,20 @@
       ctx.restore();
       for (let i = 0; i < 3; i++) {
         const dx = R.x + R.dir * (R.len * 0.15 - i * R.len * 0.22), dy = R.cy + Math.sin(R.ph * 0.8 + i * 2) * 60 * u;
-        if (dx > -120 * u && dx < W + 120 * u) drawDolphin(dx, dy, R.dir, Math.cos(R.ph * 0.8 + i * 2) * 0.35, 90 * u, R.ph * 2 + i);
+        if (dx > -120 * u && dx < W + 120 * u) {
+          const swim = () => drawDolphin(dx, dy, R.dir, Math.cos(R.ph * 0.8 + i * 2) * 0.35, 90 * u, R.ph * 2 + i);
+          if (R.shiny) inPal("sardinerun", swim); else swim(); // the whole run is rose-pink, as in the logbook
+        }
       }
       if (water.surface) {
         R.plungeT -= k / 60;
-        if (R.plungeT <= 0) { R.plungeT = 0.7 + Math.random() * 1.2; const px = R.x + (Math.random() - 0.5) * R.len * 0.6; if (px > 0 && px < W) { R.plunges.push({ x: px, y: waveY(px), vy: 5 * u, life: 1 }); splash(px); sfxSplash(0.25); } }
+        if (R.plungeT <= 0) { R.plungeT = 0.7 + Math.random() * 1.2; const px = R.x + (Math.random() - 0.5) * R.len * 0.6; if (px > 0 && px < W) { R.plunges.push({ x: px, y: -20 * u, vy: 5 * u }); splash(px); sfxSplash(0.25); } }
         R.plunges = R.plunges.filter(p => {
-          p.y += p.vy * k; p.vy *= Math.pow(0.95, k); p.life -= k / 60 / 1.4;
+          // down with all its speed, then it lets itself float back up, out of the water again
+          p.x += R.dir * 0.4 * u * k; p.y += p.vy * k; p.vy = p.vy * Math.pow(0.95, k) - 0.07 * u * k;
           if (Math.random() < 0.5) bubbles.push({ x: p.x + (Math.random() - 0.5) * 4 * u, y: p.y - 6 * u, r: (0.8 + Math.random()) * u, ph: Math.random() * TAU });
-          drawGannet({ x: p.x, cy: p.y, dir: R.dir, s: 30 * u, ph: 0, st: "plunge", vx: R.dir * 0.4 * u, vy: p.vy, turn: R.dir });
-          return p.life > 0 && p.vy > 0.5 * u;
+          drawGannet({ x: p.x, cy: p.y, dir: R.dir, s: 30 * u, ph: 0, st: "plunge", vx: R.dir * 0.7 * u, vy: p.vy, turn: R.dir });
+          return p.vy > 0 || p.y > -25 * u;
         });
       }
       const tail = R.dir > 0 ? R.x - R.len * 0.6 : R.x + R.len * 0.6;
@@ -1441,28 +1455,35 @@
     const Lv = scene.leviathan;
     if (!Lv || !Lv.active) return;
     Lv.x += Lv.dir * 0.4 * u * k; Lv.ph += 0.01 * k;
-    const L = Lv.size, n = 36, top = [], bot = [];
-    for (let i = 0; i <= n; i++) {
+    const L = Lv.size, n = 36, top = [], bot = [], mid = [], half = [];
+    for (let i = 0; i <= n; i += 0.5) {
       const fr = i / n, x = Lv.x + Lv.dir * L * (0.5 - fr), y = Lv.y + Math.sin(Lv.ph * 2 - fr * 4) * L * 0.025 * fr;
-      const w = L * (fr < 0.12 ? 0.035 + fr * 0.45 : 0.09 * (1 - (fr - 0.12) * 1.02) + 0.004);
-      top.push([x, y - w]); bot.push([x, y + w * 0.8]);
+      // a rounded snout that swells into the head, then one long taper to the tail
+      const w = L * (0.094 - 0.0918 * Math.max(0, fr - 0.12)) * (fr < 0.16 ? Math.pow(Math.sin(fr / 0.16 * Math.PI / 2), 0.7) : 1);
+      mid.push([x, y - w * 0.1]); half.push(w * 0.9);
+      if (i % 1 === 0) { top.push([x, y - w]); bot.push([x, y + w * 0.8]); }
     }
+    // Body, spikes, flippers and tail are one shape in one fill, so nothing shows through where they meet. For that every
+    // part has to run the same way round as the body does.
     ctx.save(); ctx.globalAlpha = 0.6;
     ctx.fillStyle = sh("#0a141c");
-    ctx.beginPath(); top.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]); ctx.closePath(); ctx.fill();
+    taperPath(mid, half, 2);
+    const part = (...p) => {
+      if (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) p.reverse();
+      p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    };
     // a ridge of spikes along the back, two great flippers and a split tail
-    ctx.beginPath();
-    for (let i = 3; i < n - 2; i += 2) { const [x, y] = top[i], h = L * 0.03 * (1 - i / n); ctx.moveTo(x - Lv.dir * L * 0.01, y + 2 * u); ctx.lineTo(x + Lv.dir * L * 0.008, y - h); ctx.lineTo(x + Lv.dir * L * 0.02, y + 2 * u); }
-    for (const [i, len] of [[8, 0.16], [16, 0.12]]) { const [x, y] = bot[i], sw = Math.sin(Lv.ph * 3 + i) * 0.2; ctx.moveTo(x, y - 4 * u); ctx.lineTo(x - Lv.dir * L * len * Math.cos(0.9 + sw), y + L * len * Math.sin(0.9 + sw)); ctx.lineTo(x - Lv.dir * L * 0.05, y - 2 * u); }
-    const [ex, ey] = top[n];
-    ctx.moveTo(ex, ey); ctx.lineTo(ex - Lv.dir * L * 0.06, ey - L * 0.06); ctx.lineTo(ex - Lv.dir * L * 0.02, ey + L * 0.002); ctx.lineTo(ex - Lv.dir * L * 0.06, ey + L * 0.06); ctx.closePath();
+    for (let i = 5; i < n - 2; i += 2) { const [x, y] = top[i], h = L * 0.03 * (1 - i / n), d = h * 0.3 + 2 * u; part([x - Lv.dir * L * 0.01, y + d], [x + Lv.dir * L * 0.008, y - h], [x + Lv.dir * L * 0.02, y + d]); }
+    for (const [i, len] of [[8, 0.16], [16, 0.12]]) { const [x, y] = bot[i], sw = Math.sin(Lv.ph * 3 + i) * 0.2; part([x, y - L * 0.02], [x - Lv.dir * L * len * Math.cos(0.9 + sw), y + L * len * Math.sin(0.9 + sw)], [x - Lv.dir * L * 0.05, y - L * 0.02]); }
+    const [ex, ey] = mid[mid.length - 1];
+    part([ex + Lv.dir * L * 0.03, ey], [ex - Lv.dir * L * 0.06, ey - L * 0.06], [ex - Lv.dir * L * 0.02, ey + L * 0.002], [ex - Lv.dir * L * 0.06, ey + L * 0.06]);
     ctx.fill();
     ctx.restore();
     // the eye glows
     const hx = top[2][0], hy = (top[2][1] + bot[2][1]) / 2 - L * 0.01;
     Lv.eye = [hx, hy];
     const blink = Math.sin(Lv.ph * 1.3) > 0.97 ? 0.2 : 1;
-    ctx.fillStyle = sca("#ffd27a", 0.22 * blink); ctx.beginPath(); ctx.arc(hx, hy, L * 0.016, 0, TAU); ctx.fill();
+    glow(hx, hy, L * 0.03, hexRgb(sc("#ffd27a")).join(","), 0.5 * blink);
     ctx.fillStyle = sca("#ffd27a", 0.95 * blink); ctx.beginPath(); ctx.ellipse(hx, hy, L * 0.006, L * 0.004, 0, 0, TAU); ctx.fill();
     if (!Lv.logged && spot("leviathan", hx, hy, 80 * u)) { Lv.logged = true; seen("leviathan", [hx, hy]); }
     if (Lv.dir > 0 ? Lv.x > W + L * 0.6 : Lv.x < -L * 0.6) { if (Lv.shiny) Lv.dir *= -1; else Lv.active = false; }
@@ -1472,6 +1493,11 @@
   function drawWave6Sky(k) {
     const S = scene;
     if (!S.net) return;
+    if (night > 0.05) {
+      drawCoralEggs(0.6 * night);
+      if (S.whirl.active && S.whirl.R > 2) drawWhirl(S.whirl, 0.75 * night);
+      if (S.spout.active && S.spout.depth > 2) drawSpout(S.spout, 0.6 * night);
+    }
     // shooting stars streak across the surface and their light flickers down into the water
     for (const m of S.meteor.list) {
       if (m.age < 0) continue;
@@ -1480,7 +1506,9 @@
       g.addColorStop(0, `rgba(255,252,230,${a.toFixed(3)})`); g.addColorStop(1, "rgba(255,252,230,0)");
       ctx.strokeStyle = g; ctx.lineWidth = 2.2 * u; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - m.dir * 110 * u, y - 4 * u); ctx.stroke();
-      ctx.fillStyle = `rgba(255,250,220,${(0.08 * a).toFixed(3)})`;
+      const beam = ctx.createLinearGradient(0, waveY(x), 0, H * 0.5);
+      beam.addColorStop(0, `rgba(255,250,220,${(0.11 * a).toFixed(3)})`); beam.addColorStop(1, "rgba(255,250,220,0)");
+      ctx.fillStyle = beam;
       ctx.beginPath(); ctx.moveTo(x - 20 * u, waveY(x)); ctx.lineTo(x + 20 * u, waveY(x)); ctx.lineTo(x + 60 * u, H * 0.5); ctx.lineTo(x - 60 * u, H * 0.5); ctx.fill();
       ctx.strokeStyle = `rgba(255,250,220,${(0.6 * a).toFixed(3)})`; ctx.lineWidth = 1.5 * u;
       ctx.beginPath(); ctx.moveTo(x - 30 * u, waveY(x - 30 * u) + 2 * u); ctx.lineTo(x + 30 * u, waveY(x + 30 * u) + 2 * u); ctx.stroke();
@@ -1491,10 +1519,10 @@
       const m = S.moon, r = 16 * u, x = m.x + Math.sin(t * 0.8) * 2 * u, y = waveY(m.x) + 34 * u;
       ctx.fillStyle = `rgba(60,12,6,${(0.12 * E.fade).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.globalAlpha = E.fade * Math.max(0.3, night);
+      glow(x, y, r * 3.2, "214,84,48", 0.42);
       const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
       g.addColorStop(0, "#d86a3a"); g.addColorStop(1, "#7a1e12");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, TAU); ctx.fill();
-      ctx.fillStyle = "rgba(200,70,40,0.15)"; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, TAU); ctx.fill();
       ctx.restore();
     }
     // the ghost lighthouse: a lighthouse that is not there, whose beam sweeps through the water
@@ -1504,24 +1532,26 @@
       Lh.horn = (Lh.horn === undefined ? 3 : Lh.horn) - k / 60;
       if (Lh.horn <= 0) { Lh.horn = 14 + Math.random() * 8; sfxFoghorn(); }
       const lx = Lh.x, ly = -60 * u, ang = Math.PI / 2 + Math.sin(t * 0.5 + Lh.ph) * 1.05, half = 0.09, len = H * 1.3;
-      const strength = 0.08 + 0.2 * night;
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createLinearGradient(lx, ly, lx + Math.cos(ang) * len, ly + Math.sin(ang) * len);
-      g.addColorStop(0, sca("#dcffe6", strength * 1.6)); g.addColorStop(1, sca("#dcffe6", 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + Math.cos(ang - half) * len, ly + Math.sin(ang - half) * len); ctx.lineTo(lx + Math.cos(ang + half) * len, ly + Math.sin(ang + half) * len); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      // its reflection wavers just under the surface
-      const top = waveY(lx);
-      ctx.save(); ctx.globalAlpha = 0.25 + 0.35 * night;
-      for (let i = 0; i < 12; i++) {
-        const y = top + 6 * u + i * 6 * u, w = (7 + i * 0.7) * u, off = Math.sin(t * 2 + i * 0.9) * 2.5 * u;
-        ctx.fillStyle = sca(i % 4 < 2 ? "#e8f8f0" : "#c85a5a", 0.5 * (1 - i / 14));
-        ctx.fillRect(lx - w / 2 + off, y, w, 5 * u);
-      }
-      const blink = 0.5 + 0.5 * Math.sin(t * 3);
-      ctx.fillStyle = sca("#dcffe6", 0.6 * blink); ctx.beginPath(); ctx.arc(lx, top + 82 * u, 5 * u, 0, TAU); ctx.fill();
-      ctx.restore();
+      const strength = 0.08 + 0.2 * night, top = waveY(lx);
+      const paint = () => {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createLinearGradient(lx, ly, lx + Math.cos(ang) * len, ly + Math.sin(ang) * len);
+        g.addColorStop(0, sca("#dcffe6", strength * 1.6)); g.addColorStop(1, sca("#dcffe6", 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + Math.cos(ang - half) * len, ly + Math.sin(ang - half) * len); ctx.lineTo(lx + Math.cos(ang + half) * len, ly + Math.sin(ang + half) * len); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        // its reflection wavers just under the surface
+        ctx.save(); ctx.globalAlpha = 0.25 + 0.35 * night;
+        for (let i = 0; i < 12; i++) {
+          const y = top + 6 * u + i * 6 * u, w = (7 + i * 0.7) * u, off = Math.sin(t * 2 + i * 0.9) * 2.5 * u;
+          ctx.fillStyle = sca(i % 4 < 2 ? "#e8f8f0" : "#c85a5a", 0.5 * (1 - i / 14));
+          ctx.fillRect(lx - w / 2 + off, y, w, 5 * u);
+        }
+        const blink = 0.5 + 0.5 * Math.sin(t * 3);
+        ctx.fillStyle = sca("#dcffe6", 0.6 * blink); ctx.beginPath(); ctx.arc(lx, top + 82 * u, 5 * u, 0, TAU); ctx.fill();
+        ctx.restore();
+      };
+      if (Lh.shiny) inPal("lighthouse", paint); else paint();
       if (!Lh.logged && diverMode) {
         const da = Math.atan2(diver.y - ly, diver.x - lx);
         if ((Math.abs(da - ang) < half * 0.8 || lit(lx, top + 40 * u, 30 * u)) && hold("lighthouse", [lx, top + 40 * u])) { Lh.logged = true; seen("lighthouse", [diver.x, diver.y]); }
@@ -1538,7 +1568,7 @@
       for (let j = 0; j <= 5; j++) for (let i = 0; i <= 8; i++) { const x = 22 + i * 9.5, y = 18 + j * 10 + Math.sin(i / 8 * Math.PI) * 6; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       for (let i = 0; i <= 8; i++) for (let j = 0; j <= 5; j++) { const x = 22 + i * 9.5, y = 18 + j * 10 + Math.sin(i / 8 * Math.PI) * 6; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke();
-      ctx.fillStyle = "#e0702a"; for (let i = 0; i <= 8; i += 2) { ctx.beginPath(); ctx.arc(22 + i * 9.5, 15, 2.6, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = "#e0702a"; for (let i = 0; i <= 8; i += 2) { ctx.beginPath(); ctx.arc(22 + i * 9.5, 16 + Math.sin(i / 8 * Math.PI) * 6, 2.6, 0, TAU); ctx.fill(); }
     },
     waterspout: () => {
       ctx.fillStyle = "rgba(30,40,55,0.5)"; ctx.fillRect(0, 0, TW, 12);
@@ -1570,7 +1600,7 @@
     eclipse: () => {
       ctx.fillStyle = "#0a0e1a"; ctx.fillRect(0, 0, TW, TH);
       const g = ctx.createRadialGradient(54, 36, 3, 60, 42, 22); g.addColorStop(0, "#d86a3a"); g.addColorStop(1, "#7a1e12");
-      ctx.fillStyle = "rgba(200,70,40,0.18)"; ctx.beginPath(); ctx.arc(60, 42, 34, 0, TAU); ctx.fill();
+      glow(60, 42, 50, "214,84,48", 0.6);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(60, 42, 22, 0, TAU); ctx.fill();
     },
     leviathan: () => {
@@ -1579,7 +1609,7 @@
       for (let i = 0; i < 8; i++) { const x = 92 - i * 10; ctx.beginPath(); ctx.moveTo(x - 3, 25 + i * 1.4); ctx.lineTo(x, 17 + i * 1.6); ctx.lineTo(x + 3, 25 + i * 1.4); ctx.fill(); }
       ctx.beginPath(); ctx.moveTo(84, 54); ctx.lineTo(70, 74); ctx.lineTo(74, 54); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = sca("#ffd27a", 0.3); ctx.beginPath(); ctx.arc(104, 36, 7, 0, TAU); ctx.fill();
+      glow(104, 36, 12, hexRgb(sc("#ffd27a")).join(","), 0.6);
       ctx.fillStyle = sca("#ffd27a", 1); ctx.beginPath(); ctx.ellipse(104, 36, 2.6, 1.8, 0, 0, TAU); ctx.fill();
     },
     lighthouse: () => {

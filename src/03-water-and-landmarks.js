@@ -368,7 +368,7 @@
       if (front) {
         ctx.save(); ctx.translate(0, -s * 0.5); ctx.scale(s / 100, (s / 100) * (1 - op * 1.8)); ctx.translate(0, 50);
         ctx.fillStyle = wood; ctx.fill(P(CHEST_LID));
-        ctx.fillStyle = metal; ctx.fill(P(CHEST_BANDS)); ctx.fillRect(-57, -55, 114, 5);
+        paintInside(P(CHEST_LID), metal, P(CHEST_BANDS)); ctx.fillStyle = metal; ctx.fillRect(-57, -55, 114, 5);
         ctx.restore();
       } else {
         // standing open: we see the inside of the lid, with the wooden rim along its top

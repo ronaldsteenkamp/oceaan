@@ -876,18 +876,19 @@
     ctx.fill();
     ctx.restore();
     ctx.beginPath();
-    ctx.moveTo(L * 0.02, -L * 0.1);
-    ctx.quadraticCurveTo(L * 0.01, -L * 0.24, -L * 0.12, -L * 0.27);
-    ctx.quadraticCurveTo(-L * 0.07, -L * 0.15, -L * 0.13, -L * 0.08);
+    // the back fin stands well into the back
+    ctx.moveTo(L * 0.04, -L * 0.06);
+    ctx.quadraticCurveTo(L * 0.02, -L * 0.24, -L * 0.12, -L * 0.27);
+    ctx.quadraticCurveTo(-L * 0.07, -L * 0.15, -L * 0.14, -L * 0.04);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(-L * 0.3, -L * 0.05); ctx.lineTo(-L * 0.36, -L * 0.1); ctx.lineTo(-L * 0.36, -L * 0.04); ctx.fill();
+    ctx.moveTo(-L * 0.3, -L * 0.03); ctx.lineTo(-L * 0.36, -L * 0.1); ctx.lineTo(-L * 0.36, -L * 0.01); ctx.fill();
     const hull = new Path2D();
     hull.moveTo(L * 0.5, L * 0.02);
     hull.bezierCurveTo(L * 0.42, -L * 0.1, L * 0.1, -L * 0.12, -L * 0.3, -L * 0.05);
     hull.quadraticCurveTo(-L * 0.42, -L * 0.02, -L * 0.5, 0);
-    hull.quadraticCurveTo(-L * 0.4, L * 0.05, -L * 0.1, L * 0.09);
-    hull.bezierCurveTo(L * 0.2, L * 0.1, L * 0.45, L * 0.08, L * 0.5, L * 0.02);
+    hull.quadraticCurveTo(-L * 0.35, L * 0.073, -L * 0.1, L * 0.09);
+    hull.bezierCurveTo(L * 0.1, L * 0.1036, L * 0.45, L * 0.08, L * 0.5, L * 0.02);
     ctx.fill(hull);
     ctx.save();
     ctx.clip(hull);

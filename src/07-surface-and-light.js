@@ -304,20 +304,6 @@
         for (const sx of [-1, 1]) glow(g.eyeX + sx * g.s * 0.07, g.eyeY, g.s * 0.12, "220,255,120", (0.5 + 0.5 * glowF) * open);
       }
     }
-    const v = S.visitor;
-    if (v && v.type === "sub") {
-      const lx = v.x + v.dir * v.size * 0.46, ly = v.y + v.yOff + v.size * 0.03;
-      const len = Math.min(H * 0.55, v.size * 3.5), a = 0.35, spread = 0.28;
-      const ex1 = lx + v.dir * Math.cos(a - spread) * len, ey1 = ly + Math.sin(a - spread) * len;
-      const ex2 = lx + v.dir * Math.cos(a + spread) * len, ey2 = ly + Math.sin(a + spread) * len;
-      const g = ctx.createLinearGradient(lx, ly, (ex1 + ex2) / 2, (ey1 + ey2) / 2);
-      const strength = 0.08 + 0.22 * Math.max(night, water.glow ? 0.8 : 0);
-      g.addColorStop(0, `rgba(255,245,200,${strength})`);
-      g.addColorStop(1, "rgba(255,245,200,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(ex1, ey1); ctx.lineTo(ex2, ey2); ctx.closePath(); ctx.fill();
-      glow(lx, ly, v.size * 0.12, "255,245,210", 0.6);
-    }
     decorDo("lights", k);
     if (S.boat && night > 0.2) glow(S.boat.x, waveY(S.boat.x) - 2 * u, 40 * u, "255,210,140", 0.5 * night);
     if (S.ghost) shinyDraw(S.ghost, () => drawGhost(k));
@@ -351,13 +337,16 @@
     }
     const sl = subLamp();
     if (sl) {
-      const strength = 0.07 + 0.25 * Math.max(night, water.glow ? 0.8 : 0);
+      // the submarine's own beam; it comes up slowly as the submarine draws near, instead of reaching into view all at once
+      const v = S.visitor;
+      if (v) v.lampOn = Math.min(1, (v.lampOn || 0) + 0.012 * k);
+      const strength = smooth(v ? v.lampOn : 1) * (0.1 + 0.36 * Math.max(night, water.glow ? 0.8 : 0));
       const g3 = ctx.createLinearGradient(sl.x, sl.y, sl.x + Math.cos(sl.th) * sl.len, sl.y + Math.sin(sl.th) * sl.len);
       g3.addColorStop(0, `rgba(255,244,200,${strength})`);
       g3.addColorStop(1, "rgba(255,244,200,0)");
       ctx.fillStyle = g3;
       ctx.beginPath(); ctx.moveTo(sl.x, sl.y); ctx.lineTo(sl.x + Math.cos(sl.th - sl.half) * sl.len, sl.y + Math.sin(sl.th - sl.half) * sl.len); ctx.lineTo(sl.x + Math.cos(sl.th + sl.half) * sl.len, sl.y + Math.sin(sl.th + sl.half) * sl.len); ctx.closePath(); ctx.fill();
-      glow(sl.x, sl.y, 9 * u, "255,244,200", 0.7);
+      glow(sl.x, sl.y, 15 * u, "255,244,200", 0.8);
     }
     ctx.globalCompositeOperation = "source-over";
   }

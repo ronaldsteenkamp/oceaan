@@ -892,7 +892,7 @@
     if (v && v.song > 0) {
       v.song -= dtSec;
       v.ring = (v.ring || 0) - dtSec;
-      if (v.ring <= 0) { v.ring = 0.8; S.songRings.push({ x: v.x + v.dir * v.size * 0.4, y: v.y + v.yOff, r: 10 * u, a: 0.45 }); }
+      if (v.ring <= 0) { v.ring = 0.8; S.songRings.push({ x: v.x + v.dir * v.size * 0.47, y: v.y + v.yOff, r: 10 * u, a: 0.45, grow: Math.max(1.2 * u, v.size * 0.003) }); }
     }
   }
 
@@ -905,7 +905,7 @@
     const S = scene;
     if (!S.songRings.length) return;
     S.songRings = S.songRings.filter(r => {
-      r.r += 1.2 * u * k; r.a -= 0.005 * k;
+      r.r += r.grow * k; r.a -= 0.005 * k;
       if (r.a <= 0) return false;
       ctx.strokeStyle = `rgba(${S.songMoment && S.songMoment.shiny ? MOMENT_GLOW.whalesong[1] : MOMENT_GLOW.whalesong[0]},${r.a})`; ctx.lineWidth = 2 * u;
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
@@ -957,19 +957,19 @@
     const sc = Sp.sc || u, amp = Sp.amp || 55 * u, seg = 14 * sc, n = Math.floor(Sp.len / seg), pts = [];
     for (let i = 0; i <= n; i++) {
       const x = Sp.x - Sp.dir * i * seg;
-      pts.push([x, Sp.y0 + Math.sin(x * 0.012 / sc * u - t * 1.8 * Sp.dir) * amp * Math.min(1, i / 6 + 0.3)]);
+      pts.push([x, Sp.y0 + Math.sin(x * 0.012 / sc * u - t * 1.8 * Sp.dir) * amp * (0.25 + 0.75 * smooth(Math.min(1, i / 14)))]);
     }
+    // the way its back points at each spot, so the crest and the belly follow the bends
+    const back = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[1] - b[1]) / l * Sp.dir, -(a[0] - b[0]) / l * Sp.dir]; });
     const green = sh("#2f6a4a"), belly = sh("#a8c070"), fin = sh("#c84a3a"), width = i => 26 * sc * (1 - i / n) + 6 * sc;
     ctx.lineCap = "round";
     ctx.fillStyle = fin;
     for (let i = 2; i < n; i += 2) {
-      const [x, y] = pts[i], w = width(i);
-      ctx.beginPath(); ctx.moveTo(x - 5 * sc, y - w * 0.35); ctx.lineTo(x, y - w * 0.85); ctx.lineTo(x + 5 * sc, y - w * 0.35); ctx.fill();
+      const [x, y] = pts[i], w = width(i), [bx, by] = back[i];
+      ctx.beginPath(); ctx.moveTo(x + bx * w * 0.35 + by * 5 * sc, y + by * w * 0.35 - bx * 5 * sc); ctx.lineTo(x + bx * w * 0.85, y + by * w * 0.85); ctx.lineTo(x + bx * w * 0.35 - by * 5 * sc, y + by * w * 0.35 + bx * 5 * sc); ctx.fill();
     }
-    ctx.strokeStyle = green;
-    for (let i = n - 1; i >= 0; i--) { ctx.lineWidth = width(i); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke(); }
-    ctx.strokeStyle = belly;
-    for (let i = n - 1; i >= 0; i--) { const w = width(i); ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1] + w * 0.25); ctx.lineTo(pts[i + 1][0], pts[i + 1][1] + w * 0.25); ctx.stroke(); }
+    ctx.fillStyle = green; taperPath(pts, pts.map((p, i) => width(i) / 2), 2); ctx.fill();
+    ctx.fillStyle = belly; taperPath(pts.map((p, i) => [p[0] - back[i][0] * width(i) * 0.25, p[1] - back[i][1] * width(i) * 0.25]), pts.map((p, i) => width(i) * 0.15), 2); ctx.fill();
     const [hx, hy] = pts[0], ang = Math.atan2(pts[0][1] - pts[1][1], pts[0][0] - pts[1][0]);
     Sp.hx = hx; Sp.hy = hy;
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1);
@@ -998,7 +998,7 @@
     ctx.translate(M.x, M.y + Math.sin(M.ph * 0.5) * 10 * u);
     ctx.scale(faceOf(M), 1);
     ctx.rotate(Math.sin(M.ph) * 0.03);
-    ctx.drawImage(M.img, -M.img.width / 2, -M.img.height / 2);
+    ctx.drawImage(M.img, -M.img.cw / 2, -M.img.ch / 2, M.img.cw, M.img.ch);
     ctx.restore();
     if (!M.logged && spot("megalodon", M.x, M.y, M.size * 0.3)) { M.logged = true; seen("megalodon", [M.x, M.y]); }
     if (M.dir > 0 ? M.x > W + M.size * 0.7 : M.x < -M.size * 0.7) { if (M.shiny) M.dir *= -1; else M.active = false; }
@@ -1007,13 +1007,16 @@
   // The shark shape is drawn once and darkened, then reused every frame.
   function megaShape(size) {
     const c = document.createElement("canvas");
-    c.width = Math.ceil(size * 1.3); c.height = Math.ceil(size * 0.7);
+    // as sharp as the screen
+    c.cw = size * 1.34; c.ch = size * 0.7;
+    c.width = Math.ceil(c.cw * dpr); c.height = Math.ceil(c.ch * dpr);
     const saved = ctx;
     ctx = c.getContext("2d");
-    drawShark({ x: c.width / 2, y: c.height / 2, dir: 1, size, ph: 0, yOff: 0 });
+    ctx.scale(c.width / c.cw, c.height / c.ch);
+    drawShark({ x: c.cw / 2, y: c.ch / 2, dir: 1, size, ph: 0, yOff: 0 });
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = sca("#040a12", 0.9);
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, c.cw, c.ch);
     ctx = saved;
     c.w = size;
     return c;
@@ -1032,7 +1035,7 @@
         if (f && Math.random() < 0.5 * lv) G.sparks.push({ x: f.x, y: f.y, a: 0.9, r: (0.6 + Math.random()) * u });
       }
       const p = poke();
-      if (p.on) for (let n = 0; n < 3; n++) G.sparks.push({ x: p.x + (Math.random() - 0.5) * 30 * u, y: p.y + (Math.random() - 0.5) * 30 * u, a: 1, r: (0.8 + Math.random() * 1.5) * u });
+      if (p.on) for (let n = 0; n < 3; n++) { const a = Math.random() * TAU, d = (Math.random() + Math.random()) * 15 * u; G.sparks.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, a: 1, r: (0.8 + Math.random() * 1.5) * u }); }
     }
     if (!G.sparks.length) return;
     if (G.sparks.length > 600) G.sparks.splice(0, G.sparks.length - 600);
@@ -1086,17 +1089,17 @@
     },
     hatchlings: () => { for (const [x, y, ph] of [[28, 24, 0], [64, 32, 1], [98, 22, 2], [42, 58, 3], [84, 60, 4]]) drawHatchling(x, y, 1, 24, ph); },
     whalesong: () => {
-      drawHumpback({ x: 56, y: 46, dir: 1, size: 90, ph: 0, yOff: 0 });
+      drawHumpback({ x: 46, y: 46, dir: 1, size: 78, ph: 0, yOff: 0 });
       ctx.strokeStyle = `rgba(${glowOf("whalesong")},0.8)`; ctx.lineWidth = 1.5;
-      for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(96, 40, r, -0.8, 0.8); ctx.stroke(); }
+      for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(84, 44, r, -0.8, 0.8); ctx.stroke(); }
     },
     serpent: () => {
       scene.serpent = { active: true, dir: 1, len: 150, x: 94, y0: 46, logged: true, sc: 0.6, amp: 14 };
       drawSerpent(0);
     },
     megalodon: () => {
-      const img = megaShape(116);
-      ctx.globalAlpha = 0.75; ctx.drawImage(img, 60 - img.width / 2, 44 - img.height / 2); ctx.globalAlpha = 1;
+      const img = megaShape(98);
+      ctx.globalAlpha = 0.75; ctx.drawImage(img, 67 - img.cw / 2, 46 - img.ch / 2, img.cw, img.ch); ctx.globalAlpha = 1;
       drawFishShape(100, 22, 0, 8, "#f2b134", "#8a5810", 0.5, false);
     },
   });

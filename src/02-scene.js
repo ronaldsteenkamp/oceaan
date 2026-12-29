@@ -142,6 +142,26 @@
     return v;
   }
 
+  // Something see-through that is built from parts: the parts are first drawn solid on a spare layer and the whole is then laid
+  // down once with this alpha, so no part shines through another. fn draws around 0,0; hw and hh are half its size.
+  let oneLayer = null;
+  function asOne(x, y, hw, hh, alpha, fn) {
+    if (x + hw < 0 || x - hw > W) return;
+    const w = Math.ceil(hw * 2 * dpr), h = Math.ceil(hh * 2 * dpr), keep = ctx;
+    if (!oneLayer) oneLayer = document.createElement("canvas");
+    if (oneLayer.width < w || oneLayer.height < h) { oneLayer.width = Math.max(oneLayer.width, w); oneLayer.height = Math.max(oneLayer.height, h); }
+    const g = oneLayer.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.setTransform(dpr, 0, 0, dpr, w / 2, h / 2);
+    ctx = g;
+    try { fn(); } finally { ctx = keep; g.restore(); }
+    ctx.save(); ctx.globalAlpha *= alpha;
+    ctx.drawImage(oneLayer, 0, 0, w, h, x - w / 2 / dpr, y - h / 2 / dpr, w / dpr, h / dpr);
+    ctx.restore();
+  }
+  // a colour of the shiny scheme, darkened: on something that gives light, dimmer means more see-through
+  const dimmed = (hex, f) => `rgb(${hexRgb(sc(hex)).map(c => Math.round(c * f)).join(",")})`;
+
   function sandY(x) {
     const s = scene.sand;
     let y = H * (1 - s.frac) + Math.sin(x * 0.006 + s.o1) * 8 * u + Math.sin(x * 0.017 + s.o2) * 3 * u;

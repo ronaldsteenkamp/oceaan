@@ -772,13 +772,20 @@
       ctx.lineWidth = L * (0.03 - i * 0.002);
       ctx.beginPath();
       ctx.moveTo(L * 0.36, -L * 0.07 + i * L * 0.008);
-      ctx.bezierCurveTo(L * 0.2, -L * 0.1 + Math.sin(t * 2 + i) * L * 0.03, L * 0.05, -L * 0.04 + Math.sin(t * 2.4 + i) * L * 0.04, -L * 0.08, -L * 0.06 + i * L * 0.012 + Math.sin(t * 2.8 + i) * L * 0.05);
+      ctx.bezierCurveTo(L * 0.2, -L * 0.1 + Math.sin(t * 2 + i) * L * 0.03, L * 0.05, -L * 0.04 + Math.sin(t * 2.4 + i) * L * 0.04, -L * 0.08, -L * 0.075 + i * L * 0.007 + Math.sin(t * 2.8 + i) * L * 0.03);
       ctx.stroke();
     }
     const pts = [];
     for (let i = 0; i <= 12; i++) { const f = i / 12; pts.push([-f * L * 0.62, Math.sin(v.ph * 3 - f * 3) * L * 0.05 * f]); }
-    ctx.strokeStyle = tail;
-    for (let i = 0; i < 12; i++) { ctx.lineWidth = L * (0.12 - i * 0.008); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke(); }
+    // the upper body: hips, waist, chest and neck in one line, with the top wrapped round the chest; the tail closes over the hips
+    ctx.save();
+    taperPath([[-0.03, 0.001], [0.03, -0.002], [0.1, -0.013], [0.17, -0.025], [0.235, -0.037], [0.29, -0.05], [0.34, -0.06]].map(p => [p[0] * L, p[1] * L]), [0.05, 0.05, 0.04, 0.046, 0.05, 0.03, 0.024].map(w => w * L));
+    ctx.fillStyle = skin; ctx.fill(); ctx.clip();
+    ctx.fillStyle = sh("#8a5ad0"); ctx.beginPath(); ctx.ellipse(L * 0.205, L * 0.002, L * 0.036, L * 0.034, -0.2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = sh("#8a5ad0"); ctx.lineWidth = L * 0.012; ctx.beginPath(); ctx.moveTo(L * 0.2, L * 0.03); ctx.lineTo(L * 0.185, -L * 0.1); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = tail;
+    taperPath([[L * 0.035, -L * 0.002], ...pts], [L * 0.054, ...pts.map((p, i) => L * (0.06 - i * 0.004))], 3); ctx.fill();
     ctx.fillStyle = tail2;
     for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1] - L * 0.015, L * 0.008, 0, TAU); ctx.fill(); }
     const [ex, ey] = pts[12];
@@ -787,12 +794,8 @@
     ctx.beginPath(); ctx.moveTo(L * 0.02, 0); ctx.quadraticCurveTo(-L * 0.08, -L * 0.04, -L * 0.15, -L * 0.12); ctx.quadraticCurveTo(-L * 0.1, 0, -L * 0.15, L * 0.12); ctx.quadraticCurveTo(-L * 0.08, L * 0.04, L * 0.02, 0); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.restore();
-    ctx.strokeStyle = skin; ctx.lineWidth = L * 0.1;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.28, -L * 0.04); ctx.stroke();
-    ctx.lineWidth = L * 0.035;
+    ctx.strokeStyle = skin; ctx.lineWidth = L * 0.035;
     ctx.beginPath(); ctx.moveTo(L * 0.25, -L * 0.02); ctx.quadraticCurveTo(L * 0.36, L * 0.04 + Math.sin(v.ph * 2) * L * 0.03, L * 0.48, L * 0.02 + Math.sin(v.ph * 2) * L * 0.04); ctx.stroke();
-    ctx.fillStyle = sh("#8a5ad0");
-    ctx.beginPath(); ctx.ellipse(L * 0.2, L * 0.025, L * 0.035, L * 0.025, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.arc(L * 0.36, -L * 0.065, L * 0.06, 0, TAU); ctx.fill();
     ctx.fillStyle = hair;
@@ -866,11 +869,7 @@
       x += Math.cos(a) * seg; y += Math.sin(a) * seg;
       pts.push([x, y, a]);
     }
-    ctx.strokeStyle = col; ctx.lineCap = "round";
-    for (let i = 0; i < n; i++) {
-      ctx.lineWidth = tc.w * (1 - (i / n) * 0.9);
-      ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
-    }
+    ctx.fillStyle = col; taperPath(pts, pts.map((p, i) => tc.w * (0.5 - (i / n) * 0.45)), 2); ctx.fill();
     ctx.fillStyle = sucker;
     for (let i = 2; i < n; i += 2) {
       const [px, py, pa] = pts[i], w = tc.w * (1 - (i / n) * 0.9);

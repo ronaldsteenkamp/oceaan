@@ -625,7 +625,8 @@
       Q.age += dtSec;
       const amp = Math.max(0, 1 - Q.age / 4) * 6;
       // no shaking screen for people who asked their system for less motion
-      canvas.style.transform = amp > 0.1 && !reduceMotion ? `translate(${(Math.random() - 0.5) * amp}px,${(Math.random() - 0.5) * amp}px)` : "";
+      // a touch larger while it shakes, so the page behind it never shows along the edge
+      canvas.style.transform = amp > 0.1 && !reduceMotion ? `scale(${(1 + amp * 1.1 / Math.min(W, H)).toFixed(5)}) translate(${(Math.random() - 0.5) * amp}px,${(Math.random() - 0.5) * amp}px)` : "";
       if (Q.age < 3 && Math.random() < 0.5 * k) { const x = Math.random() * W; puff(x, sandY(x) + 4 * u, 3); }
       if (Q.age > 4) { Q.age = -1; canvas.style.transform = ""; }
     }
@@ -663,7 +664,9 @@
         v.ringT = 1.3; v.ringsLeft--;
         const d = v.pod[0];
         if (!v.ringMoment) { v.ringMoment = {}; momentShiny("bubblerings", v.ringMoment, 20 * u, () => S.bubbleRings.length ? [S.bubbleRings[0].x, S.bubbleRings[0].y] : [-999, -999], () => S.bubbleRings.length > 0); }
-        S.bubbleRings.push({ x: v.x + d.dx * v.dir + v.dir * v.size * 0.4, y: v.y + d.dy, r: 14 * u, ph: Math.random() * TAU, shiny: !!v.ringMoment.shiny });
+        // it leaves the blowhole of the leading dolphin, wherever that is in its leap (see drawDolphins), and opens up from there
+        const rx = v.x + d.dx * v.dir + v.dir * v.size * d.sc * 0.42, dive = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u;
+        S.bubbleRings.push({ x: rx, y: (water.surface ? Math.max(dive, waveY(rx) + v.size * d.sc * 0.15) : dive) - v.size * d.sc * 0.05, r: 14 * u, open: 0, ph: Math.random() * TAU, shiny: !!v.ringMoment.shiny });
         watch("bubblerings", () => S.bubbleRings.map(r => [r.x, r.y]), 12 * u);
       }
     }
@@ -712,10 +715,12 @@
       r.y -= 0.6 * u * k; r.ph += 0.08 * k; r.r += 0.03 * u * k;
       const top = water.surface ? waveY(r.x) + 4 * u : -20 * u;
       if (r.y < top) { if (water.surface) ripples.push({ x: r.x, r: 1, a: 0.6 }); return false; }
-      const w = r.r * (1 + Math.sin(r.ph) * 0.12), h = r.r * 0.3 * (1 - Math.sin(r.ph) * 0.2);
-      ctx.strokeStyle = `rgba(${MOMENT_GLOW.bubblerings[r.shiny ? 1 : 0]},0.7)`; ctx.lineWidth = 3 * u;
+      r.open = Math.min(1, r.open + 0.035 * k);
+      const grown = 0.12 + 0.88 * smooth(r.open), line = Math.min(1, grown * 1.4);
+      const w = grown * r.r * (1 + Math.sin(r.ph) * 0.12), h = grown * r.r * 0.3 * (1 - Math.sin(r.ph) * 0.2);
+      ctx.strokeStyle = `rgba(${MOMENT_GLOW.bubblerings[r.shiny ? 1 : 0]},0.7)`; ctx.lineWidth = 3 * u * line;
       ctx.beginPath(); ctx.ellipse(r.x, r.y, w, h, Math.sin(r.ph * 0.5) * 0.15, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1 * u;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = u * line;
       ctx.beginPath(); ctx.ellipse(r.x, r.y - h * 0.3, w * 0.8, h * 0.6, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       return true;
     });
@@ -728,9 +733,7 @@
     const M = scene.moby;
     if (!M.active) return;
     M.x += M.dir * 0.5 * u * k; M.ph += 0.012 * k;
-    ctx.save(); ctx.globalAlpha = 0.85;
-    drawSpermWhaleShape(M.x, M.y + Math.sin(M.ph * 0.7) * 8 * u, M.dir, M.size, M.ph, sh("#eceae4"), sh("#a8a6a0"));
-    ctx.restore();
+    asOne(M.x, M.y + Math.sin(M.ph * 0.7) * 8 * u, M.size * 0.66, M.size * 0.24, 0.85, () => drawSpermWhaleShape(0, 0, M.dir, M.size, M.ph, sh("#eceae4"), sh("#a8a6a0")));
     if (!M.logged && spot("mobydick", M.x, M.y, M.size * 0.3)) { M.logged = true; seen("mobydick", [M.x, M.y]); }
     if (M.dir > 0 ? M.x > W + M.size * 0.7 : M.x < -M.size * 0.7) { if (M.shiny) M.dir *= -1; else M.active = false; }
   }
@@ -739,10 +742,10 @@
   // with an empty dark mask and a slow lazy kick.
   function drawGhostDiverShape(x, y, dir, s, ph, alpha) {
     const L = s * 1.55;
-    ctx.save(); ctx.translate(x + dir * L * 0.12, y); ctx.scale(dir, 1); ctx.rotate(Math.sin(ph * 0.9) * 0.08);
-    ctx.globalAlpha = alpha;
-    drawDiverBody(L, ph * 2.2, { suit: sca("#96ffd7", 0.8), fin: sca("#96ffd7", 0.55), tank: sca("#cdffeb", 0.85), gear: sca("#96ffd7", 0.6), mask: sca("#061e20", 0.85 * alpha), hollow: true });
-    ctx.restore();
+    asOne(x + dir * L * 0.12, y, L * 0.95, L * 0.5, alpha, () => {
+      ctx.scale(dir, 1); ctx.rotate(Math.sin(ph * 0.9) * 0.08);
+      drawDiverBody(L, ph * 2.2, { suit: dimmed("#96ffd7", 0.8), fin: dimmed("#96ffd7", 0.6), tank: dimmed("#cdffeb", 0.9), gear: dimmed("#96ffd7", 0.65), mask: dimmed("#061e20", 1), hollow: true });
+    });
   }
   function drawGhostDiver(g, k) {
     g.ph += 0.02 * k;
@@ -760,23 +763,28 @@
   // The ghost of the same little submarine that sails the oceans: pale green and see-through, with faintly
   // flickering portholes, a strand or two of seaweed, and now and then a pale beam from its headlight.
   function drawGhostSubShape(x, y, dir, L, ph, alpha) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph * 0.7) * 0.02);
-    ctx.globalAlpha = alpha;
+    const pose = () => { ctx.scale(dir * L / 100, L / 100); ctx.rotate(Math.sin(ph * 0.7) * 0.02); };
+    ctx.save(); ctx.translate(x, y); pose();
+    ctx.globalAlpha *= alpha;
     // the headlight beam sweeps now and then
     const beam = Math.max(0, Math.sin(ph * 0.25) - 0.4) / 0.6;
     if (beam > 0) {
-      const a = Math.sin(ph * 0.6) * 0.25, gr = ctx.createLinearGradient(44, 3, 130, 3);
+      const a = Math.sin(ph * 0.6) * 0.25, gr = ctx.createRadialGradient(0, 0, 2, 0, 0, 86);
       gr.addColorStop(0, sca("#d8fff0", 0.35 * beam)); gr.addColorStop(1, sca("#d8fff0", 0));
       ctx.save(); ctx.translate(44, 3); ctx.rotate(a); ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(86, -20); ctx.lineTo(86, 20); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 86, -0.23, 0.23); ctx.closePath(); ctx.fill(); ctx.restore();
     }
+    ctx.restore();
+    asOne(x, y, L * 0.64, L * 0.42, alpha, () => { pose(); drawGhostSubHull(ph); });
+  }
+  function drawGhostSubHull(ph) {
     // a strand or two of seaweed hangs from the hull
-    ctx.strokeStyle = sca("#5ad0a0", 0.38); ctx.lineWidth = 0.9; ctx.lineCap = "round";
+    ctx.strokeStyle = dimmed("#5ad0a0", 0.45); ctx.lineWidth = 0.9; ctx.lineCap = "round";
     for (const [sx, len] of [[-22, 7], [6, 5], [24, 8]]) {
       ctx.beginPath(); ctx.moveTo(sx, 12); ctx.quadraticCurveTo(sx - 2 + Math.sin(ph * 1.5 + sx) * 2, 12 + len * 0.6, sx - 3 + Math.sin(ph + sx) * 3, 12 + len); ctx.stroke();
     }
     // the same shape as the submarine: round hull, tower, periscope, tail fin and propeller
-    const hull = sca("#9affd8", 0.7), dark = sca("#3a8a74", 0.75);
+    const hull = dimmed("#9affd8", 0.7), dark = dimmed("#3a8a74", 0.8);
     ctx.fillStyle = hull;
     ctx.beginPath(); ctx.roundRect(-45, -13, 90, 26, 13); ctx.fill();
     ctx.beginPath(); ctx.roundRect(-12, -26, 26, 15, 4); ctx.fill();
@@ -786,7 +794,7 @@
     ctx.beginPath(); ctx.moveTo(-42, -4); ctx.lineTo(-55, -16); ctx.lineTo(-55, 16); ctx.lineTo(-42, 4); ctx.fill();
     ctx.beginPath(); ctx.ellipse(-57, 0, 1.5, Math.abs(Math.sin(ph * 6)) * 10 + 2, 0, 0, TAU); ctx.fill();
     // patches where the ghost is thin
-    ctx.fillStyle = sca("#061e20", 0.5);
+    ctx.fillStyle = dimmed("#9affd8", 0.42);
     for (const [hx, hy, r] of [[-30, 6, 3], [30, -6, 2.4], [16, 8, 2]]) { ctx.beginPath(); ctx.ellipse(hx, hy, r * 1.3, r, 0.3, 0, TAU); ctx.fill(); }
     // three portholes that glow and flicker, and the headlight
     for (let i = 0; i < 3; i++) {
@@ -794,8 +802,7 @@
       ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 5, 0, TAU); ctx.fill();
       ctx.fillStyle = sca("#e8fff4", 0.3 + 0.55 * f); ctx.beginPath(); ctx.arc(-20 + i * 17, -1, 3.5, 0, TAU); ctx.fill();
     }
-    ctx.fillStyle = sca("#d8fff0", 0.8); ctx.beginPath(); ctx.arc(44, 3, 3, 0, TAU); ctx.fill();
-    ctx.restore();
+    ctx.fillStyle = dimmed("#d8fff0", 0.9); ctx.beginPath(); ctx.arc(44, 3, 3, 0, TAU); ctx.fill();
   }
   function drawGhostSub(g, k) {
     g.ph += 0.02 * k;
@@ -832,14 +839,16 @@
     g.addColorStop(0.75, `rgba(${c2},0.35)`);
     g.addColorStop(1, `rgba(${c2},0)`);
     ctx.fillStyle = g;
-    const step = 5 * u;
+    // strips that meet exactly on whole pixels: an overlap would show as a bright line. The waving is in the pattern itself.
+    const step = Math.max(1, Math.round(3 * u * dpr)) / dpr;
     for (let x = 0; x < W; x += step) {
-      const w1 = 0.5 + 0.5 * Math.sin(x * 0.0045 + t * 0.35), w2 = 0.5 + 0.5 * Math.sin(x * 0.012 - t * 0.7 + 1.3);
+      const xs = x - Math.sin(t * 0.5 + x * 0.01) * 3 * u;
+      const w1 = 0.5 + 0.5 * Math.sin(xs * 0.0045 + t * 0.35), w2 = 0.5 + 0.5 * Math.sin(xs * 0.012 - t * 0.7 + 1.3);
       const a = 0.42 * lv * (0.15 + 0.85 * w1 * w2);
       if (a < 0.02) continue;
       const lift = (1 - (0.45 + 0.55 * w1)) * h; // shorter curtains sit higher up
       ctx.globalAlpha = a;
-      ctx.save(); ctx.translate(x + Math.sin(t * 0.5 + x * 0.01) * 3 * u, -lift); ctx.fillRect(0, 0, step + 1, h); ctx.restore();
+      ctx.translate(x, -lift); ctx.fillRect(0, 0, step, h); ctx.translate(-x, lift);
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
@@ -995,10 +1004,11 @@
       }
     },
     quake: () => {
-      drawRocks({ x: 60, stones: [[-26, 24, 14], [4, 30, 18], [30, 18, 11]] });
+      // a little deeper than they lie in the sea, so the sand in front covers their flat undersides
+      ctx.save(); ctx.translate(0, 6); drawRocks({ x: 60, stones: [[-26, 24, 16], [4, 30, 20], [30, 18, 13]] }); ctx.restore();
       ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
       for (const [x, y] of [[20, 30], [100, 34], [60, 14]]) { ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x - 2, y - 4); ctx.lineTo(x + 2, y + 4); ctx.lineTo(x + 6, y); ctx.stroke(); }
-      dust = []; for (let i = 0; i < 18; i++) dust.push({ x: 10 + i * 6, y: 70 - (i % 4) * 4, vx: 0, vy: 0, r: 3 + (i % 3), a: 0.4 }); drawDust(0);
+      dust = []; for (let i = 0; i < 18; i++) dust.push({ x: 8 + (i * 47) % 104, y: 71 - ((i * 29) % 17) * 0.8, vx: 0, vy: 0, r: 3 + (i * 7) % 5, a: 0.22 }); drawDust(0);
     },
     crabmarch: () => { for (let i = 0; i < 6; i++) drawCrab({ x: 12 + i * 19, dir: 1, s: 12, speed: 0, pause: 9, leg: i, color: "#d8302a", leaving: 1 }, 0); },
     bubblerings: () => {
@@ -1008,14 +1018,14 @@
     aurora: () => {
       const g = ctx.createLinearGradient(0, 0, 0, TH); g.addColorStop(0, "#0c2238"); g.addColorStop(1, "#03080e");
       ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
-      for (let x = 0; x < TW; x += 3) {
+      for (let x = 0; x < TW; x += 0.5) {
         const a = 0.85 * (0.5 + 0.5 * Math.sin(x * 0.08) * Math.sin(x * 0.03 + 1)), len = 40 + 20 * Math.sin(x * 0.05);
         const gg = ctx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, `rgba(120,255,170,${a})`); gg.addColorStop(1, "rgba(150,120,255,0)");
-        ctx.fillStyle = gg; ctx.fillRect(x, 0, 3, len);
+        ctx.fillStyle = gg; ctx.fillRect(x, 0, 0.5, len);
       }
       ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.moveTo(0, 10); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 10 + Math.sin(x * 0.12) * 1.5); ctx.stroke();
     },
-    mobydick: () => drawSpermWhaleShape(58, 44, 1, 100, 0, "#eceae4", "#a8a6a0"),
+    mobydick: () => drawSpermWhaleShape(63, 44, 1, 94, 0, "#eceae4", "#a8a6a0"),
     ghostdiver: () => drawGhostDiverShape(66, 44, 1, 34, 1, 0.9),
     ghostsub: () => drawGhostSubShape(62, 46, 1, 82, 1.5, 0.9),
   });
