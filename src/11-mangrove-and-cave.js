@@ -78,40 +78,74 @@
   }
 
   // ---- the water itself -----------------------------------------------------
-  function drawMangrove() {
-    const m = scene.mangrove;
-    if (!m) return;
+  // The stilt roots, the trunk and what grows on them never move, so every tree is drawn once into a picture of its own
+  // (just as large as the tree) and copied each frame; only the thin hanging roots sway. Long thick curves with round
+  // ends, twice over each other, are slow for a graphics chip, and there are dozens of them.
+  function drawStilts(tr, top) {
     const wood = sh("#4a3a28"), dark = sh("#2e2418"), shell = sh("#d8d0b8", 0.1);
     ctx.lineCap = "round";
-    const top = -10 * u;
-    for (const tr of m) {
+    // stilt roots arch out from the trunk and dive into the mud
+    for (const r of tr.roots) {
+      const x0 = tr.x + r.dx0, y0 = top + H * r.y0, x1 = tr.x + r.dx1, y1 = sandY(x1) + 8 * u;
+      const c1x = x0 + (x1 - x0) * 0.55, c1y = y0 + (y1 - y0) * 0.05, c2x = x1, c2y = y0 + (y1 - y0) * 0.35;
+      for (const [col, w] of [[dark, r.w + 2 * u], [wood, r.w]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x1, y1); ctx.stroke();
+      }
+      // barnacles and oysters grow on the roots
+      ctx.fillStyle = shell;
+      for (let f = 0.45; f < 0.9; f += 0.13) {
+        const g = 1 - f;
+        const bx = g * g * g * x0 + 3 * g * g * f * c1x + 3 * g * f * f * c2x + f * f * f * x1;
+        const by = g * g * g * y0 + 3 * g * g * f * c1y + 3 * g * f * f * c2y + f * f * f * y1;
+        ctx.beginPath(); ctx.arc(bx + r.w * 0.3, by, r.w * 0.32, 0, TAU); ctx.fill();
+      }
+    }
+    // the trunk itself, rising out of the water
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.moveTo(tr.x - 16 * u, top); ctx.lineTo(tr.x + 16 * u, top); ctx.lineTo(tr.x + 9 * u, H * 0.1); ctx.lineTo(tr.x - 9 * u, H * 0.1); ctx.closePath(); ctx.fill();
+  }
+  // The picture of a tree, on whole pixels so the copy is as sharp as the drawing. It is kept with the other layers of
+  // the scene, so a new ocean, another screen size or a lost canvas starts afresh.
+  function stiltPicture(tr, i, top) {
+    const S = scene;
+    if (!S.layers) S.layers = {};
+    const key = "stilts" + i;
+    let c = S.layers[key];
+    if (c && c.forW === canvas.width && c.forH === canvas.height) return c;
+    let x0 = tr.x - 16 * u, x1 = tr.x + 16 * u, y1 = H * 0.1;
+    for (const r of tr.roots) {
+      const w = r.w + 4 * u, a = tr.x + r.dx0, b = tr.x + r.dx1;
+      x0 = Math.min(x0, a - w, b - w); x1 = Math.max(x1, a + w, b + w); y1 = Math.max(y1, sandY(b) + 8 * u + w);
+    }
+    const px = Math.max(0, Math.floor(x0 * dpr)), pr = Math.min(canvas.width, Math.ceil(x1 * dpr)), pb = Math.min(canvas.height, Math.ceil(y1 * dpr));
+    c = document.createElement("canvas");
+    c.width = Math.max(1, pr - px); c.height = Math.max(1, pb);
+    c.px = px; c.forW = canvas.width; c.forH = canvas.height;
+    const saved = ctx;
+    ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, -px, 0);
+    try { drawStilts(tr, top); } finally { ctx = saved; }
+    S.layers[key] = c;
+    return c;
+  }
+  function drawMangrove() {
+    const m = scene.mangrove;
+    if (!m || !canvas.width || !canvas.height) return;
+    const dark = sh("#2e2418"), top = -10 * u;
+    m.forEach((tr, i) => {
       // thin aerial roots hang straight down from the branches
-      ctx.strokeStyle = dark; ctx.lineWidth = 1.6 * u;
+      ctx.lineCap = "round"; ctx.strokeStyle = dark; ctx.lineWidth = 1.6 * u;
       for (const a of tr.aerial) {
         const x = tr.x + a.dx, sw = Math.sin(t * 0.6 + a.ph) * 3 * u;
         ctx.beginPath(); ctx.moveTo(x, top); ctx.quadraticCurveTo(x + sw, H * a.len * 0.5, x + sw * 1.5, H * a.len); ctx.stroke();
       }
-      // stilt roots arch out from the trunk and dive into the mud
-      for (const r of tr.roots) {
-        const x0 = tr.x + r.dx0, y0 = top + H * r.y0, x1 = tr.x + r.dx1, y1 = sandY(x1) + 8 * u;
-        const c1x = x0 + (x1 - x0) * 0.55, c1y = y0 + (y1 - y0) * 0.05, c2x = x1, c2y = y0 + (y1 - y0) * 0.35;
-        for (const [col, w] of [[dark, r.w + 2 * u], [wood, r.w]]) {
-          ctx.strokeStyle = col; ctx.lineWidth = w;
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x1, y1); ctx.stroke();
-        }
-        // barnacles and oysters grow on the roots
-        ctx.fillStyle = shell;
-        for (let f = 0.45; f < 0.9; f += 0.13) {
-          const g = 1 - f;
-          const bx = g * g * g * x0 + 3 * g * g * f * c1x + 3 * g * f * f * c2x + f * f * f * x1;
-          const by = g * g * g * y0 + 3 * g * g * f * c1y + 3 * g * f * f * c2y + f * f * f * y1;
-          ctx.beginPath(); ctx.arc(bx + r.w * 0.3, by, r.w * 0.32, 0, TAU); ctx.fill();
-        }
-      }
-      // the trunk itself, rising out of the water
-      ctx.fillStyle = dark;
-      ctx.beginPath(); ctx.moveTo(tr.x - 16 * u, top); ctx.lineTo(tr.x + 16 * u, top); ctx.lineTo(tr.x + 9 * u, H * 0.1); ctx.lineTo(tr.x - 9 * u, H * 0.1); ctx.closePath(); ctx.fill();
-    }
+      const c = stiltPicture(tr, i, top);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(c, c.px, 0);
+      ctx.restore();
+    });
   }
 
   function roofY(x) {

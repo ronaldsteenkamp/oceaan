@@ -575,13 +575,41 @@
   function rollHanger(x, len) { return { x, len, ph: range(0, TAU), w: range(2.2, 3.6) * u, lean: 0, lumps: Array.from({ length: 4 }, (_, i) => [0.62 + i * 0.07 + range(-0.03, 0.03), range(5, 11) * u, pick(["#d8743a", "#c84a5a", "#e0b048", "#7a5aa8", "#8a9a4a"]), chance(0.5) ? 1 : -1]), hairs: Array.from({ length: 7 }, () => [range(-0.8, 0.8), range(9, 20) * u]) }; }
   const hangAt = (r, f) => { const y = r.len * f; return [r.x + r.lean * y + Math.sin(f * 3 + r.ph) * 5 * u * f, waveY(r.x) - 12 * u + y]; };
   const hangPerch = (r, f) => ({ at: () => hangAt(r, f), color: "#8a7040" });
-  function drawHanger(r) {
-    const n = near(r.x, waveY(r.x) + r.len * 0.6, 90 * u);
-    r.lean = Math.sin(t * 0.55 + r.ph) * 0.035 + current * 0.12 + (n ? Math.sign(r.x - diver.x || 1) * 0.25 * n : 0);
+  // A hanging root with its sponges and oysters keeps its shape and only leans over: every point moves sideways by how
+  // far down it is. So it is drawn once, hanging straight, and that picture is copied at a slant.
+  function drawHangerShape(r) {
     const a = hangAt(r, 0), b = hangAt(r, 0.5), c = hangAt(r, 1);
     ctx.lineCap = "round"; ctx.strokeStyle = sh("#5a4428"); ctx.lineWidth = r.w; ctx.beginPath(); ctx.moveTo(...a); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
     ctx.stroke(); ctx.lineWidth = Math.max(0.8, r.w * 0.36); ctx.beginPath(); for (const [q, l] of r.hairs) { ctx.moveTo(c[0], c[1] - 3 * u); ctx.quadraticCurveTo(c[0] + q * l * 0.6, c[1] + l * 0.3, c[0] + q * l + r.lean * 20 * u, c[1] + l); } ctx.stroke();
     for (const [f, s, col, sd] of r.lumps) { const [x, y] = hangAt(r, f); ctx.fillStyle = sh(col, 0.1); ctx.beginPath(); ctx.ellipse(x + sd * s * 0.4, y, s * 0.72, s, 0, 0, TAU); ctx.fill(); ctx.fillStyle = sh(col, -0.12); ctx.beginPath(); ctx.ellipse(x + sd * s * 0.3, y - s * 0.5, s * 0.36, s * 0.26, 0, 0, TAU); ctx.fill(); }
+  }
+  function hangerPicture(r, i) {
+    const S = scene, key = "hanger" + i;
+    if (!S.layers) S.layers = {};
+    let c = S.layers[key];
+    if (c && c.root === r && c.forW === canvas.width) return c;
+    const sharp = dpr * 1.5, half = 40 * u + Math.max(0, ...r.hairs.map(([q, l]) => Math.abs(q * l))), above = 6 * u;
+    const down = r.len + 14 * u + Math.max(0, ...r.hairs.map(h => h[1]));
+    c = document.createElement("canvas");
+    c.width = Math.ceil(half * 2 * sharp); c.height = Math.ceil((above + down) * sharp);
+    Object.assign(c, { root: r, forW: canvas.width, half, above, w: c.width / sharp, h: c.height / sharp });
+    const saved = ctx, lean = r.lean;
+    ctx = c.getContext("2d");
+    r.lean = 0;
+    // the root starts at (r.x, waveY(r.x) - 12u): that point comes at (half, above) in the picture
+    ctx.setTransform(sharp, 0, 0, sharp, (half - r.x) * sharp, (above - waveY(r.x) + 12 * u) * sharp);
+    try { drawHangerShape(r); } finally { ctx = saved; r.lean = lean; }
+    S.layers[key] = c;
+    return c;
+  }
+  function drawHanger(r, i) {
+    const n = near(r.x, waveY(r.x) + r.len * 0.6, 90 * u);
+    r.lean = Math.sin(t * 0.55 + r.ph) * 0.035 + current * 0.12 + (n ? Math.sign(r.x - diver.x || 1) * 0.25 * n : 0);
+    const c = hangerPicture(r, i);
+    ctx.save();
+    ctx.transform(1, 0, r.lean, 1, r.x, waveY(r.x) - 12 * u);
+    ctx.drawImage(c, -c.half, -c.above, c.w, c.h);
+    ctx.restore();
   }
   FLORA.mangrove = {
     build(s) {
