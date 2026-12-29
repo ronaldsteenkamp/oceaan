@@ -122,7 +122,7 @@
       if (k === "g") { e.preventDefault(); if (!soundBtn.disabled) soundBtn.click(); return; }
     }
     if ((e.key === "e" || e.key === "E") && focusTag !== "INPUT") { e.preventDefault(); if (diverMode) diverInteract(); else diverBtn.click(); return; }
-    if ((e.key === "s" || e.key === "S") && diverMode && panelEl.hidden && photoView.hidden && focusTag !== "INPUT" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) toggleStill(); return; }
+    if ((e.key === "s" || e.key === "S") && diverMode && panelEl.hidden && photoView.hidden && focusTag !== "INPUT" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); holdStill(); return; }
     if ((e.key === "q" || e.key === "Q") && diverMode && focusTag !== "INPUT") { e.preventDefault(); sonarPing(); return; }
     if ((e.key === "r" || e.key === "R") && focusTag !== "INPUT" && !e.ctrlKey && !e.metaKey && photoView.hidden) {
       // a tap of R gives a random ocean; holding it down lets you choose the water (with the Globetrotter reward)
@@ -454,12 +454,14 @@
   }
   setInterval(updateLockBadge, 1000);
   updateLockBadge();
-  // S: the diver hangs still and only turns with the mouse; S again and it swims on. The first time a message says how.
+  // Holding S: the diver hangs still and only turns with the mouse; let go and it swims on. The first time a message says how.
   let stillTold = false;
-  function toggleStill() {
-    diver.still = !diver.still;
-    if (diver.still && !stillTold) { stillTold = true; toast(L("De duiker hangt stil en draait mee met je muis. Druk nog eens op S om weer te zwemmen.", "The diver hangs still and turns with your mouse. Press S again to swim on.")); }
+  function holdStill() {
+    diver.still = true;
+    if (!stillTold) { stillTold = true; toast(L("De duiker hangt stil en draait mee met je muis. Laat S los om weer te zwemmen.", "The diver hangs still and turns with your mouse. Let go of S to swim on.")); }
   }
+  addEventListener("keyup", e => { if (e.key === "s" || e.key === "S") diver.still = false; });
+  addEventListener("blur", () => { diver.still = false; }); // letting go in another window is never heard here
   diverBtn.addEventListener("click", () => {
     diverMode = !diverMode; diver.still = false;
     if (diverMode && !store.get(DIVED_KEY, false)) { store.set(DIVED_KEY, true); diverBtn.classList.remove("beckon"); }

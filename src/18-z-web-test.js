@@ -159,15 +159,17 @@
       aquarium = { water: wi("rif"), set: new Set(["bottle"]), shiny: false };
       newVariant(4300, false);
       diverMode = true; panelEl.hidden = true;
-      const press = () => dispatchEvent(new KeyboardEvent("keydown", { key: "s" }));
+      const key = (type, repeat) => dispatchEvent(new KeyboardEvent(type, { key: "s", repeat: !!repeat }));
       Object.assign(diver, { x: W / 2, y: H / 2, vx: 0, vy: 0, still: false });
       Object.assign(pointer, { x: W / 2 + 200 * u, y: H / 2, active: true, known: true });
-      press(); run(50);
+      key("keydown"); run(25); key("keydown", true); run(25); // a key held down keeps repeating
       const h1 = diver.heading; pointer.x = W / 2; pointer.y = H / 2 - 200 * u; run(60);
       if (Math.hypot(diver.x - W / 2, diver.y - H / 2) > 1) say("S: de duiker blijft niet stil");
       if (Math.abs(Math.sin(diver.heading) + 1) > 0.1 || Math.abs(diver.heading - h1) < 1) say(`S: de duiker draait niet mee met de muis (${diver.heading})`);
-      press(); run(60);
-      if (diver.y > H / 2 - 20 * u) say("S: de duiker zwemt niet verder na de tweede keer");
+      key("keyup"); run(60);
+      if (diver.y > H / 2 - 20 * u) say("S: de duiker zwemt niet verder na het loslaten");
+      key("keydown"); dispatchEvent(new Event("blur"));
+      if (diver.still) say("S: de duiker blijft stil hangen als je naar een ander venster gaat");
       pointer.active = false;
       const S = scene, b = S.ground.find(g => g.kind === "bottle");
       if (!b || !S.treasure) say("fles en schat: er is geen fles met schat om te proberen");
