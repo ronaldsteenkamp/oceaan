@@ -1,8 +1,8 @@
 ---
-status: klaar
+status: bezig
 laatst_gewerkt: 2026-12-29
 live_url: https://ronaldsteenkamp.github.io/oceaan/
 ---
-Laatste resultaat: Alle 146 dieren zijn nagekeken en staan vernieuwd online: 316 tekenfouten hersteld en zes verbeterrondes voor model en beweging; zie docs/dieren-evaluatie.md. bord.webp en bord.webm tonen de nieuwe dieren.
-Volgende stap: Op een echte (oude) telefoon bekijken of het spel met de nieuwe dieren soepel loopt, en daar meteen 'Wie eet wie' proberen: slepen, knijpen, namen lezen en dieren aantikken.
-Wacht op: Ronalds proef op een telefoon.
+Laatste resultaat: Alle 35 momenten en zeldzame dingen zijn nagekeken en 53 tekenfouten zijn hersteld; zie docs/momenten-evaluatie.md. Staat op de branch momenten-afronden, nog niet online.
+Volgende stap: Kiezen welke van de zes verbeterrondes uit docs/momenten-evaluatie.md gebouwd worden, te beginnen met de legendes.
+Wacht op: Ronalds keuze voor de verbeterrondes en zijn akkoord om het herstel online te zetten. De proef op een (oude) telefoon staat ook nog open.
