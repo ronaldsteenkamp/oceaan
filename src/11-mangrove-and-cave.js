@@ -1089,9 +1089,9 @@
     },
     hatchlings: () => { for (const [x, y, ph] of [[28, 24, 0], [64, 32, 1], [98, 22, 2], [42, 58, 3], [84, 60, 4]]) drawHatchling(x, y, 1, 24, ph); },
     whalesong: () => {
-      drawHumpback({ x: 46, y: 46, dir: 1, size: 78, ph: 0, yOff: 0 });
+      drawHumpback({ x: 54, y: 46, dir: 1, size: 74, ph: 0, yOff: 0 });
       ctx.strokeStyle = `rgba(${glowOf("whalesong")},0.8)`; ctx.lineWidth = 1.5;
-      for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(84, 44, r, -0.8, 0.8); ctx.stroke(); }
+      for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(88, 44, r, -0.8, 0.8); ctx.stroke(); }
     },
     serpent: () => {
       scene.serpent = { active: true, dir: 1, len: 150, x: 94, y0: 46, logged: true, sc: 0.6, amp: 14 };

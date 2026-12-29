@@ -4,7 +4,7 @@ Bekeken op 29 december 2026, elk onderdeel apart op zijn bewegingsblad (`python 
 
 Cijfers: 5 = uitstekend, 4 = goed, 3 = kan duidelijk beter, 2 = zwak, 1 = fout of onherkenbaar. De cijfers gelden voor fase 1, dus vóór het herstel van de tekenfouten.
 
-- **52 fouten** bij 28 onderdelen, waarvan **0 hersteld**. Bij 7 onderdelen is niets gevonden.
+- **53 fouten** bij 28 onderdelen, waarvan **0 hersteld**. Bij 7 onderdelen is niets gevonden.
 - Beeld gemiddeld 3.1, animatie en verloop gemiddeld 3.1.
 
 ## Alle fouten
@@ -37,6 +37,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - [ ] **Vissen paaien**: de eitjes ontstaan in leeg water als een soort in twee scholen zwemt: het midden van alle vissen ligt dan ertussen (begin, `updateSpawning`)
 - [ ] **Vissen paaien**: alle 24 eitjes staan er in één beeld (begin, `updateSpawning`)
 - [ ] **Sardinetrek**: een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`)
+- [ ] **Sardinetrek**: bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`)
 
 ### Dieren in actie
 
@@ -253,6 +254,7 @@ Zo laten: `aurora`, `ghostsub` en `mobydick`.
 
 - Fouten:
   - een jan-van-gent verdwijnt in één beeld halverwege het water, aan het eind van zijn duik (`drawWave6Front`)
+  - bij een shiny sardinetrek houden de dolfijnen in het spel hun gewone kleur; in het logboek zijn ze roze (`drawWave6Front`)
 - Beeld **3**: Een indrukwekkende stroom, maar van dichtbij zijn de sardines pijltjes. De dolfijnen zijn wel vernieuwd.
 - Animatie en verloop **3**: De stroom golft als geheel. De dolfijnen jagen niet en de school wijkt niet voor ze.
 - Voorstel: De sardines tekenen met de vernieuwde visvorm, met glinstering, en de stroom laten openbreken waar een dolfijn of vogel doorheen gaat.
