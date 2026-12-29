@@ -8,7 +8,7 @@
   let day = 1, night = 0, glowF = 0, current = 0, feeding = false;
   let eggs = [], dust = [], rings = [], jets = [], coralSpawn = [], abyssGlows = [], ripples = [];
   let frameNo = 0, paused = false, diverMode = false, aquarium = null, mapT = 0, panelTab = "log", aqDraft = null;
-  const diver = { x: 0, y: 0, vx: 0, vy: 0, face: 1, kick: 0, bub: 1, ang: 0, heading: 0, roll: 1 };
+  const diver = { x: 0, y: 0, vx: 0, vy: 0, face: 1, kick: 0, bub: 1, ang: 0, heading: 0, roll: 1, still: false };
 
   // The diver's lamp: only what comes into its beam goes into the logbook. A brighter lamp reaches further.
   function lightCone() {
@@ -593,7 +593,7 @@
     const lifeNow = presentLife(s), where = lifePoints(s);
     for (const key in lifeNow) if (lifeNow[key]) watch(key, where[key] || (() => diverMode ? [diver.x, diver.y] : null), 14 * u);
     if (s.station) watch("grouper", () => [s.station.grouper.x, s.station.grouper.y], 20 * u);
-    if (s.ghost) watch("ghost", () => [s.ghost.x, s.ghost.y], 90 * u);
+    if (s.ghost) watch("ghost", () => [s.ghost.x, s.ghost.y + tideDrop()], 90 * u);
     if (ev && ev.aurora && water.surface && s.aurora) s.aurora.enabled = true;
     registerShinies(s);
 
@@ -607,6 +607,7 @@
   }
 
   function newVariant(s, soft) {
+    diver.still = false; // in a new ocean the diver swims again
     seed = s >>> 0;
     rng = mulberry32(seed);
     const ev = aquarium ? null : activeEvent();

@@ -256,8 +256,9 @@
     ctx.restore();
   }
 
-  function tapClam(x, y) {
+  function tapClam(x, y, only) {
     for (const g of scene.ground) {
+      if (only && g !== only) continue;
       if (g.kind !== "clam" || Math.hypot(x - g.x, y - (sandY(g.x) - g.s * 0.35)) > g.s * 1.2) continue;
       if (g.pearl === "gold" && g.open > 0.45) {
         g.pearl = null;

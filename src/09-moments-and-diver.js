@@ -709,15 +709,17 @@
     const ty = kx || ky ? d.y + ky * 120 * u : pointer.active ? pointer.y : d.y;
     const dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy);
     const want = Math.min(2.2 * u, dist * 0.03);
-    if (dist > 4) { d.vx += (dx / dist * want - d.vx) * 0.06 * k; d.vy += (dy / dist * want - d.vy) * 0.06 * k; }
+    if (d.still) d.vx = d.vy = 0; // S: it hangs still and only turns, with its lamp, towards the mouse
+    else if (dist > 4) { d.vx += (dx / dist * want - d.vx) * 0.06 * k; d.vy += (dy / dist * want - d.vy) * 0.06 * k; }
     else { d.vx *= 0.9; d.vy *= 0.9; }
-    d.x += d.vx * k; d.y += d.vy * k + Math.sin(t * 0.8) * 0.05 * u;
+    d.x += d.vx * k; d.y += d.vy * k + (d.still ? 0 : Math.sin(t * 0.8) * 0.05 * u);
     keepDiverInWater(d);
     const speed = Math.hypot(d.vx, d.vy);
     // the diver turns smoothly towards where it swims, all the way round; when it stops it levels out again
-    const target = speed > 0.25 * u ? Math.atan2(d.vy, d.vx) : (Math.cos(d.heading) >= 0 ? 0 : Math.PI);
+    const look = pointer.active && Math.hypot(pointer.x - d.x, pointer.y - d.y) > 8 * u;
+    const target = d.still ? (look ? Math.atan2(pointer.y - d.y, pointer.x - d.x) : d.heading) : speed > 0.25 * u ? Math.atan2(d.vy, d.vx) : (Math.cos(d.heading) >= 0 ? 0 : Math.PI);
     const turn = Math.atan2(Math.sin(target - d.heading), Math.cos(target - d.heading));
-    d.heading += turn * Math.min(1, (speed > 0.25 * u ? 0.09 : 0.03) * k);
+    d.heading += turn * Math.min(1, (d.still ? 0.16 : speed > 0.25 * u ? 0.09 : 0.03) * k);
     d.face = Math.cos(d.heading) >= 0 ? 1 : -1;
     // when it turns past straight up or down it rolls over, so its tank stays on top
     d.roll += (d.face - d.roll) * Math.min(1, 0.1 * k);

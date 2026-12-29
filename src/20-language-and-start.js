@@ -118,6 +118,8 @@
     }
     forceEvent = null;
     checkPlay(errors);
+    checkStillAndClose(errors);
+    checkWeb(errors);
     thumbErrors.length = 0;
     for (const key of LOG_GROUPS.flatMap(g => g[1])) {
       try { renderThumb(key, true, 1); renderThumb(key, false, 1); } catch (e) { errors.push(`plaatje ${key}: ${e.message}`); }
@@ -400,7 +402,7 @@
   resize();
   // read the address before newVariant writes the seed into it
   const startHash = location.hash;
-  const screenTest = /^#schermtest-(\d+)(?:-(logboek|menu|welkom|detail|ontdek|nacht|apotheek|gevaar|vijzel))?$/.exec(startHash);
+  const screenTest = /^#schermtest-(\d+)(?:-(logboek|menu|welkom|detail|ontdek|nacht|apotheek|gevaar|vijzel|web-(?:leeg|een|half|vol|kies|gat)))?$/.exec(startHash);
   if (startHash === "#stijlblad") {
     welcomeEl.hidden = true;
     newVariant(7, false);
@@ -425,6 +427,17 @@
         miniQueue.push({ key: "starfish", pos: [W * 0.3, H * 0.6] }); miniNext = 0;
         diveFinds = ["crab", "starfish", "octopus", "shiny:crab", "jelly", "fish"]; showDiveReport();
       }, 1900); // late, so the screenshot catches the ring and the polaroid halfway
+    }
+    // the web, with a made-up logbook that is never saved: rebuilding keeps every find out of the storage
+    if ((screenTest[2] || "").startsWith("web-")) {
+      rebuilding = true;
+      webTestBook(screenTest[2].slice(4));
+      bookBtn.click();
+      setTimeout(() => {
+        leaveWeb(); openWeb();
+        const pick = { kies: ".wn:not(.gap):not(.loose)", gat: ".wn.gap" }[screenTest[2].slice(4)];
+        if (pick) webChoose(screenTest[2] === "web-kies" ? webNow.model.nodes.findIndex(n => n.key === "grouper") : Number(panelBody.querySelector(pick).dataset.w));
+      }, 900);
     }
     if (screenTest[2] === "menu") menuBtn.click();
     // the middle of the night (the day takes 160 seconds; night is deepest halfway)

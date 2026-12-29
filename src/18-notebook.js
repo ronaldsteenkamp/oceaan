@@ -2,9 +2,10 @@
   // Pages of taped-in photos and pencil notes. On a wide screen two pages lie side by side, on a phone one,
   // and you leaf through them with the arrows, the arrow keys or a swipe. Tabs jump to a part of the book.
   let bookPages = [], bookGroups = [], bookJumps = {}, bookAt = 0, bookTurning = false, bookFilter = "all";
+  let bookWant = null; // the part to open at once the pages have been measured (coming from the web)
   const bookSingle = () => panelEl.clientWidth < 760;
   // the last field is the tab's colour: --tab-<name> in styles.css
-  const BOOK_TABS = [["intro", "Overzicht", "Overview", "intro"], ["Wateren", null, null, "waters"], ["Dieren", null, null, "animals"], ["Momenten", null, null, "moments"],
+  const BOOK_TABS = [["intro", "Overzicht", "Overview", "intro"], ["Wateren", null, null, "waters"], ["Dieren", null, null, "animals"], ["web", "Wie eet wie", "Who eats whom", "web"], ["Momenten", null, null, "moments"],
     ["Zeldzaam", null, null, "rare"], ["Apotheek", null, null, "pharma"], ["album", "Foto's", "Photos", "photos"], ["keep", "Bewaren", "Keep", "keep"]];
   // the parts of the book in the order of the tabs: first the waters, then who lives there, what happens and what is rare
   const BOOK_PARTS = ["Wateren", "Dieren", "Momenten", "Zeldzaam"];
@@ -189,9 +190,10 @@
     // choosing a filter leafs straight to the first page with animals
     if (logFilter === "album") { bookAt = jumps.album; logFilter = bookFilter; }
     else if (logFilter !== bookFilter) { bookFilter = logFilter; bookAt = jumps.Dieren !== undefined ? jumps.Dieren : 0; }
+    if (bookWant) { bookAt = jumps[bookWant] || 0; bookWant = null; }
     bookAt = Math.max(0, Math.min(bookPages.length - 1, bookAt));
     if (!single) bookAt -= bookAt % 2;
-    for (const t of panelBody.querySelectorAll(".nb-tab")) t.disabled = !(t.dataset.jump in jumps);
+    for (const t of panelBody.querySelectorAll(".nb-tab")) t.disabled = t.dataset.jump !== "web" && !(t.dataset.jump in jumps); // the web is not a page of the book (18-z-web.js)
     showSpread();
   }
 

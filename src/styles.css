@@ -34,7 +34,9 @@
     --ok: #2f7a3a;
     /* the tabs of the notebook */
     --tab-intro: #e9dcb5; --tab-animals: #a9cfa6; --tab-moments: #e8bd86; --tab-rare: #cdb0dc;
-    --tab-waters: #9cc6dc; --tab-photos: #e9aaa6; --tab-keep: #d4ccb6; --tab-pharma: #d9b98e;
+    --tab-waters: #9cc6dc; --tab-photos: #e9aaa6; --tab-keep: #d4ccb6; --tab-pharma: #d9b98e; --tab-web: #b9d3b0;
+    /* the lines in the web of animals */
+    --web-hunt: #a8401f; --web-hide: #29507a; --web-clean: #2f7a3a; --web-team: #7a3f96;
     /* the labels of the apothecary jars, one colour per kind of card */
     --ap-medicijn: #9cc0e8; --ap-hulpstof: #a8d6a0; --ap-labheld: #c8b2e6; --ap-gevaar: #ee9a8e;
     --wood: #7a4e2a; --wood-dark: #4e2f16;
@@ -501,6 +503,69 @@
     .nb .cards { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
     .nb-photo { margin-top: var(--sp-2); width: min(100%, 300px); }
     .nb-fact { font-size: var(--fs-body); line-height: 1.5; }
+  }
+
+  /* the web "Wie eet wie": one drawing over the whole open book, to move and zoom */
+  .nb-page.web { padding: 0; display: flex; flex-direction: column; }
+  .web-view { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .web-view:active { cursor: grabbing; }
+  .web-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  .web-world.glide { transition: transform 0.35s ease; }
+  .web-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .wl { --c: var(--ink-faint); transition: opacity 0.2s; }
+  .wl.hunt { --c: var(--web-hunt); } .wl.hide { --c: var(--web-hide); } .wl.clean { --c: var(--web-clean); } .wl.team { --c: var(--web-team); }
+  .wl .s, .wl .e { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; }
+  .wl .f { fill: var(--c); }
+  .wl.hide .s { stroke-dasharray: 9 7; } .wl.hide .e { stroke-width: 3.4; }
+  .wl.clean .s { stroke-width: 4.2; stroke-dasharray: 0.1 8; }
+  .wl.team .s { stroke-width: 1.9; }
+  .wl.gap .s { stroke-width: 1.8; stroke-dasharray: 2 7; opacity: 0.6; }
+  .wn { position: absolute; box-sizing: border-box; width: 108px; margin: -45px 0 0 -54px; min-height: 90px; padding: 4px 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; border: 0; border-radius: 3px;
+    background: var(--paper-card); color: var(--ink); box-shadow: var(--shadow-paper); cursor: pointer; transition: opacity 0.2s; touch-action: none; }
+  .wn:hover { background: #fff; }
+  .wn img { width: 74px; height: 52px; border-radius: 1px; background: var(--photo-bg); pointer-events: none; }
+  .wn span { width: 100%; font-family: var(--hand); font-size: var(--hand-xs); font-weight: 600; line-height: 0.92; text-align: center; overflow-wrap: break-word; }
+  .wn.gap { background: rgba(243, 234, 211, 0.9); box-shadow: none; outline: 1.5px dashed rgba(80, 70, 50, 0.4); outline-offset: -8px; justify-content: center; }
+  .wn.gap b { font-family: var(--hand); font-size: var(--hand-xl); line-height: 1; color: var(--ink-faint); }
+  .web.chosen .wn:not(.hit), .web.chosen .web-lines .wl:not(.hit) { opacity: 0.2; }
+  .web.chosen .wl.hit .s { stroke-width: 3.6; } .web.chosen .wl.clean.hit .s { stroke-width: 5; } .web.chosen .wl.team.hit .s { stroke-width: 2.4; }
+  .wn.me { box-shadow: 0 0 0 3px var(--pencil), var(--shadow-paper); }
+  .wn.gap.me { outline-color: var(--pencil); }
+  #panel .web-loose { position: absolute; left: 16px; margin: 0; white-space: nowrap; font-family: var(--hand); font-size: var(--hand-md); font-weight: 600; line-height: 1; color: var(--pencil); }
+  .web-legend { flex: none; list-style: none; display: flex; flex-wrap: wrap; gap: 2px var(--sp-4); margin: 0; padding: var(--sp-2) var(--sp-4); border-bottom: 1.5px solid rgba(41, 80, 122, 0.3); font-size: var(--fs-sm); color: var(--ink); }
+  .web-legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .web-mark { flex: none; width: 46px; height: 20px; overflow: visible; }
+  .web-tools { position: absolute; right: 10px; top: 46px; display: grid; gap: 6px; }
+  .nb .web-tools button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(80, 70, 50, 0.38); background: var(--paper-card); color: var(--ink); font-size: 20px; line-height: 1; box-shadow: var(--shadow-paper); }
+  .nb .web-tools button:hover { background: #fff; }
+  .web-info { position: absolute; right: 12px; bottom: 12px; box-sizing: border-box; width: min(350px, calc(100% - 24px)); max-height: calc(100% - 270px); overflow-y: auto; padding: var(--sp-3) var(--sp-4); background: var(--paper-card); color: var(--ink); border-radius: 3px; box-shadow: 0 0 0 1px rgba(80, 70, 50, 0.2), 0 8px 24px rgba(60, 40, 10, 0.3); font-size: var(--fs-md); line-height: 1.35; }
+  .web-info[hidden] { display: none; }
+  #panel .web-info h3 { margin: 0 30px var(--sp-2) 0; font-family: var(--hand); font-size: var(--hand-md); font-weight: 600; line-height: 1; color: var(--pencil); }
+  .web-info ul { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: grid; gap: 6px; }
+  .web-info li { display: flex; align-items: flex-start; gap: var(--sp-2); }
+  .web-info p { margin: 0 30px var(--sp-2) 0; color: var(--ink-soft); }
+  .nb .web-close { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--ink-soft); font-size: 24px; line-height: 1; }
+  .web-empty { margin: auto; padding: var(--sp-6); max-width: 52ch; text-align: center; }
+  .web-empty p { margin-top: var(--sp-4); }
+  .wn.new { animation: webnew 1.1s ease-in-out 3; }
+  @keyframes webnew { 50% { box-shadow: 0 0 0 5px var(--new), 0 0 22px rgba(184, 50, 42, 0.55); } }
+  @media (prefers-reduced-motion: reduce) { .wn.new { animation: none; box-shadow: 0 0 0 3px var(--new); } .wn, .wl, .web-world.glide { transition: none; } }
+  @media (max-width: 600px) {
+    .web-legend { padding: 6px 10px; gap: 0 10px; font-size: var(--fs-xs); }
+    .web-legend .web-mark { width: 36px; height: 16px; }
+    .web-tools { top: auto; bottom: 10px; right: 10px; }
+    .web-info { right: 8px; bottom: 8px; width: calc(100% - 16px); max-height: 46%; }
+    .web.chosen .web-tools { display: none; }
+  }
+  /* a phone on its side: every bit of height goes to the drawing */
+  @media (max-height: 500px) {
+    #panel.book:has(.web) { height: 100%; width: 100%; max-width: none; border-radius: 0; }
+    #panel.book:has(.web) .panel-head { padding-top: 0; padding-bottom: 0; }
+    #panel.book:has(.web) .panel-head h2 { font-size: var(--hand-ms); }
+    .web-legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 10px; font-size: var(--fs-xs); }
+    .web-tools { top: auto; bottom: 8px; right: 8px; grid-auto-flow: column; }
+    .web.chosen .web-tools { right: auto; left: 8px; }
+    .web-info { top: 34px; bottom: 8px; right: 8px; width: min(320px, 46%); max-height: none; height: fit-content; max-height: calc(100% - 42px); }
   }
 
   /* every milestone reached: a golden cover, and a golden seal on the title page */

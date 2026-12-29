@@ -13,7 +13,7 @@ Speel online op **https://ronaldsteenkamp.github.io/oceaan/** (een startpagina; 
 - Zwem met de duiker naar een schatkist om hem te openen. Tik op een fles (schatkaart), een reuzenschelp of een verstopt zeepaardje.
 - Het boekje onderaan is je logboek. Onder "Maken en delen" bouw je je eigen aquarium en deel je je oceaan. Dezelfde code geeft op elk scherm en in elke browser dezelfde oceaan.
 - Met de duiker zoek je met de sonarknop (of Q) naar iets zeldzaams: een gouden echo wijst de richting.
-- Met een toetsenbord: pijltjes sturen de duiker, E roept de duiker en opent wat hij aanraakt, Q stuurt een sonarpuls uit, L opent het logboek, F maakt een foto, G zet het geluid aan of uit, R geeft een nieuwe oceaan (ingedrukt houden: zelf het water kiezen, met de beloning Wereldreiziger).
+- Met een toetsenbord: pijltjes sturen de duiker, S laat hem stilhangen zodat hij alleen meedraait met de muis (nog eens S: hij zwemt weer), E roept de duiker en opent wat hij aanraakt, Q stuurt een sonarpuls uit, L opent het logboek, F maakt een foto, G zet het geluid aan of uit, R geeft een nieuwe oceaan (ingedrukt houden: zelf het water kiezen, met de beloning Wereldreiziger).
 - Zet tot drie dingen die je nog zoekt op je **speurlijst** (op hun pagina in het logboek). Een nieuwe oceaan meldt of ze er zijn of kunnen langskomen.
 - De **glinstermeter** vult zich met elke eigen oceaan zonder nieuwe shiny: shiny's worden dan steeds iets vaker, tot drie keer zo vaak (vier keer met de mijlpaal Glanskenner, vijf met Glimmeester; wie alle shiny's heeft, krijgt ze altijd zes keer zo vaak). Een nieuwe shiny maakt hem leeg. Gedeelde links en aquaria tellen niet mee.
 - Een paar keer per jaar is er een **kalender-event**, voor iedereen op die datum: Spookweek (24 oktober tot 2 november, meer spoken), Winterlicht (15 december tot 6 januari, noorderlicht boven elk water) en de Dag van de Oceaan (8 juni, dubbel zoveel shiny's). Ze staan in `EVENTS` in `01-basis.js` en veranderen alleen kansen, nooit wat er te vinden is.
@@ -29,6 +29,7 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `head.html`, `styles.css`, `body.html`, `fonts/` | titel, stijl, opmaak van de bediening en de lettertypes |
 | `site/` | de startpagina (`index.html`, Nederlands en Engels) met zijn schermafbeeldingen in `site/img/`. Een gedeelde link, `?meten` en de geïnstalleerde app gaan meteen door naar `spelen.html` |
 | `00-animals.js` | **het dierenregister**: per dier naam, familie, wetenschappelijke naam, wateren, shiny, weetje en veldnotitie |
+| `00-relations.js` | **wie eet wie**: de ene lijst met relaties tussen dieren, met herkomst, en de vaste plek van elk dier in het web |
 | `01-basis.js` | wateren, vondsten, momenten, logboekvolgorde, mijlpalen, meldingen |
 | `02-scene.js` | een oceaan opbouwen uit een seed (met zijstromen, zodat de seed niet van het scherm afhangt) |
 | `03` tot en met `08` | water en bodem, de eerste dieren en bezoekers, logboekplaatjes, oppervlak en licht, geluid |
@@ -58,6 +59,8 @@ De bron staat in `src/`. `build.py` plakt de genummerde JS-bestanden op volgorde
 | `16-controls.js` | aanraken, toetsen, duiker, nieuwe oceaan, reservekopie |
 | `17-logbook-and-menu.js` | weetjes van de rest, detailkaarten, album en "Maken en delen" |
 | `18-notebook.js` | het logboek als notitieboek |
+| `18-z-web.js` | het tabblad 'Wie eet wie' in het logboek: het web van gevonden dieren, met slepen, zoomen en zinnen per relatie |
+| `18-z-web-test.js` | de zelftest van het web, de relaties, de stilhangende duiker (S), fles en schat vlak bij elkaar en de zandspieringen |
 | `19-quests.js` | opdracht van de dag, fotoboek, speurlijst, logboeken vergelijken |
 | `20-language-and-start.js` | taal, zelftest en opstarten |
 
@@ -76,7 +79,7 @@ De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk l
 
 **Publiceren:** `python publish.py` bouwt en test de oceaan en zet `dist/` op de branch `gh-pages`; GitHub Pages toont die branch. De bouwresultaten staan zo nooit in `main`. De versie is een vingerafdruk van de pagina: alleen bij een echte wijziging krijgen geïnstalleerde apps de melding "nieuwe versie". De GitHub Action in `.github/workflows/pages.yml` doet precies hetzelfde (ook naar `gh-pages`) bij elke push naar `main`, zodat de site ook zonder `publish.py` bijblijft; op een andere branch of een pull request bouwt en test hij alleen.
 
-**Schermtests:** `#schermtest-<seed>` met `-logboek`, `-detail`, `-ontdek`, `-menu`, `-welkom`, `-nacht`, `-apotheek`, `-gevaar` (de duiker te dicht bij de kogelvis) of `-vijzel` (een aquarium met de gouden vijzel) opent die oceaan in een vaste stand; `#stijlblad` toont alle logboekplaatjes per familie (gewoon, shiny en nog niet gevonden).
+**Schermtests:** `#schermtest-<seed>` met `-logboek`, `-detail`, `-ontdek`, `-menu`, `-welkom`, `-nacht`, `-apotheek`, `-gevaar` (de duiker te dicht bij de kogelvis), `-vijzel` (een aquarium met de gouden vijzel) of `-web-leeg`, `-web-een`, `-web-half`, `-web-vol`, `-web-kies` en `-web-gat` ('Wie eet wie' met een verzonnen logboek, dat nooit wordt opgeslagen) opent die oceaan in een vaste stand; `#stijlblad` toont alle logboekplaatjes per familie (gewoon, shiny en nog niet gevonden).
 
 **Meten:** open de oceaan met `?meten` achter het adres (`https://ronaldsteenkamp.github.io/oceaan/?meten`). Linksboven staan dan de fps, de tekentijd per frame, het deel trage frames en het kwaliteitsniveau. Tik erop om een kort rapport te kopiëren.
 
@@ -84,8 +87,9 @@ De zelftest bouwt 40 oceanen, dwingt alle momenten en bezoekers af, tekent elk l
 
 1. **`src/00-animals.js`**: voeg een record toe aan het eind van `ANIMALS` (de volgorde van de records bepaalt elke oceaan, dus nooit ertussen), en zet zijn sleutel in de lijst van zijn familie in `FAMILIES`, op de plek waar hij in het logboek hoort (van warm naar koud, daarbinnen van klein naar groot, verwanten naast elkaar). Het record krijgt `nl`, `en`, `family`, `sci`, `life` (`{ water: kans }`) of `visits` (`{ water: kaartjes }` voor een bezoeker), `shiny` (1 op ...), `pal` (shiny-kleuren "#oud>#nieuw ..." voor elke kleur van de tekening) en/of `hue`, `fact` en `note` (`[nl, en]`). Begint de naam met een eigennaam ("Groenlandse haai"), zet dan `capital`; een zeevogel die 's winters wegtrekt krijgt `winterLeaves`. De bovenkant van het bestand legt elk veld uit.
 2. **Tekenen**: schrijf een `function drawX(f)` (of `drawX(x, y, dir, L, ph)` voor een bezoeker) in een bestand bij zijn ronde, bijvoorbeeld `14-wave6.js`, en zet het dier in `FAUNA` (met `kind`, `size`, `draw`, `thumb`) of `FAUNA_VIS`. Een bodemdier (`kind: "floor"` of `"glide"`) krijgt vanzelf zand in zijn logboekplaatje, en een bezoeker in `FAUNA_VIS` vanzelf zijn tekening en grootte. Gebruik hex-kleuren met `sh("#...")`, zodat het water en de shiny ze kunnen omzetten.
-3. **`python build.py`**: de zelftest zegt precies wat er nog mist ("dier x: mist ...").
-4. **Stijl**: volg de stijlgids bovenaan `src/00-animals.js` (vlakken zonder omtrek, `eye()` voor de ogen, licht van boven, een shiny die echt van kleur verandert) en bekijk het dier op het stijlblad (`#stijlblad` achter het adres, of `checks/stijlblad.png` na een build) naast de andere dieren van zijn familie.
+3. **Relaties, in `src/00-relations.js`**: jaagt dit dier op een ander dier in het spel, eet het dat, schuilt het erbij, maakt het dat schoon of jagen ze samen? Zet dan een regel in `RELATIONS`: `["wie", "soort", "wie", "herkomst"]`, met als soort `hunt`, `eat`, `hide`, `clean` of `team`. De richting is altijd van jager naar prooi, van schuiler naar beschermer en van schoonmaker naar klant. Alleen relaties die in het echt bestaan; de herkomst is `note:sleutel` of `fact:sleutel` (de tekst staat in het register) of het adres van een betrouwbare bron. Kijk ook andersom: wie eet het nieuwe dier? Geef het dier daarna een lege plek in `WEB_SPOTS`, dicht bij zijn relaties. **Verschuif nooit een dier dat er al staat.** Klopt "de" met de naam in kleine letters niet (een meervoud, een "het"-woord), zet het woord dan in `WEB_WORDS`. Een dier zonder relaties heeft niets nodig: dat komt vanzelf in de rij 'Ook gezien, nog zonder lijn'.
+4. **`python build.py`**: de zelftest zegt precies wat er nog mist ("dier x: mist ...", "relaties: ..."), ook als een lijn over een ander dier loopt.
+5. **Stijl**: volg de stijlgids bovenaan `src/00-animals.js` (vlakken zonder omtrek, `eye()` voor de ogen, licht van boven, een shiny die echt van kleur verandert) en bekijk het dier op het stijlblad (`#stijlblad` achter het adres, of `checks/stijlblad.png` na een build) naast de andere dieren van zijn familie.
 
 Zet een nieuw dier dat ergens leeft of langskomt ook achteraan in `AQ_BASE` (`01-basis.js`): zo houdt het een vaste plek in de aquariumcode en blijven oude aquariumlinks werken. Geef een nieuw dier in `FAUNA` ook `stream: true`, dan gooit het met een eigen dobbelsteen en blijven bestaande oceanen precies hetzelfde (de zelftest controleert beide). Kijk ook of het in een van de lijsten van `14-z-behaviour.js` hoort. `near()` voelt de duiker én een jager in de buurt; gebruik `nearX` in plaats van `diver.x` om ervan weg te zwemmen.
 

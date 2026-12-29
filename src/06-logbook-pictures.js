@@ -386,7 +386,10 @@
     if (gs.dir < 0 && gs.x + w / 2 < 0) gs.x = W + w / 2;
     ctx.save();
     ctx.globalAlpha = 0.1 + 0.04 * Math.sin(t * 1.3) + 0.14 * night;
-    ctx.translate(gs.x, gs.y + Math.sin(t * 0.4) * 10 * u);
+    // when the tide goes out in the Wadden Sea it sinks along with the water, and never sticks out into the sky
+    const drop = tideDrop();
+    if (drop > 1) { ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, waveY(x)); ctx.lineTo(W + 10, H); ctx.closePath(); ctx.clip(); }
+    ctx.translate(gs.x, gs.y + drop + Math.sin(t * 0.4) * 10 * u);
     ctx.scale(faceOf(gs), 1);
     ctx.rotate(Math.sin(t * 0.3) * 0.03);
     ctx.drawImage(gs.img, -w / 2, -gs.img.height * 0.72);

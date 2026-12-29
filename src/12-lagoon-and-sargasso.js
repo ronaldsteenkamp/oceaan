@@ -842,7 +842,7 @@
     const r = S.rares[0], side = rareSide(), off = side < 0 ? -80 * u : W + 80 * u;
     const g = S.ground.find(x => x.kind === (r === "goldpearl" ? "clam" : "whalefall") && (r !== "goldpearl" || x.pearl === "gold"));
     if ((r === "goldpearl" || r === "whalefall") && g) return [g.x, sandY(g.x) - 10 * u];
-    if (r === "ghost" && S.ghost) return [S.ghost.x, S.ghost.y - (S.ghost.img ? S.ghost.img.height * 0.3 : 0)];
+    if (r === "ghost" && S.ghost) return [S.ghost.x, S.ghost.y + tideDrop() - (S.ghost.img ? S.ghost.img.height * 0.3 : 0)];
     if (r === "ghostdiver" && S.ghostDiver) return [S.ghostDiver.x, S.ghostDiver.cy || S.ghostDiver.y];
     if (r === "ghostsub" && S.ghostSub) return [S.ghostSub.x, S.ghostSub.cy || S.ghostSub.y];
     // the kraken reaches up from the bottom, on its side of the ocean

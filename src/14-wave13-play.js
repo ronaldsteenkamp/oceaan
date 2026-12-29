@@ -131,14 +131,9 @@
     }
     return [];
   }
-  // the diver's E key: every spot within reach
-  function wave13DiverSpots() {
-    const out = [];
-    for (const g of scene.ground) for (const p of w13Spots(g)) out.push([p[0], p[1]]);
-    return out;
-  }
-  function tapWave13(x, y) {
+  function tapWave13(x, y, only) {
     for (const g of scene.ground) {
+      if (only && g !== only) continue;
       const spots = w13Spots(g);
       const i = spots.findIndex(p => Math.hypot(x - p[0], y - p[1]) < p[2]);
       if (i < 0) continue;
@@ -150,6 +145,7 @@
           : L(`Roep je duiker (D) en zwem naar ${nmLow(g.kind)}`, `Call your diver (D) and swim to the ${nmLow(g.kind)}`));
         return true;
       }
+      if (g.kind !== "sealock") g.used = true; // from now on something untouched right beside it goes first (tapTargets)
       ACT[g.kind](g, i, p);
       return true;
     }

@@ -18,6 +18,7 @@
   function drawSandEels(f) {
     const s = f.s, d = faceOf(f), hide = f.hide || 0, rising = !!f.rising, l = s * 0.32;
     const body = sh("#c8d4d0"), back = sh("#4e6e62"), fin = sh("#8aa49a"), belly = sh("#eef2ee");
+    const sand = hide > 0 ? sandGradient() : null;
     for (const [ox, oy, p0, late] of EEL_SPOTS) {
       const p = Math.max(0, Math.min(1, hide * 1.6 - late));
       const sx = f.x + d * ox * s * 1.2, sy = f.cy + oy * s;
@@ -35,7 +36,7 @@
           const q = smooth01((p - 0.5) / 0.5);
           a = -Math.PI / 2;
           x = sx + d * l * 0.25;
-          y = floor + l * 0.55 - l * 0.4 * q + Math.sin(f.ph * 2 + p0) * l * 0.02;
+          y = floor + l * 0.55 - l * 0.3 * q + Math.sin(f.ph * 2 + p0) * l * 0.02;
         }
       }
       ctx.save();
@@ -49,19 +50,27 @@
       ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(6, 2.8, 36, 1.5, 0, 0, TAU); ctx.fill();
       eye(41, -1.4, 2.3, "#101010");
       ctx.restore();
+      // a little heap of sand around the hole, so it sits in the sand and not on top of it
+      if (p > 0.3) {
+        const m = Math.min(1, (p - 0.3) / 0.3);
+        ctx.fillStyle = sand; ctx.beginPath(); ctx.ellipse(sx + d * l * 0.25, floor + u, l * 0.26 * m, l * 0.12 * m, 0, 0, TAU); ctx.fill();
+      }
     }
   }
   // the group dives when the diver comes close and stays down for a few seconds after it has gone
   function hideSandEels(f, F, k) {
     const dt = k / 60;
     if (f.hide === undefined) { f.hide = 0; f.calm = 0; }
-    // sand eels also spend the night in the sand
-    if (near(f.x, f.cy, 150 * u) > 0 || f.nap > 0.5) {
+    // sand eels also spend the night in the sand; as soon as they get sleepy they go in, so they never doze above it.
+    // A dive that has begun is always finished: otherwise they hung halfway, above the sand, until they had calmed down
+    if (near(f.x, f.cy, 150 * u) > 0 || f.nap > 0.25) f.diving = true;
+    if (f.diving) {
       if (f.hide < 0.05) puff(f.x, sandY(f.x) + 4 * u, 4);
       f.hide = Math.min(1, f.hide + 0.035 * k); f.calm = 3.5; f.rising = false;
+      if (f.hide >= 1) f.diving = false;
     } else if ((f.calm -= dt) <= 0 && f.hide > 0) { f.hide = Math.max(0, f.hide - 0.008 * k); f.rising = true; }
     // a buried group stays where it is
-    if (f.hide > 0.02) { f.tx = f.x; f.vx = 0; }
+    if (f.hide > 0.02) { f.tx = f.bed = f.x; f.vx = 0; }
   }
 
   // ---- compass jellyfish -------------------------------------------------------------------
