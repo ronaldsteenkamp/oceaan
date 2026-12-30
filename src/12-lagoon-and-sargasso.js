@@ -843,14 +843,33 @@
       drawDiverBody(L, ph * 2.2, { suit: dimmed("#96ffd7", 0.8), fin: dimmed("#96ffd7", 0.6), tank: dimmed("#cdffeb", 0.9), gear: dimmed("#96ffd7", 0.65), mask: dimmed("#061e20", 1), hollow: true });
     });
   }
+  // Around him hangs a faint rim of light; he carries a small lamp and leaves a wisp of light behind.
+  function drawGhostLight(x, y, dir, s, ph, alpha) {
+    const L = s * 1.55, rgb = hexRgb(sc("#96ffd7")).join(",");
+    for (const [dx, r] of [[-0.35, 0.42], [0, 0.46], [0.32, 0.4]]) glow(x + dir * L * dx, y, L * r, rgb, alpha * 0.5);
+    const x0 = x - dir * L * 0.8, len = L * 1.9, g = ctx.createLinearGradient(x0, 0, x0 - dir * len, 0);
+    g.addColorStop(0, sca("#96ffd7", 0)); g.addColorStop(0.2, sca("#96ffd7", alpha * 0.75)); g.addColorStop(1, sca("#96ffd7", 0));
+    ctx.fillStyle = g;
+    for (const o of [0, 2.1]) {
+      const at = i => [x0 - dir * len * i / 12, y + Math.sin(ph * 1.6 - i * 0.5 + o) * L * (0.03 + 0.011 * i)];
+      ctx.beginPath();
+      for (let i = 0; i <= 12; i++) { const [px, py] = at(i); i ? ctx.lineTo(px, py - L * 0.035 * Math.sin(i / 12 * Math.PI)) : ctx.moveTo(px, py); }
+      for (let i = 11; i > 0; i--) { const [px, py] = at(i); ctx.lineTo(px, py + L * 0.035 * Math.sin(i / 12 * Math.PI)); }
+      ctx.closePath(); ctx.fill();
+    }
+    const lx = x + dir * L * 0.43, ly = y + L * 0.05 + Math.sin(ph * 0.9) * dir * 0.08 * L * 0.4, f = 0.85 + 0.15 * Math.sin(ph * 5);
+    glow(lx, ly, L * 0.2, hexRgb(sc("#cdffeb")).join(","), Math.min(0.7, alpha * 1.3 * f));
+    ctx.fillStyle = sca("#cdffeb", Math.min(1, alpha * 2.6 * f)); ctx.beginPath(); ctx.arc(lx, ly, L * 0.028, 0, TAU); ctx.fill();
+  }
   function drawGhostDiver(g, k) {
     g.ph += 0.02 * k;
     g.x += g.dir * 0.22 * u * k;
     if (g.x > W + 60 * u) g.x = -60 * u;
     if (g.x < -60 * u) g.x = W + 60 * u;
-    const y = g.y + Math.sin(g.ph * 0.8) * 16 * u, a = 0.18 + 0.1 * Math.sin(t * 1.1) + 0.2 * night;
+    const y = g.y + Math.sin(g.ph * 0.8) * 16 * u, a = 0.3 + 0.1 * Math.sin(t * 1.1) + 0.4 * night;
     g.cy = y;
     ctx.globalCompositeOperation = "lighter";
+    drawGhostLight(g.x, y, g.dir, 30 * u, g.ph, a);
     drawGhostDiverShape(g.x, y, g.dir, 30 * u, g.ph, a);
     ctx.globalCompositeOperation = "source-over";
     if (!g.logged && spot("ghostdiver", g.x, y, 24 * u)) { g.logged = true; seen("ghostdiver", [g.x, y]); }
@@ -1124,6 +1143,6 @@
       ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.moveTo(0, 10); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 10 + Math.sin(x * 0.12) * 1.5); ctx.stroke();
     },
     mobydick: () => drawSpermWhaleShape(63, 44, 1, 94, 0, "#eceae4", "#a8a6a0"),
-    ghostdiver: () => drawGhostDiverShape(66, 44, 1, 34, 1, 0.9),
+    ghostdiver: () => { drawGhostLight(74, 44, 1, 30, 1, 0.4); drawGhostDiverShape(74, 44, 1, 30, 1, 0.9); },
     ghostsub: () => drawGhostSubShape(62, 46, 1, 82, 1.5, 0.9),
   });

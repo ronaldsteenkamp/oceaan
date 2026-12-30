@@ -1302,7 +1302,7 @@
         M.timer = 45 + Math.random() * 60;
         if (claim(4)) {
           const n = Math.random() < 0.4 ? 3 : 1;
-          for (let i = 0; i < n; i++) M.list.push({ x: W * (0.1 + Math.random() * 0.8), dir: Math.random() < 0.5 ? 1 : -1, age: -i * (0.6 + Math.random() * 0.8) });
+          for (let i = 0; i < n; i++) M.list.push({ x: W * (0.1 + Math.random() * 0.8), dir: Math.random() < 0.5 ? 1 : -1, age: -i * (0.6 + Math.random() * 0.8), z: Math.random() < 0.35 ? 1.7 : 0.9 + Math.random() * 0.3 }); // now and then a big one
           sfxWhoosh();
           watch("meteor", () => M.list.some(m => m.age > 0) && diverMode ? [diver.x, diver.y] : null);
         }
@@ -1584,6 +1584,51 @@
     if (Lv.dir > 0 ? Lv.x > W + L * 0.6 : Lv.x < -L * 0.6) { if (Lv.shiny) Lv.dir *= -1; else Lv.active = false; }
   }
 
+  // A shooting star, mirrored in the water: a bright head with a long tail, and a soft light that slides along below it.
+  function drawMeteor(m) {
+    const z = m.z || 1, p = m.age / 1.4, a = Math.sin(p * Math.PI), go = 270 * u * z, tail = 200 * u * z * Math.min(1, 0.25 + p * 1.6), drop = 0.17;
+    const x = m.x + m.dir * p * go, y = waveY(x) + (5 + p * 270 * z * drop) * u, tx = x - m.dir * tail, ty = Math.max(waveY(tx) + 2 * u, y - tail * drop), w = 1.7 * u * z;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    // the light in the water: a round glow pulled out into a long beam below the star, so it has no edges; it slants back along the path
+    const wide = 60 * u * z, long = H * 0.33;
+    ctx.save(); ctx.transform(1, 0, -m.dir * 0.2 * long / wide, long / wide, x - m.dir * 0.2 * long, y + long * 0.8); glow(0, 0, wide, "255,250,220", 0.26 * a); ctx.restore();
+    const g = ctx.createLinearGradient(x, y, tx, ty);
+    g.addColorStop(0, `rgba(255,252,230,${a.toFixed(3)})`); g.addColorStop(0.35, `rgba(190,220,255,${(0.5 * a).toFixed(3)})`); g.addColorStop(1, "rgba(150,200,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x, y - w); ctx.lineTo(tx, ty); ctx.lineTo(x, y + w); ctx.arc(x, y, w, Math.PI / 2, -Math.PI / 2, m.dir > 0); ctx.fill();
+    glow(x, y, 17 * u * z, "255,246,214", 0.85 * a);
+    ctx.restore();
+  }
+
+  // The round shadow of the earth on the moon. `off` runs from -1 (not yet there) through 0 (right over it) to 1 (gone again).
+  // The edge is soft. As long as part of the moon is lit the shadow looks dark; only when it covers everything does it glow red.
+  function earthShadow(x, y, r, off, red) {
+    const R = r * 2.6, sx = x + off * (R + r * 1.1), sy = y - off * r * 0.8, c = (a, b) => Math.round(a + (b - a) * red);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, TAU); ctx.clip();
+    const g = ctx.createRadialGradient(sx, sy, R * 0.82, sx, sy, R);
+    g.addColorStop(0, `rgb(${c(44, 122)},${c(30, 30)},${c(40, 18)})`); g.addColorStop(1, "rgba(110,52,40,0)");
+    ctx.fillStyle = g; ctx.fillRect(x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2);
+    if (red > 0) {
+      const h = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      h.addColorStop(0, `rgba(224,116,66,${red})`); h.addColorStop(1, `rgba(122,30,18,${red})`);
+      ctx.fillStyle = h; ctx.fillRect(x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2);
+    }
+    ctx.restore();
+  }
+
+  // The tower upside down in the water, in wavering slices: the wide foot at the surface, then the gallery and the lamp.
+  function lighthouseMirror(x, y, s, T, a) {
+    const wob = d => Math.sin(T * 2 + d * 0.14) * (1 + d * 0.022) * s, slice = (d, w, h, c, f) => { ctx.fillStyle = sca(c, a * f); ctx.fillRect(x - w / 2 * s + wob(d), y + d * s, w * s, h * s); };
+    for (let i = 0; i < 14; i++) slice(i * 6, 23 - i * 0.75, 5.3, i % 4 < 2 ? "#e8f8f0" : "#c85a5a", 0.95 - i * 0.02);
+    slice(84, 21, 3, "#c85a5a", 0.9);
+    const lamp = 0.7 + 0.3 * Math.sin(T * 3);
+    slice(88, 11, 10, "#dcffe6", 0.7 + 0.3 * lamp);
+    const lx = x + wob(93);
+    ctx.fillStyle = sca("#c85a5a", a * 0.9); ctx.beginPath(); ctx.moveTo(lx - 8 * s, y + 99 * s); ctx.lineTo(lx + 8 * s, y + 99 * s); ctx.lineTo(lx, y + 107 * s); ctx.fill();
+    glow(lx, y + 93 * s, 30 * s, hexRgb(sc("#dcffe6")).join(","), a * lamp * 0.8);
+  }
+
   // The sky moments and the ghost lighthouse are drawn on top, after the night has darkened the water.
   function drawWave6Sky(k) {
     const S = scene;
@@ -1597,30 +1642,16 @@
       if (S.spout.active && S.spout.depth > 2) drawSpout(S.spout, 0.6 * night);
     }
     // shooting stars streak across the surface and their light flickers down into the water
-    for (const m of S.meteor.list) {
-      if (m.age < 0) continue;
-      const p = m.age / 1.4, x = m.x + m.dir * p * 260 * u, y = 2 * u + p * 6 * u, a = Math.sin(p * Math.PI);
-      const g = ctx.createLinearGradient(x, y, x - m.dir * 110 * u, y - 4 * u);
-      g.addColorStop(0, `rgba(255,252,230,${a.toFixed(3)})`); g.addColorStop(1, "rgba(255,252,230,0)");
-      ctx.strokeStyle = g; ctx.lineWidth = 2.2 * u; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - m.dir * 110 * u, y - 4 * u); ctx.stroke();
-      const beam = ctx.createLinearGradient(0, waveY(x), 0, H * 0.5);
-      beam.addColorStop(0, `rgba(255,250,220,${(0.11 * a).toFixed(3)})`); beam.addColorStop(1, "rgba(255,250,220,0)");
-      ctx.fillStyle = beam;
-      ctx.beginPath(); ctx.moveTo(x - 20 * u, waveY(x)); ctx.lineTo(x + 20 * u, waveY(x)); ctx.lineTo(x + 60 * u, H * 0.5); ctx.lineTo(x - 60 * u, H * 0.5); ctx.fill();
-      ctx.strokeStyle = `rgba(255,250,220,${(0.6 * a).toFixed(3)})`; ctx.lineWidth = 1.5 * u;
-      ctx.beginPath(); ctx.moveTo(x - 30 * u, waveY(x - 30 * u) + 2 * u); ctx.lineTo(x + 30 * u, waveY(x + 30 * u) + 2 * u); ctx.stroke();
-    }
-    // a lunar eclipse: the full moon's reflection turns a deep copper red
+    for (const m of S.meteor.list) if (m.age >= 0) drawMeteor(m);
+    // a lunar eclipse: the shadow of the earth slides over the reflection of the full moon and turns it a deep copper red
     const E = S.eclipse;
     if (E.active && E.fade > 0 && S.moon) {
-      const m = S.moon, r = 16 * u, x = m.x + Math.sin(t * 0.8) * 2 * u, y = waveY(m.x) + 34 * u;
+      const r = 16 * u, x = S.moon.x + Math.sin(t * 0.8) * 2 * u, y = waveY(S.moon.x) + 34 * u;
+      const off = E.age < 22 ? -Math.max(0, 1 - E.age / 11) : Math.max(0, 1 - (45 - E.age) / 11), red = smooth(Math.max(0, Math.min(1, 1.45 - Math.abs(off) * 2.6)));
       ctx.fillStyle = `rgba(60,12,6,${(0.12 * E.fade).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.globalAlpha = E.fade * Math.max(0.3, night);
-      glow(x, y, r * 3.2, "214,84,48", 0.42);
-      const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-      g.addColorStop(0, "#d86a3a"); g.addColorStop(1, "#7a1e12");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.02, 0, TAU); ctx.fill();
+      ctx.save(); ctx.globalAlpha = Math.max(0.3, night);
+      glow(x, y, r * 3.6, "214,84,48", 0.45 * red);
+      earthShadow(x, y, r, off, red);
       ctx.restore();
     }
     // the ghost lighthouse: a lighthouse that is not there, whose beam sweeps through the water
@@ -1638,16 +1669,7 @@
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + Math.cos(ang - half) * len, ly + Math.sin(ang - half) * len); ctx.lineTo(lx + Math.cos(ang + half) * len, ly + Math.sin(ang + half) * len); ctx.closePath(); ctx.fill();
         ctx.restore();
-        // its reflection wavers just under the surface
-        ctx.save(); ctx.globalAlpha = 0.25 + 0.35 * night;
-        for (let i = 0; i < 12; i++) {
-          const y = top + 6 * u + i * 6 * u, w = (7 + i * 0.7) * u, off = Math.sin(t * 2 + i * 0.9) * 2.5 * u;
-          ctx.fillStyle = sca(i % 4 < 2 ? "#e8f8f0" : "#c85a5a", 0.5 * (1 - i / 14));
-          ctx.fillRect(lx - w / 2 + off, y, w, 5 * u);
-        }
-        const blink = 0.5 + 0.5 * Math.sin(t * 3);
-        ctx.fillStyle = sca("#dcffe6", 0.6 * blink); ctx.beginPath(); ctx.arc(lx, top + 82 * u, 5 * u, 0, TAU); ctx.fill();
-        ctx.restore();
+        lighthouseMirror(lx, top + 5 * u, u, t, 0.48 + 0.3 * night);
       };
       if (Lh.shiny) inPal("lighthouse", paint); else paint();
       if (!Lh.logged && diverMode) {
@@ -1678,8 +1700,8 @@
     meteor: () => {
       ctx.fillStyle = "#06101c"; ctx.fillRect(0, 0, TW, TH);
       ctx.fillStyle = "rgba(255,255,255,0.8)"; for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc((Math.sin(i * 12.9) * 0.5 + 0.5) * TW, (Math.sin(i * 78.2) * 0.5 + 0.5) * 44, 0.7, 0, TAU); ctx.fill(); }
-      const g = ctx.createLinearGradient(96, 18, 24, 4); g.addColorStop(0, "rgba(255,252,230,1)"); g.addColorStop(1, "rgba(255,252,230,0)");
-      ctx.strokeStyle = g; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(96, 18); ctx.lineTo(24, 4); ctx.stroke();
+      const g = ctx.createLinearGradient(98, 24, 14, 5); g.addColorStop(0, "rgba(255,252,230,1)"); g.addColorStop(0.35, "rgba(190,220,255,0.55)"); g.addColorStop(1, "rgba(150,200,255,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(98.5, 22); ctx.lineTo(14, 5); ctx.lineTo(97.5, 26); ctx.arc(98, 24, 2, Math.PI / 2, -Math.PI / 2, true); ctx.fill(); glow(98, 24, 13, "255,246,214", 0.9);
       ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 54); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 54 + Math.sin(x * 0.15) * 1.5); ctx.stroke();
       ctx.strokeStyle = "rgba(255,250,220,0.55)"; ctx.beginPath(); ctx.moveTo(70, 58); ctx.lineTo(104, 58); ctx.stroke();
     },
@@ -1695,8 +1717,7 @@
       const g = ctx.createLinearGradient(70, -10, 40, 84); g.addColorStop(0, sca("#dcffe6", 0.55)); g.addColorStop(1, sca("#dcffe6", 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(74, -10); ctx.lineTo(18, 84); ctx.lineTo(56, 84); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 10); for (let x = 0; x <= TW; x += 6) ctx.lineTo(x, 10 + Math.sin(x * 0.15) * 1.5); ctx.stroke();
-      for (let i = 0; i < 10; i++) { const w = 8 + i * 0.8; ctx.fillStyle = sca(i % 4 < 2 ? "#e8f8f0" : "#c85a5a", 0.7 * (1 - i / 12)); ctx.fillRect(74 - w / 2 + Math.sin(i * 0.9) * 2, 14 + i * 5, w, 4); }
-      ctx.fillStyle = sca("#dcffe6", 0.8); ctx.beginPath(); ctx.arc(74, 68, 4, 0, TAU); ctx.fill();
+      lighthouseMirror(74, 13, 0.6, 0.4, 0.9);
     },
   });
 

@@ -163,6 +163,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon; tussen haakjes van vóór deze ronde): walvisgezang 1,2 en 0,8 ms (1,1 en 0,1), bellenringen 1,5 en 0,7 (0,8 en 0,5), bait-ball 2,2 en 1,7 (2,2 en 1,5), onderzeeër 0,7 en 0,4 (0,3 en 0,2), kraken 1,0 en 1,1 (0,9 en 1,2).
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
+## Verbeterronde 5: licht en nacht (gebouwd)
+
+- **Zeevonk**: de grotere vonken hebben een zachte gloed. Achter vissen blijft een lichtstreep hangen, en achter de zwemmende duiker een lang lichtspoor dat langzaam dooft.
+- **Vallende sterren**: een heldere kop met een lange staart, iets dieper in het water weerspiegeld, zodat je hem ook op een telefoon ziet. Af en toe is er een grote. Eronder schuift een zachte lichtbaan door het water mee.
+- **Maansverduistering**: de ronde schaduw van de aarde schuift over de maan. Eerst is hij donker, en pas als de maan helemaal bedekt is, kleurt hij koperrood. Aan het eind schuift de schaduw er weer af.
+- **Kwallenbloei**: drie tinten door elkaar. Halverwege het scherm trekken de kwallen naar elkaar toe en loopt er een golf van slagen door de zwerm; daarna gaan ze weer uit elkaar.
+- **Spookvuurtoren**: de weerspiegeling is groter en duidelijker, met een brede voet, een omloop en een brandende lamp. Ook in het logboek.
+- **Spookduiker**: een zachte lichtrand, een lampje en twee slierten licht achter hem aan. Overdag en 's nachts beter te zien.
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon; tussen haakjes van vóór deze ronde): zeevonk 1,7 en 1,9 ms (1,1 en 1,3), vallende sterren 0,9 en 0,8 (0,7 en 0,7), maansverduistering 0,7 en 1,3 (1,1 en 1,0), kwallenbloei 0,9 en 1,5 (0,9 en 1,1), vuurtoren 0,1 en 0,2 (0,6 en 0,2), spookduiker 0,0 en 0,1 (0,1 en 0,0). De eerste versie van de zeevonk kostte 2,4 en 2,6 ms en is daarom zuiniger gemaakt.
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
 ## Voorstel voor verbeterrondes
 
 1. **Legendes**: `mermaid`, `leviathan`, `serpent`, `megalodon`.

@@ -787,6 +787,31 @@
     ctx.restore();
   }
 
+  // A swarm of jellyfish is not all one colour: some are a little warmer and some a little cooler.
+  function jellyTints(col) {
+    const c = col.split(",").map(Number), mix = (to, f) => c.map((v, i) => Math.round(v + (to[i] - v) * f)).join(",");
+    return [col, mix([255, 150, 190], 0.4), mix([150, 170, 255], 0.4)];
+  }
+  // Halfway across, the swarm draws together and a wave of beats runs through it. Then it loosens again.
+  function gatherBloom(B, k) {
+    const L = (B.list || []).filter(j => j.bloom && !j.shiny && j.x > -W * 0.3 && j.x < W * 1.3);
+    if (L.length < 3) return;
+    let cx = 0, cy = 0;
+    for (const j of L) { cx += j.x / L.length; cy += j.y / L.length; }
+    const g = smooth(Math.max(0, 1 - Math.abs(cx - W / 2) / (W * 0.5)));
+    if (g <= 0) return;
+    B.beat = (B.beat || 0) + 0.032 * k;
+    for (const j of L) {
+      j.x += (cx - j.x) * 0.005 * g * k; j.y += (cy - j.y) * 0.004 * g * k;
+      j.ph += Math.sin(B.beat - j.x / (90 * u) * j.bloom - j.ph) * 0.03 * g * k;
+      for (const o of L) {
+        if (o === j) continue;
+        const dx = j.x - o.x, dy = (j.y - o.y) * 0.7, d = Math.hypot(dx, dy), R = (j.r + o.r) * 1.5;
+        if (d > 0.01 && d < R) { const f = (1 - d / R) * 0.7 * u * k; j.x += dx / d * f; j.y += dy / d * f; }
+      }
+    }
+  }
+
   // ---- moments and rare things ----------------------------------------------
   function updateMore(k, dtSec) {
     const S = scene;
@@ -797,16 +822,17 @@
       B.timer = 150 + Math.random() * 120;
       if (claim(25)) {
         const side = Math.random() < 0.5 ? -1 : 1, n = 12 + Math.floor(Math.random() * 10), col = water.jelly[Math.floor(Math.random() * water.jelly.length)];
-        const [cr, cg, cb] = col.split(",").map(Number);
         B.logged = false;
         B.list = [];
+        const tints = jellyTints(col);
         const shinyBloom = momentShiny("jellybloom", B, 40 * u, () => { const j = B.list.find(x => scene.jellies.includes(x)); return j ? [j.x, j.y] : [-999, -999]; }, () => B.list.some(x => scene.jellies.includes(x)));
         for (let i = 0; i < n; i++) {
           const r = (8 + Math.random() * 12) * u;
+          const jcol = shinyBloom ? col : tints[i % 3], [jr, jg, jb] = jcol.split(",").map(Number);
           const j = {
             x: side < 0 ? -r * 2 - Math.random() * W * 0.6 : W + r * 2 + Math.random() * W * 0.6, y: H * (0.15 + Math.random() * 0.6), r,
-            ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.4, drift: Math.random() * TAU, col, tl: 2.2 + Math.random(),
-            hd: -side * (0.7 + Math.random() * 0.4), bloom: -side, shinyBase: rgbHue(cr, cg, cb),
+            ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.4, drift: Math.random() * TAU, col: jcol, tl: 2.2 + Math.random(),
+            hd: -side * (0.7 + Math.random() * 0.4), bloom: -side, shinyBase: rgbHue(jr, jg, jb),
           };
           S.jellies.push(j); B.list.push(j);
           if (shinyBloom) j.shiny = "jellybloom";
@@ -815,6 +841,7 @@
       }
     }
     if (S.jellies.some(j => j.bloom)) {
+      gatherBloom(B, k);
       const bj = !B.logged && S.jellies.find(j => j.bloom && lit(j.x, j.y, j.r));
       if (bj && hold("jellybloom", [bj.x, bj.y])) { B.logged = true; seen("jellybloom", [bj.x, bj.y]); sight("jelly", [bj.x, bj.y]); }
       S.jellies = S.jellies.filter(j => !j.bloom || j.shiny || (j.bloom > 0 ? j.x < W + j.r * 3 : j.x > -j.r * 3));
@@ -1114,6 +1141,38 @@
     if (M.dir > 0 ? M.x > W + M.size * 0.7 : M.x < -M.size * 0.7) { if (M.shiny) M.dir *= -1; else M.active = false; }
   }
 
+  // Where something swims, the water stays lit for a moment: a tail of light behind the fish and the diver.
+  function glowTrails(G, lv, k) {
+    const p = poke(), T = G.trail || (G.trail = []);
+    for (const q of T) q.a -= 0.014 * k;
+    while (T.length && T[0].a <= 0) T.shift();
+    if (p.on && lv > 0 && (!T.length || Math.hypot(p.x - T[T.length - 1].x, p.y - T[T.length - 1].y) > 11 * u)) T.push({ x: p.x, y: p.y, a: 1 });
+    ctx.globalCompositeOperation = "lighter";
+    if (lv > 0) {
+      ctx.fillStyle = `rgba(70,180,255,${(0.2 * lv).toFixed(3)})`;
+      for (const sp of scene.species) {
+        ctx.beginPath();
+        for (let i = 0; i < sp.fish.length; i += 3) {
+          const f = sp.fish[i], v = Math.hypot(f.vx, f.vy);
+          if (v < 0.1 * u) continue;
+          const w = sp.size * u * f.scale * 0.24, ax = f.vx / v, ay = f.vy / v;
+          for (const l of [22, 44]) {
+            const len = l * u * Math.min(1.4, 0.4 + v / u);
+            ctx.moveTo(f.x - ay * w, f.y + ax * w); ctx.lineTo(f.x - ax * len, f.y - ay * len); ctx.lineTo(f.x + ay * w, f.y - ax * w);
+          }
+        }
+        ctx.fill();
+      }
+    }
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let i = 1; i < T.length; i++) {
+      const q = T[i], o = T[i - 1];
+      if (Math.hypot(q.x - o.x, q.y - o.y) > 90 * u) continue; // the diver was put down somewhere else
+      glow(q.x, q.y, (10 + 16 * q.a) * u, "70,180,255", 0.22 * q.a);
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
   // Sea sparkle: tiny plankton light up wherever the water moves.
   function drawGlowtide(k) {
     const G = scene.glowtide;
@@ -1127,8 +1186,9 @@
         if (f && Math.random() < 0.5 * lv) G.sparks.push({ x: f.x, y: f.y, a: 0.9, r: (0.6 + Math.random()) * u });
       }
       const p = poke();
-      if (p.on) for (let n = 0; n < 3; n++) { const a = Math.random() * TAU, d = (Math.random() + Math.random()) * 15 * u; G.sparks.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, a: 1, r: (0.8 + Math.random() * 1.5) * u }); }
+      if (p.on) for (let n = 0; n < 3; n++) { const a = Math.random() * TAU, d = (Math.random() + Math.random()) * 15 * u; G.sparks.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, a: 1, r: (0.8 + Math.random() * 1.5) * u, own: true }); }
     }
+    glowTrails(G, lv, k);
     if (!G.sparks.length) return;
     if (G.sparks.length > 600) G.sparks.splice(0, G.sparks.length - 600);
     ctx.globalCompositeOperation = "lighter";
@@ -1137,6 +1197,7 @@
       if (s.a <= 0) return false;
       ctx.fillStyle = `rgba(90,200,255,${s.a * 0.8})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (1.5 - s.a * 0.5), 0, TAU); ctx.fill();
+      if (s.r > 1.9 * u && !s.own) glow(s.x, s.y, s.r * 6, "70,180,255", s.a * 0.28); // the bigger ones have a soft halo, but not right on top of the diver
       return true;
     });
     ctx.globalCompositeOperation = "source-over";
@@ -1163,7 +1224,7 @@
     sunfish: () => drawSunfish({ x: 60, y: 42, dir: 1, size: 80, ph: 0, yOff: 0 }),
     beluga: () => drawBeluga({ x: 62, y: 44, dir: 1, size: 100, ph: 0, yOff: 0 }),
     jellybloom: () => {
-      scene.jellies = Array.from({ length: 9 }, (_, i) => ({ x: 14 + (i * 37) % 96, y: 30 + (i * 23) % 40, r: 8 + (i % 3) * 2, ph: i, sp: 0, drift: i, col: "255,196,224", tl: 2.2, hd: 0, bloom: 1 }));
+      scene.jellies = Array.from({ length: 9 }, (_, i) => ({ x: 14 + (i * 37) % 96, y: 30 + (i * 23) % 40, r: 8 + (i % 3) * 2, ph: i, sp: 0, drift: i, col: jellyTints("255,196,224")[i % 3], tl: 2.2, hd: 0, bloom: 1 }));
       updateAndDrawJellies(0);
     },
     glowtide: () => {
@@ -1176,6 +1237,9 @@
         ctx.fillStyle = `rgba(90,200,255,${0.4 + (i % 4) * 0.15})`;
         ctx.beginPath(); ctx.arc(x, y, 0.8 + (i % 3) * 0.6, 0, TAU); ctx.fill();
       }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 7; i++) glow(64 - i * 7, 45 - i * 0.8 + Math.sin(i) * 1.5, 13 - i * 1.2, "70,180,255", 0.5 - i * 0.06);
       ctx.globalCompositeOperation = "source-over";
       drawFishShape(70, 46, 0.1, 16, "#0e2a3a", "#06141c", 0.5, false);
     },
