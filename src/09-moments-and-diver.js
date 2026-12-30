@@ -135,23 +135,58 @@
     for (let i = 24; i >= 0; i--) ctx.lineTo(mat[i][0], mat[i][1] + mat[i][2]);
     ctx.closePath(); ctx.fill();
     ctx.save(); ctx.translate(x, y); ctx.scale(faceOf(g), 1);
-    // ribs arch over the spine like a cage
-    ctx.strokeStyle = bone; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.5, L * 0.008);
-    for (let i = 0; i < 9; i++) {
-      const rx = -L * 0.1 + i * L * 0.04, ry = -L * 0.05;
-      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + L * 0.03, ry - L * (0.1 + Math.sin(i / 8 * Math.PI) * 0.05), rx + L * 0.06, 0); ctx.stroke();
+    // ribs arch over the spine like a cage; the far row is dimmer
+    const far = sh("#ddd6c2", 0.4), back = f => -L * 0.034 - Math.sin(f * Math.PI) * L * 0.03;
+    ctx.lineCap = "round";
+    for (const [c, dx, w] of [[far, 0.016, 0.007], [bone, 0, 0.0115]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, L * w); ctx.beginPath();
+      for (let i = 0; i < 9; i++) { const rx = (-0.1 + i * 0.04 + dx) * L, ry = -L * 0.055; ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + L * 0.035, ry - L * (0.12 + Math.sin(i / 8 * Math.PI) * 0.06), rx + L * 0.062, 0); }
+      ctx.stroke();
     }
-    ctx.fillStyle = bone;
+    // the spine: vertebrae that get smaller towards the tail, each with a spur on top
+    ctx.fillStyle = bone; ctx.beginPath();
     for (let i = 0; i < 22; i++) {
-      const f = i / 21, vx = -L * 0.45 + f * L * 0.75, vy = -L * 0.03 - Math.sin(f * Math.PI) * L * 0.03;
-      ctx.beginPath(); ctx.ellipse(vx, vy, L * 0.014 * (1 - f * 0.4), L * 0.02, 0, 0, TAU); ctx.fill();
+      const f = i / 21, vx = (-0.45 + f * 0.74) * L, vy = back(f), a = L * 0.0155 * (0.6 + f * 0.4), b = L * 0.019 * (0.65 + f * 0.35);
+      ctx.moveTo(vx + a, vy); ctx.ellipse(vx, vy, a, b, 0, 0, TAU);
+      ctx.moveTo(vx - a * 0.5, vy - b * 0.7); ctx.lineTo(vx - a * 0.75, vy - b * 2.1); ctx.lineTo(vx + a * 0.35, vy - b * 0.8);
     }
-    ctx.beginPath(); ctx.moveTo(L * 0.3, -L * 0.07); ctx.lineTo(L * 0.5, -L * 0.03); ctx.lineTo(L * 0.3, -L * 0.005); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = Math.max(1.5, L * 0.01);
-    ctx.beginPath(); ctx.moveTo(L * 0.3, 0); ctx.lineTo(L * 0.56, L * 0.005); ctx.moveTo(L * 0.31, -L * 0.04); ctx.lineTo(L * 0.57, -L * 0.05); ctx.stroke();
-    // bone-eating worms
-    ctx.fillStyle = "rgba(220,60,70,0.85)";
-    for (let i = 0; i < 26; i++) { const f = i / 25; ctx.beginPath(); ctx.arc(-L * 0.45 + f * L * 0.75 + Math.sin(t * 2 + i) * u, -L * 0.05 - Math.sin(f * Math.PI) * L * 0.03, L * 0.005, 0, TAU); ctx.fill(); }
+    ctx.fill();
+    // the skull: a high brow, the empty eye socket, a long tapering snout, and the bowed jaws below it
+    ctx.save(); ctx.scale(L, L);
+    ctx.lineCap = "round"; ctx.strokeStyle = far; ctx.lineWidth = 0.011; ctx.beginPath(); ctx.moveTo(0.335, -0.02); ctx.quadraticCurveTo(0.46, 0.004, 0.57, -0.022); ctx.stroke();
+    ctx.fillStyle = bone; ctx.beginPath(); ctx.moveTo(0.283, -0.045); ctx.bezierCurveTo(0.28, -0.1, 0.315, -0.128, 0.35, -0.122); ctx.bezierCurveTo(0.378, -0.118, 0.385, -0.1, 0.415, -0.094); ctx.bezierCurveTo(0.49, -0.082, 0.55, -0.058, 0.588, -0.03);
+    ctx.bezierCurveTo(0.53, -0.048, 0.46, -0.058, 0.415, -0.054); ctx.bezierCurveTo(0.385, -0.05, 0.378, -0.018, 0.345, -0.012); ctx.bezierCurveTo(0.31, -0.008, 0.288, -0.015, 0.283, -0.045); ctx.fill();
+    ctx.strokeStyle = bone; ctx.lineWidth = 0.016; ctx.beginPath(); ctx.moveTo(0.325, -0.012); ctx.quadraticCurveTo(0.45, 0.028, 0.582, -0.004); ctx.stroke();
+    ctx.fillStyle = sh("#1c1a20", 0.1); ctx.beginPath(); ctx.ellipse(0.357, -0.066, 0.019, 0.014, 0.25, 0, TAU); ctx.fill();
+    ctx.strokeStyle = far; ctx.lineWidth = 0.004; ctx.beginPath(); ctx.moveTo(0.4, -0.078); ctx.quadraticCurveTo(0.49, -0.07, 0.55, -0.046); ctx.stroke();
+    ctx.restore();
+    // bone-eating worms: little red plumes that sway
+    ctx.strokeStyle = "rgba(224,66,74,0.9)"; ctx.lineWidth = Math.max(0.8, L * 0.0035); ctx.beginPath();
+    for (let i = 0; i < 22; i += L < 160 ? 3 : 1) {
+      const f = (i + 0.5) / 22, wx = (-0.45 + f * 0.74) * L, wy = back(f) - L * 0.02, h = L * (0.017 + (i * 7 % 5) * 0.003), sw = Math.sin(t * 1.3 + i * 0.9) * h * 0.35;
+      ctx.moveTo(wx, wy); ctx.lineTo(wx + sw * 0.5, wy - h * 0.5);
+      for (const d of [-0.45, 0, 0.45]) { ctx.moveTo(wx + sw * 0.5, wy - h * 0.5); ctx.lineTo(wx + sw + d * h, wy - h * (1.15 - Math.abs(d) * 0.5)); }
+    }
+    ctx.stroke();
+    // brittle stars on the pale mat, waving their thin arms
+    ctx.strokeStyle = sh("#d88a5a"); ctx.lineWidth = Math.max(1, L * 0.005); ctx.beginPath();
+    for (const [f, q] of [[-0.33, 0], [0.02, 2], [0.22, 4]]) {
+      const bx = f * L, wx = x + faceOf(g) * bx;
+      if (wx < mat0 + L * 0.03 || wx > mat1 - L * 0.03) continue;
+      const by = sandY(wx) + 7 * u - y;
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + q, n = Math.sin(t * 0.8 + i * 2 + q) * 0.5, r = L * 0.024; ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(a + n) * r * 0.6, by + Math.sin(a + n) * r * 0.25, bx + Math.cos(a) * r, by + Math.sin(a) * r * 0.45); }
+    }
+    ctx.stroke();
+    // rattails: pale fish with a long thin tail, that nose along the bones
+    for (let i = 0; i < 3; i++) {
+      const go = Math.sin(t * 0.06 + i * 2.1), d = Math.cos(t * 0.06 + i * 2.1) < 0 ? -1 : 1, turn = d * Math.min(1, 0.25 + Math.abs(Math.cos(t * 0.06 + i * 2.1)) * 5), l = L * (0.075 + i * 0.008);
+      ctx.save(); ctx.translate((go * 0.3 + 0.03) * L, (-0.15 - i * 0.045) * L + Math.sin(t * 0.5 + i * 2) * L * 0.012); ctx.scale(turn * l, l); ctx.rotate(0.16);
+      const w = j => Math.sin(t * 2.6 + i - j * 3) * 0.06 * j;
+      ctx.fillStyle = sh("#a9b0ba", 0.1); ctx.beginPath(); ctx.moveTo(0.5, 0.02); ctx.bezierCurveTo(0.4, -0.16, 0.12, -0.17, -0.1, -0.09); ctx.quadraticCurveTo(-0.6, -0.04 + w(0.6), -1, w(1)); ctx.quadraticCurveTo(-0.55, 0.05 + w(0.6), -0.1, 0.1); ctx.bezierCurveTo(0.15, 0.16, 0.4, 0.13, 0.5, 0.02); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0.16, -0.13); ctx.lineTo(0.02, -0.29); ctx.lineTo(-0.02, -0.1); ctx.fill();
+      ctx.fillStyle = "#0e1014"; ctx.beginPath(); ctx.arc(0.33, -0.03, 0.045, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(0.345, -0.045, 0.014, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
     // hagfish weaving through the bones
     ctx.strokeStyle = sh("#c98a8a"); ctx.lineWidth = Math.max(2, L * 0.012);
     for (let i = 0; i < 3; i++) {
@@ -162,6 +197,45 @@
     }
     ctx.restore();
   }
+
+  // The light that finds on the floor give. It is drawn after the night has darkened the water, with the other lights.
+  function wonderLight(g, k) {
+    if (g.kind === "chest" && g.party > 0) {
+      // a dug-up treasure: golden rays out of the chest, and glitter that whirls up
+      const s = g.s, y = sandY(g.x) - s * 0.45, q = g.party, a = Math.min(1, (1 - q) * 10) * Math.min(1, q * 1.8), R = s * 3.8;
+      glow(g.x, y, s * 2.8, "255,206,100", 0.4 * a);
+      const G = ctx.createRadialGradient(g.x, y, s * 0.2, g.x, y, R);
+      G.addColorStop(0, `rgba(255,222,130,${(0.24 * a).toFixed(3)})`); G.addColorStop(0.45, `rgba(255,212,110,${(0.09 * a).toFixed(3)})`); G.addColorStop(1, "rgba(255,200,90,0)");
+      ctx.fillStyle = G; ctx.beginPath();
+      for (let i = 0; i < 7; i++) { const b = -Math.PI / 2 + (i - 3) * 0.4 + Math.sin(t * 0.5 + i) * 0.07, w = 0.05 + (i % 3) * 0.025; ctx.moveTo(g.x, y); ctx.lineTo(g.x + Math.cos(b - w) * R, y + Math.sin(b - w) * R); ctx.lineTo(g.x + Math.cos(b + w) * R, y + Math.sin(b + w) * R); }
+      ctx.fill();
+      for (let i = 0; i < 16; i++) { const p = (1 - q) * 1.5 - i * 0.035; if (p <= 0 || p >= 1) continue; const b = i * 2.4 + p * 5; star(g.x + Math.cos(b) * s * (0.25 + p * 0.9), y - p * s * 3.2 + Math.sin(b) * s * 0.15, s * (0.06 + (i % 3) * 0.035) * Math.sin(p * Math.PI) * (0.7 + 0.3 * Math.sin(t * 9 + i)), "rgba(255,240,180,0.95)"); }
+    }
+    if (g.kind === "clam" && (g.pearl === "gold" || g.beam > 0)) {
+      const s = g.s, y = sandY(g.x) + 5 * u - s * 0.38, rgb = g.beam > 0 ? g.beamCol : pearlRgb(g), open = g.pearl ? smooth(Math.max(0, Math.min(1, (g.open - 0.45) / 0.25))) : 0;
+      if (open > 0) {
+        glow(g.x, y, s * 1.7, rgb, (0.2 + 0.05 * Math.sin(t * 1.8) + 0.3 * night) * open);
+        // it glitters most while the shell is opening
+        for (const [dx, dy, ph] of [[-0.3, -0.24, 0], [0.34, -0.16, 2.2], [0.06, -0.46, 4.1]]) { const a = Math.max(0, Math.sin(t * 2.1 + ph)); if (a > 0.3) star(g.x + dx * s, y + dy * s, s * 0.17 * a, `rgba(255,248,215,${(0.95 * a * open).toFixed(3)})`); }
+      }
+      if (g.beam > 0) {
+        // found: a column of light rises out of the shell
+        g.beam = Math.max(0, g.beam - 0.006 * k);
+        const a = Math.min(1, (1 - g.beam) * 9) * Math.min(1, g.beam * 1.6), h = s * 4.4;
+        glow(g.x, y, s * 2.2, rgb, 0.6 * a);
+        for (const w of [1, 0.5]) { ctx.save(); ctx.translate(g.x, y - h * 0.8); ctx.scale(1, h / (s * w)); glow(0, 0, s * w, rgb, 0.6 * a); ctx.restore(); }
+      }
+    }
+    if (g.kind === "whalefall") {
+      // bacteria on the bones give a soft light that slowly breathes
+      const L = g.w, y = sandY(g.x) + 4 * u, d = faceOf(g), rgb = g.shiny ? "255,214,120" : "96,232,205", dark = 0.45 + 0.55 * Math.max(night, water.glow ? 1 : 0);
+      for (let i = 0; i < 8; i++) { const f = i / 7; glow(g.x + d * (-0.42 + f * 0.86) * L, y - L * (0.045 + 0.035 * Math.sin(f * Math.PI)), L * (0.075 + (i % 3) * 0.014), rgb, (0.3 + 0.13 * Math.sin(t * 0.8 - i * 0.9)) * dark); }
+      ctx.fillStyle = `rgba(${rgb},${(0.75 * dark).toFixed(3)})`; ctx.beginPath();
+      for (let i = 0; i < 26; i++) { const f = i / 25, r = L * 0.0028 * (0.6 + 0.6 * Math.abs(Math.sin(t * 0.9 + i * 2.3))), px = g.x + d * (-0.44 + f * 0.98) * L, py = y - L * (0.02 + 0.055 * Math.abs(Math.sin(i * 5.1))); ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
+      ctx.fill();
+    }
+  }
+  const pearlRgb = g => g.shiny ? "255,122,200" : "255,206,90";
 
   Object.assign(GROUND_DRAW, { volcano: drawVolcano, city: drawCity, whalefall: drawWhalefall });
 
@@ -1006,6 +1080,7 @@
       if (!kp || !(h.perch || kp.pts)) continue;
       const p = h.perch ? kp.at() : kp.pts[Math.min(h.seg, kp.pts.length - 1)];
       h.x = p[0] + 4 * u * h.dir; h.y = p[1];
+      if (h.found) glow(h.x, h.y - 2 * u, 24 * u, "255,214,110", 0.3 + 0.1 * Math.sin(t * 1.7 + h.k));
       ctx.globalAlpha = h.found ? 1 : 0.8;
       drawSeahorse({ px: h.x, py: h.y, s: 10 * u, dir: h.dir, ph: h.k, color: h.found ? "#f2b134" : kp.color });
       ctx.globalAlpha = 1;
@@ -1024,8 +1099,12 @@
       }
       if (h.flash > 0) {
         h.flash -= 0.02 * k;
-        ctx.strokeStyle = `rgba(255,230,150,${Math.max(0, h.flash)})`; ctx.lineWidth = 2 * u;
-        ctx.beginPath(); ctx.arc(h.x, h.y - 5 * u, (1 - h.flash) * 40 * u + 8 * u, 0, TAU); ctx.stroke();
+        // a soft burst of golden light, with sparks flying out of it
+        const f = Math.max(0, h.flash), out = 1 - f * f, R = (10 + out * 36) * u, hy = h.y - 5 * u;
+        glow(h.x, hy, R * 1.7, "255,214,110", 0.75 * f);
+        ctx.strokeStyle = `rgba(255,236,170,${(0.55 * f).toFixed(3)})`; ctx.lineWidth = 1.4 * u * (0.4 + f);
+        ctx.beginPath(); ctx.arc(h.x, hy, R, 0, TAU); ctx.stroke();
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + h.k, d = R * (i % 2 ? 1.25 : 0.8); star(h.x + Math.cos(a) * d, hy + Math.sin(a) * d, (i % 2 ? 4 : 2.8) * u * Math.min(1, f * 1.6), `rgba(255,246,210,${(0.95 * f).toFixed(3)})`); }
       }
     }
   }
@@ -1059,7 +1138,7 @@
     puff(T.x, sandY(T.x) + 4 * u, 30);
     sfxDig();
     buzz(70);
-    const g = { kind: "chest", x: T.x, w: 90 * u, s: 40 * u, mimic: Math.random() < 0.5, sparkles: Array.from({ length: 6 }, () => [Math.random() * 2 - 1, -0.6 - Math.random(), Math.random() * TAU]) };
+    const g = { kind: "chest", x: T.x, w: 90 * u, s: 40 * u, mimic: Math.random() < 0.5, dug: true, rise: 0, sparkles: Array.from({ length: 6 }, () => [Math.random() * 2 - 1, -0.6 - Math.random(), Math.random() * TAU]) };
     scene.ground.push(g);
     seen("chest");
     seen("treasure");

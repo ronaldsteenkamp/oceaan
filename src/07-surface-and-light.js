@@ -208,7 +208,7 @@
   }
 
   function updateAndDrawCoins(k) {
-    coins = coins.filter(c => {
+    coins = coins.filter((c, i) => {
       if (!c.landed) {
         c.vy += 0.05 * u * k;
         c.vx *= Math.pow(0.98, k); c.vy *= Math.pow(0.985, k);
@@ -217,8 +217,14 @@
         if (c.y >= g) { c.y = g; c.landed = true; }
       } else c.life -= k / 60;
       ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
-      ctx.fillStyle = sh("#f2c34a", -0.1);
-      ctx.beginPath(); ctx.ellipse(c.x, c.y, c.r * Math.max(0.15, Math.abs(Math.cos(c.rot))), c.r, 0, 0, TAU); ctx.fill();
+      // a coin with a rim and a raised middle, a soft shine around it, and a glint when it turns its face to you
+      const turn = Math.abs(Math.cos(c.rot)), cw = c.r * Math.max(0.15, turn);
+      if (!c.landed && i % 3 === 0) glow(c.x, c.y, c.r * 2.8, "255,206,100", 0.5);
+      ctx.fillStyle = sh("#d99a2a", -0.1);
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, cw, c.r, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = sh("#f7d267", -0.1);
+      ctx.beginPath(); ctx.ellipse(c.x - cw * 0.06, c.y - c.r * 0.06, cw * 0.74, c.r * 0.74, 0, 0, TAU); ctx.fill();
+      if (turn > 0.9) star(c.x - cw * 0.3, c.y - c.r * 0.35, c.r * 0.9 * (turn - 0.9) * 10, "rgba(255,252,230,0.95)");
       ctx.globalAlpha = 1;
       return c.life > 0;
     });
@@ -312,6 +318,7 @@
     }
     decorDo("lights", k);
     if (S.boat && night > 0.2) glow(S.boat.x, waveY(S.boat.x) - 2 * u, 40 * u, "255,210,140", 0.5 * night);
+    if (night > 0.1) for (const h of S.hidden) if (h.found) glow(h.x, h.y - 4 * u, (26 + 40 * Math.max(0, h.flash || 0)) * u, "255,214,110", (0.16 + 0.5 * Math.max(0, h.flash || 0)) * night);
     if (S.ghost) shinyDraw(S.ghost, () => drawGhost(k));
     if (S.kraken.active && S.kraken.eye) glow(S.kraken.eye.x, S.kraken.eye.y, 90 * u, "255,200,60", 0.35 * S.kraken.reach);
     if (S.serpent && S.serpent.active) shinyDraw(S.serpent, drawSerpentLight);
@@ -321,6 +328,7 @@
         glow(g.x, sandY(g.x) + 8 * u - g.s * 1.1, g.s * (0.9 + g.erupt), "255,120,40", 0.3 + 0.4 * g.erupt);
         for (const p of g.lava) if (!p.rest) glow(p.x, p.y, p.r * 3.4, "255,140,60", 0.3 * Math.min(1, p.life * 1.5));
       }
+      wonderLight(g, k);
       if (g.kind === "city" && g.lampX !== undefined) glow(g.lampX, g.lampY, g.s * 1.2, "255,220,140", 0.15 + 0.35 * glowF);
     }
     abyssGlows = abyssGlows.filter(p => {

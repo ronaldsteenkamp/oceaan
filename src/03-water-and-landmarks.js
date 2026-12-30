@@ -180,6 +180,7 @@
     ctx.lineTo(0.258 * L, -0.29 * L);
     ctx.lineTo(0.266 * L, -0.12 * L);
     ctx.fill();
+    if (!g.bare) { // the ghost ship moves its own sail and flag
     // yard and torn sail
     const yardY = mastTop + 0.08 * L;
     ctx.lineWidth = L * 0.008;
@@ -222,6 +223,7 @@
     ctx.stroke();
     ctx.fillStyle = sh("#141414");
     ctx.beginPath(); ctx.arc(sx - 0.004 * L, sy - 0.001 * L, 0.003 * L, 0, TAU); ctx.arc(sx + 0.004 * L, sy - 0.001 * L, 0.003 * L, 0, TAU); ctx.fill();
+    }
 
     // bowsprit
     ctx.strokeStyle = dark; ctx.lineWidth = L * 0.01;
@@ -350,9 +352,13 @@
     if (g.mimic === undefined) g.mimic = false;
     if (g.open === undefined) g.open = 0;
     // the diver opens it by swimming right up to it
-    if (!g.opened && diverMode && Math.hypot(diver.x - x, diver.y - (y - s * 0.45)) < s * 1.4) openChest(g);
-    if (g.opened && g.open < 1) g.open = Math.min(1, g.open + 0.025 * k);
-    if (g.opened && g.open > 0.55 && !g.revealed) { g.revealed = true; if (g.mimic) startMimic(g); else chestBurst(g); }
+    const rising = g.rise < 1;
+    if (!g.opened && !rising && diverMode && Math.hypot(diver.x - x, diver.y - (y - s * 0.45)) < s * 1.4) openChest(g);
+    // a dug-up chest pushes up out of the sand, and then its lid flies open by itself
+    if (rising) { g.rise = Math.min(1, g.rise + 0.02 * k); if (Math.random() < 0.25 * k) puff(x + (Math.random() - 0.5) * s, y, 2); if (g.rise >= 1) openChest(g); }
+    if (g.opened && g.open < 1) g.open = Math.min(1, g.open + (g.dug ? 0.07 : 0.025) * k);
+    if (g.opened && g.open > 0.55 && !g.revealed) { g.revealed = true; if (g.mimic) startMimic(g); else { chestBurst(g); if (g.dug) g.party = 1; } }
+    if (g.party > 0) g.party = Math.max(0, g.party - 0.005 * k);
     const op = g.open, gold = sh("#f2c34a", -0.1), wood = sh("#6b4527"), dark = sh("#2e1d10"), metal = sh("#a8873a");
     const treasure = !g.mimic && op > 0.1;
     // the glow of the gold, once the lid is up
@@ -363,6 +369,7 @@
     }
     ctx.save();
     ctx.translate(x, y);
+    if (rising) { ctx.beginPath(); ctx.rect(-s * 2, -s * 3, s * 4, s * 3.08); ctx.clip(); ctx.translate(0, s * 1.1 * (1 - smooth(g.rise))); ctx.rotate(Math.sin(g.rise * 22) * 0.05 * (1 - g.rise)); }
     // the lid swings on its hinge at the back: first it tilts up, then it stands open behind the box
     const front = op < 0.5;
     const lid = () => {
@@ -373,7 +380,7 @@
         ctx.restore();
       } else {
         // standing open: we see the inside of the lid, with the wooden rim along its top
-        const h = s * (0.15 + 0.35 * Math.min(1, (op - 0.5) / 0.5));
+        const h = s * (0.15 + 0.35 * Math.min(1, (op - 0.5) / 0.5)) * (1 + 0.3 * (g.party || 0) ** 6 * Math.sin((1 - (g.party || 0)) * 70)); // a dug-up lid shakes after it flew open
         ctx.fillStyle = dark;
         ctx.beginPath(); ctx.moveTo(-s * 0.55, -s * 0.5); ctx.lineTo(-s * 0.5, -s * 0.5 - h);
         ctx.quadraticCurveTo(0, -s * 0.7 - h, s * 0.5, -s * 0.5 - h); ctx.lineTo(s * 0.55, -s * 0.5); ctx.fill();

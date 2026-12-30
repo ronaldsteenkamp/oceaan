@@ -368,7 +368,7 @@
     try { return out.toDataURL("image/png"); } catch (e) { return ""; }
   }
 
-  function makeGhost() {
+  function makeGhost(bare) {
     const L = Math.min(W * 0.55, 420 * u);
     const c = document.createElement("canvas");
     // as sharp as the screen
@@ -377,7 +377,7 @@
     const saved = ctx;
     ctx = c.getContext("2d");
     ctx.scale(c.width / c.cw, c.height / c.ch);
-    drawWreck({ x: c.cw / 2, y0: c.ch * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif" });
+    drawWreck({ x: c.cw / 2, y0: c.ch * 0.72, w: L, tilt: 0.04, dir: 1, mastBroken: false, moray: null, look: "rif", bare });
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = "rgba(150,255,215,0.85)";
     ctx.fillRect(0, 0, c.cw, c.ch);
@@ -387,7 +387,7 @@
 
   function drawGhost(k) {
     const gs = scene.ghost;
-    if (!gs.img) gs.img = makeGhost();
+    if (!gs.img) gs.img = makeGhost(true);
     const w = gs.img.cw;
     gs.x += gs.dir * 0.15 * u * k;
     if (gs.dir > 0 && gs.x - w / 2 > W) gs.x = -w / 2;
@@ -401,6 +401,34 @@
     ctx.scale(faceOf(gs), 1);
     ctx.rotate(Math.sin(t * 0.3) * 0.03);
     ctx.drawImage(gs.img, -w / 2, -gs.img.ch * 0.72, w, gs.img.ch);
+    ghostSails(w / 1.5);
     ctx.restore();
+  }
+  // The torn sail and the flag flap slowly, as if there were a wind down here, and at the stern a lantern still burns.
+  function ghostSails(L) {
+    const mx = -0.02 * L, top = -0.62 * L, yard = top + 0.08 * L;
+    ctx.save(); ctx.rotate(0.04);
+    ctx.fillStyle = "rgb(158,247,212)"; ctx.strokeStyle = "rgb(140,232,196)"; ctx.lineCap = "round";
+    ctx.lineWidth = L * 0.008; ctx.beginPath(); ctx.moveTo(mx - 0.11 * L, yard + 0.01 * L); ctx.lineTo(mx + 0.12 * L, yard - 0.012 * L); ctx.stroke();
+    // the cloth hangs from the yard: the lower, the further it blows, and a wave runs down it
+    const blow = (f, d) => d * d * L * (0.035 + 0.018 * Math.sin(t * 0.7)) + d * L * 0.016 * Math.sin(t * 1.9 - d * 3.2 + f * 2.4);
+    const at = (f, d) => [mx + (0.11 - f * 0.21) * L + blow(f, d), yard + (-0.01 + f * 0.02) * L + d * 0.2 * L - Math.abs(blow(f, d)) * 0.25];
+    ctx.beginPath(); ctx.moveTo(...at(1, 0)); ctx.lineTo(...at(0, 0));
+    for (const d of [0.35, 0.7]) ctx.lineTo(...at(0, d));
+    for (let i = 0; i <= 9; i++) ctx.lineTo(...at(i / 9, 1 - (i % 2 ? 0.25 : 0) - (i === 3 || i === 6 ? 0.35 : 0)));
+    for (const d of [0.7, 0.35]) ctx.lineTo(...at(1, d * 0.75));
+    ctx.closePath(); ctx.fill();
+    const fly = i => Math.sin(t * 2.2 - i * 0.9) * 0.0022 * i * L;
+    ctx.beginPath(); ctx.moveTo(mx, top);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(mx + i * 0.015 * L, top + fly(i));
+    for (let i = 6; i >= 0; i--) ctx.lineTo(mx + i * 0.015 * L - (i === 4 ? 0.01 * L : 0), top + 0.055 * L + fly(i) - (i === 4 ? 0.015 * L : 0));
+    ctx.fill();
+    const lx = -0.47 * L, ly = -0.27 * L, f = 0.82 + 0.1 * Math.sin(t * 5.3) + 0.08 * Math.sin(t * 8.7);
+    ctx.globalAlpha = 0.75;
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(t * 1.1) * 0.14);
+    ctx.strokeStyle = "rgba(190,255,225,0.5)"; ctx.lineWidth = L * 0.004; ctx.beginPath(); ctx.moveTo(0, -0.03 * L); ctx.lineTo(0, -0.015 * L); ctx.stroke();
+    ctx.fillStyle = `rgba(255,226,140,${f.toFixed(3)})`; ctx.beginPath(); ctx.roundRect(-0.009 * L, -0.015 * L, 0.018 * L, 0.028 * L, 0.004 * L); ctx.fill();
+    glow(0, 0, 0.12 * L, "255,206,110", 0.75 * f);
+    ctx.restore(); ctx.restore();
   }
 

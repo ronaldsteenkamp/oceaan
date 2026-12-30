@@ -233,10 +233,11 @@
     for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.arc(i * s * 0.2, cy + Math.sin(i + g.ph * 3) * lip * 0.3, s * 0.035, 0, TAU); ctx.fill(); }
     if (g.pearl && g.open > 0.45) {
       const gold = g.pearl === "gold";
+      if (gold) glow(0, cy, s * 0.7, pearlRgb(g), 0.65 + 0.15 * Math.sin(t * 1.8)); // it shines from within
       ctx.fillStyle = gold ? sc("#f2c440") : sc("#f4f0ea");
-      ctx.beginPath(); ctx.arc(0, cy, s * (gold ? 0.17 : 0.12), 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, cy, s * (gold ? 0.19 : 0.12), 0, TAU); ctx.fill();
+      if (gold) glow(-s * 0.03, cy - s * 0.03, s * 0.17, "255,250,225", 0.75);
       ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(-s * 0.04, cy - s * 0.04, s * 0.035, 0, TAU); ctx.fill();
-      if (gold) { const tw = 0.5 + 0.5 * Math.sin(t * 3); ctx.fillStyle = `rgba(255,240,170,${0.25 * tw})`; ctx.beginPath(); ctx.arc(0, cy, s * 0.3, 0, TAU); ctx.fill(); }
     }
     // lower shell with a wavy rim
     ctx.fillStyle = shell;
@@ -260,6 +261,7 @@
       if (only && g !== only) continue;
       if (g.kind !== "clam" || Math.hypot(x - g.x, y - (sandY(g.x) - g.s * 0.35)) > g.s * 1.2) continue;
       if (g.pearl === "gold" && g.open > 0.45) {
+        g.beam = 1; g.beamCol = pearlRgb(g);
         g.pearl = null;
         seen("goldpearl");
         sfxChest();

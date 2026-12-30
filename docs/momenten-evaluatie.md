@@ -174,6 +174,16 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon; tussen haakjes van vóór deze ronde): zeevonk 1,7 en 1,9 ms (1,1 en 1,3), vallende sterren 0,9 en 0,8 (0,7 en 0,7), maansverduistering 0,7 en 1,3 (1,1 en 1,0), kwallenbloei 0,9 en 1,5 (0,9 en 1,1), vuurtoren 0,1 en 0,2 (0,6 en 0,2), spookduiker 0,0 en 0,1 (0,1 en 0,0). De eerste versie van de zeevonk kostte 2,4 en 2,6 ms en is daarom zuiniger gemaakt.
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
+## Verbeterronde 6: schatten en wonderen (gebouwd)
+
+- **Schat**: de opgegraven kist duwt zich schuddend uit het zand omhoog, en dan vliegt het deksel vanzelf open. Er komen gouden stralen, munten en opdwarrelende glinsters uit. Net als eerst zit er in de helft van de gevallen een octopus in; dan is er geen gouden licht.
+- **Opdracht** (de zeepaardjes): in plaats van een egale ring een zachte gouden gloed met vonkjes. Een gevonden zeepaardje blijft zacht gloeien, ook in het donker. De munten hebben overal in het spel een rand, een glans en een glinstering.
+- **Gouden parel**: gloeit van binnenuit en schijnt door de dieren ervoor heen. Rond de open schelp fonkelt het, en bij het vinden stijgt er een zuil van licht op.
+- **Walvisval**: een duidelijke schedel met oogkas en gebogen kaken, een dubbele rij ribben, rode pluimpjes van de botwormen, slangsterren en drie rattenstaartvissen. Bacteriën op de botten geven een zacht licht dat langzaam ademt.
+- **Spookschip**: het gescheurde zeil en de vlag wapperen, en achterop brandt een lantaarn.
+- **Tekentijd**: schat 1,3 en 0,6 ms (computer en telefoon, het moment min dezelfde oceaan zonder; was 0,0 en 0,1), en alleen de paar seconden dat de kist opengaat. Opdracht 0,5 en 0,4 ms (was 0,0). Parel, walvisval en spookschip zijn er altijd, dus daar is het hele beeld vergeleken met dat van vóór deze ronde: parel 0,0 en 0,1 ms erbij, walvisval 0,5 en 0,5, spookschip 0,3 en 0,2.
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
 ## Voorstel voor verbeterrondes
 
 1. **Legendes**: `mermaid`, `leviathan`, `serpent`, `megalodon`.
