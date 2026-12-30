@@ -843,7 +843,7 @@
           const dir = Math.random() < 0.5 ? 1 : -1, n = 8 + Math.floor(Math.random() * 7);
           Hh.logged = false;
           for (let i = 0; i < n; i++) {
-            const h = { x: dir > 0 ? -20 * u - Math.random() * 260 * u : W + 20 * u + Math.random() * 260 * u, y: H * (0.08 + Math.random() * 0.2), dir, s: (9 + Math.random() * 3) * u, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5 };
+            const h = { x: dir > 0 ? -20 * u - Math.random() * 260 * u : W + 20 * u + Math.random() * 260 * u, y: H * (0.08 + Math.random() * 0.2), dir, s: (12.5 + Math.random() * 4) * u, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5, air: 3 + Math.random() * 12, up: 0 };
             Hh.list.push(h);
             maybeShiny("hatchlings", h, h.s, () => [h.x, h.cy || h.y], () => scene.hatch.list.includes(h));
           }
@@ -915,16 +915,16 @@
     });
   }
 
-  function drawHatchling(x, y, dir, s, ph) {
+  function drawHatchling(x, y, dir, s, ph, tilt = 0) {
     const skin = sh("#5a5e48"), shell = sh("#4a4430"), ridge = sh("#6e6648"), belly = sh("#c8c098");
-    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(tilt);
     ctx.fillStyle = skin;
     // big front flippers paddle hard, small back flippers steer
     for (const sd of [-1, 1]) {
-      ctx.save(); ctx.translate(s * 0.18, sd * s * 0.12); ctx.rotate(sd * (0.7 + Math.sin(ph) * 0.6));
-      ctx.beginPath(); ctx.ellipse(-s * 0.2, 0, s * 0.34, s * 0.09, 0, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(s * 0.18, sd * s * 0.12); ctx.rotate(sd * (0.95 + Math.sin(ph) * 0.5));
+      ctx.beginPath(); ctx.ellipse(-s * 0.25, 0, s * 0.37, s * 0.1, 0, 0, TAU); ctx.fill(); ctx.restore();
       ctx.save(); ctx.translate(-s * 0.3, sd * s * 0.12); ctx.rotate(sd * (0.9 + Math.sin(ph + 1) * 0.3));
-      ctx.beginPath(); ctx.ellipse(-s * 0.06, 0, s * 0.12, s * 0.05, 0, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(-s * 0.12, 0, s * 0.18, s * 0.07, 0, 0, TAU); ctx.fill(); ctx.restore();
     }
     ctx.beginPath(); ctx.ellipse(s * 0.48, 0, s * 0.17, s * 0.13, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(0, s * 0.12, s * 0.36, s * 0.1, 0, 0, TAU); ctx.fill();
@@ -942,11 +942,18 @@
     const Hh = scene.hatch;
     for (let i = Hh.list.length - 1; i >= 0; i--) {
       const h = Hh.list[i];
-      h.ph += 0.2 * k; h.x += h.dir * h.sp * u * k;
-      const y = Math.max(h.y + Math.sin(h.ph * 0.3) * 6 * u, water.surface ? waveY(h.x) + 8 * u : 0);
+      // now and then one paddles up, floats at the surface for a breath of air and goes down again
+      h.air -= k / 60;
+      if (h.air < -5) h.air = 9 + Math.random() * 8;
+      const wants = h.air < 0 && h.air > -3.6 ? 1 : 0, rest = Math.max(0, h.up - 0.75) * 4, line = water.surface ? waveY(h.x) + h.s * 0.3 : 0;
+      h.up += Math.max(-0.014, Math.min(0.014, wants - h.up)) * k;
+      h.ph += 0.2 * k * (1 - 0.75 * rest); h.x += h.dir * h.sp * u * k * (1 - 0.7 * rest);
+      const up = smooth(h.up), low = Math.max(h.y + Math.sin(h.ph * 0.3) * 6 * u, line + h.s * 0.4), y = low + (line - low) * up;
+      if (h.cy !== undefined && k > 0) h.tilt = (h.tilt || 0) + (Math.max(-0.7, Math.min(0.7, (y - h.cy) / (k * u) * 0.5)) - (h.tilt || 0)) * Math.min(1, 0.12 * k);
+      if (rest < 0.5 && Math.random() < 0.035 * k) bubbles.push({ x: h.x - h.dir * h.s * 0.5, y: y - h.s * 0.1, r: (0.7 + Math.random() * 0.8) * u, ph: Math.random() * TAU });
       if (!Hh.logged && spot("hatchlings", h.x, h.cy || h.y, h.s)) { Hh.logged = true; seen("hatchlings", [h.x, h.cy || h.y]); sight("turtle", [h.x, h.cy || h.y]); }
       h.cy = y;
-      shinyDraw(h, () => drawHatchling(h.x, y, h.dir, h.s, h.ph));
+      shinyDraw(h, () => drawHatchling(h.x, y, h.dir, h.s, h.ph, h.tilt));
       if (h.dir > 0 ? h.x > W + 30 * u : h.x < -30 * u) { if (h.shiny) h.dir *= -1; else Hh.list.splice(i, 1); }
     }
   }

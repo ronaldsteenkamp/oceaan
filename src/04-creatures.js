@@ -77,6 +77,7 @@
   function updateFish(k) {
     const R = 55 * u, R2 = R * R;
     const fears = fearSources(), storm = stormLevel(); // in a storm the schools go down to calmer water
+    const feast = coralSpawn.length ? coralSpawn.filter(p => p.tasty && !p.eaten) : coralSpawn; // coral eggs are a treat
     for (const sp of scene.species) {
       const S = sp.size * u * 3.2;
       const list = sp.fish;
@@ -110,6 +111,11 @@
             ax += (best.x - f.x) / d * 0.08 * u; ay += (best.y - f.y) / d * 0.08 * u;
             if (d < 6 * u) best.eaten = true;
           }
+        }
+        if (feast.length && !sp.predator && !sp.lantern) {
+          let best = null, bd = 130 * u;
+          for (const p of feast) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; best = p; } }
+          if (best) { ax += (best.x - f.x) / (bd || 1) * 0.06 * u; ay += (best.y - f.y) / (bd || 1) * 0.06 * u; if (bd < 7 * u) best.eaten = true; }
         }
         ax += current * 0.006 * u;
         ay += Math.sin(t * 1.1 + f.x * 0.012) * 0.004 * u; // a slow wave rolls through the school
@@ -301,10 +307,12 @@
   function drawCrab(c, k) {
     const flee = near(c.x, crabY(c.x), 110 * u);
     if (flee && !c.leaving) { c.dir = Math.sign(c.x - diver.x) || 1; c.pause = 0; }
-    if (c.pause > 0 && !c.leaving) c.pause -= k / 60;
+    if (flee) c.halt = 0;
+    if (c.halt > 0) c.halt -= k / 60; // a crab in the march that stops for a moment (see 12-lagoon-and-sargasso.js)
+    else if (c.pause > 0 && !c.leaving) c.pause -= k / 60;
     else {
-      c.x += c.dir * c.speed * u * k * (1 + flee * 3) * (c.leaving ? 1 : nightPace());
-      c.leg += 0.35 * k * (1 + flee * 2);
+      c.x += c.dir * c.speed * u * k * (1 + flee * 3) * (c.rush > 0 ? 1.7 : 1) * (c.leaving ? 1 : nightPace());
+      c.leg += 0.35 * k * (1 + flee * 2) * (c.rush > 0 ? 1.5 : 1);
       if (!c.leaving && Math.random() < 0.004 * k) c.pause = 1 + Math.random() * 3;
       if (!c.leaving && Math.random() < 0.002 * k) c.dir *= -1;
     }
@@ -314,7 +322,7 @@
       if (c.x > scene.floorR - 20) c.dir = -1;
     }
     if (flee > 0.3 && !(scene.decor && scene.decor.crabY) && Math.random() < 0.3 * k) puff(c.x, sandY(c.x) + 5 * u, 1);
-    drawCrabShape(c, c.x, crabY(c.x) + 5 * u);
+    drawCrabShape(c, c.x, crabY(c.x) + 5 * u + (c.lane || 0));
   }
 
   function drawStarfish(f) {

@@ -514,6 +514,20 @@
     }
   }
 
+  // Spawning. A few pairs of a school break away, circle round each other ever faster, shoot up side by side and leave their
+  // eggs at the top. The eggs drift down in a soft cloud; near the end you see the little ones wriggle inside.
+  const DANCE = 2.8, DASH = 0.55;
+  function layEggs(P, sp, n) {
+    if (!eggs.length) {
+      watch("spawning", () => eggs.length ? eggs.map(e => [e.x, e.y]) : null, 10 * u);
+      if (!scene.spawnMoment) scene.spawnMoment = {};
+      momentShiny("spawning", scene.spawnMoment, 20 * u, () => eggs.length ? [eggs[0].x, eggs[0].y] : [-999, -999], () => eggs.length > 0);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = (0.15 + Math.random() * 0.75) * u;
+      eggs.push({ x: P.x, y: P.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 0.25 * u, wait: i * 0.05, age: 0, life: 8 + Math.random() * 3, sp });
+    }
+  }
   function updateSpawning(k, dtSec) {
     const S = scene;
     S.spawnTimer -= dtSec;
@@ -523,21 +537,51 @@
         .sort((a, b) => a.fish.length / a.count - b.fish.length / b.count);
       const sp = cands[0];
       if (sp) {
-        // the thick of one school lays them, fish by fish; the middle of all fish can lie in empty water between two schools
+        // the thick of one school lays them; the middle of all fish can lie in empty water between two schools
         const near = f => sp.fish.filter(o => Math.hypot(o.x - f.x, o.y - f.y) < 70 * u);
         let group = [];
         for (let i = 0; i < sp.fish.length; i += Math.ceil(sp.fish.length / 12)) { const g = near(sp.fish[i]); if (g.length > group.length) group = g; }
-        for (let i = 0; i < 24; i++) { const from = group[Math.floor(Math.random() * group.length)]; eggs.push({ x: from.x, y: from.y, from, wait: i * 0.07, age: 0, life: 8 + Math.random() * 3, sp }); }
-        watch("spawning", () => eggs.length ? eggs.map(e => [e.x, e.y]) : null, 10 * u);
-        if (!S.spawnMoment) S.spawnMoment = {};
-        momentShiny("spawning", S.spawnMoment, 20 * u, () => eggs.length ? [eggs[0].x, eggs[0].y] : [-999, -999], () => eggs.length > 0);
+        const free = group.slice(), pairs = [];
+        while (free.length && pairs.length < 3 && (free.length > 1 || !pairs.length)) {
+          const a = free.splice(Math.floor(Math.random() * free.length), 1)[0];
+          free.sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
+          const two = free.length ? [a, free.shift()] : [a];
+          pairs.push({ two, x: (a.x + two[two.length - 1].x) / 2, y: (a.y + two[two.length - 1].y) / 2, a: Math.atan2(a.y - two[two.length - 1].y, a.x - two[two.length - 1].x), spin: Math.random() < 0.5 ? 1 : -1, age: -pairs.length * 0.35 });
+        }
+        S.spawnDance = { sp, pairs, share: Math.round(24 / pairs.length) };
       }
     }
-    ctx.fillStyle = `rgba(${S.spawnMoment && S.spawnMoment.shiny ? MOMENT_GLOW.spawning[1] : MOMENT_GLOW.spawning[0]},0.8)`;
+    const D = S.spawnDance;
+    if (D) {
+      const L = D.sp.size * u;
+      for (const P of D.pairs) {
+        P.age += dtSec;
+        P.two = P.two.filter(f => D.sp.fish.includes(f));
+        // a diver who comes too close does not stop them, but they hurry
+        if (P.age > 0 && P.age < DANCE && near(P.x, P.y, 70 * u) > 0) P.age = DANCE;
+        if (P.age >= DANCE + DASH || !P.two.length) { layEggs(P, D.sp, D.share); P.done = true; continue; }
+        if (P.age < 0) continue;
+        const wind = Math.min(1, P.age / DANCE), dash = Math.max(0, (P.age - DANCE) / DASH), r = L * (2.2 - 0.9 * wind) * (1 - 0.6 * dash);
+        P.a += P.spin * (0.035 + 0.11 * wind) * (1 - dash) * k;
+        P.y = Math.max((water.surface ? waveY(P.x) : 0) + L * 2, P.y - (0.12 + dash * 4.2) * u * k);
+        P.x += current * 0.2 * u * k;
+        P.two.forEach((f, i) => {
+          const a = P.a + i * Math.PI, hold = Math.min(1, P.age * 1.2) * 0.3;
+          const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r * 0.55, dx = (x - f.x) * hold, dy = (y - f.y) * hold;
+          f.x += dx * k; f.y += dy * k;
+          f.vx = Math.max(-2, Math.min(2, dx / u)) * u * 0.8; f.vy = Math.max(-2, Math.min(2, dy / u)) * u * 0.8;
+          f.ph += (0.1 + 0.25 * wind) * k;
+        });
+      }
+      D.pairs = D.pairs.filter(P => !P.done);
+      if (!D.pairs.length) S.spawnDance = null;
+    }
+    if (!eggs.length) return;
     eggs = eggs.filter(e => {
-      if (e.wait > 0) { e.wait -= dtSec; e.x = e.from.x + (Math.random() - 0.5) * 8 * u; e.y = e.from.y + (Math.random() - 0.2) * 5 * u; return true; }
+      if (e.wait > 0) { e.wait -= dtSec; return true; }
       e.life -= dtSec; e.age += dtSec;
-      e.y += 0.05 * u * k; e.x += (current * 0.4 + Math.sin(t + e.life) * 0.1) * k;
+      e.vx *= Math.pow(0.95, k); e.vy *= Math.pow(0.95, k);
+      e.y += (e.vy + 0.05 * u) * k; e.x += (e.vx + current * 0.4 + Math.sin(t + e.life) * 0.1) * k;
       if (e.life <= 0) {
         if (e.sp.fish.length < e.sp.count * 1.4 && Math.random() < 0.6) {
           const a = Math.random() * TAU;
@@ -548,38 +592,67 @@
         }
         return false;
       }
-      ctx.beginPath(); ctx.arc(e.x, e.y, 1.3 * u * Math.min(1, 0.2 + e.age * 2, 0.2 + e.life * 2), 0, TAU); ctx.fill();
       return true;
     });
+    drawEggCloud(1);
+  }
+  // drawn with the fish, and once more after the dark has been laid over the water (see drawWave6Sky)
+  function drawEggCloud(a) {
+    const out = eggs.filter(e => !(e.wait > 0)), rgb = MOMENT_GLOW.spawning[scene.spawnMoment && scene.spawnMoment.shiny ? 1 : 0];
+    if (!out.length) return;
+    ctx.save(); ctx.globalAlpha *= a;
+    for (let i = 0; i < out.length; i += 4) { const e = out[i]; glow(e.x, e.y, 18 * u, rgb, 0.2 * Math.min(1, e.age, e.life)); }
+    drawEggs(out, rgb);
+    ctx.restore();
+  }
+  // see-through little balls with a bright yolk; twitch: the last seconds, when the fish inside wants out
+  function drawEggs(list, rgb) {
+    const size = e => 1.9 * u * Math.min(1, 0.2 + e.age * 2, 0.2 + e.life * 2), dots = (r, x, y) => {
+      ctx.beginPath(); for (const e of list) { const q = size(e) * r, tw = e.life < 2 ? Math.sin(t * 14 + e.life * 9) * 0.35 * u : 0, ex = e.x + tw + x * u, ey = e.y + y * u; ctx.moveTo(ex + q, ey); ctx.arc(ex, ey, q, 0, TAU); }
+      ctx.fill();
+    };
+    ctx.fillStyle = `rgba(${rgb},0.4)`; dots(1, 0, 0);
+    ctx.fillStyle = `rgba(${rgb},0.95)`; dots(0.55, 0.2, 0.2);
+    ctx.fillStyle = "rgba(20,26,34,0.8)"; ctx.beginPath();
+    for (const e of list) if (e.life < 3) { const x = e.x + Math.sin(t * 14 + e.life * 9) * 0.35 * u, r = 0.55 * u * Math.min(1, 3 - e.life); ctx.moveTo(x + r, e.y); ctx.arc(x, e.y, r, 0, TAU); }
+    ctx.fill();
   }
 
   function drawCoralSpawn(k) {
     const corals = scene.ground.filter(g => g.kind === "coral");
     if (corals.length && scene.moon.phase >= 0.97 && night > 0.6 && water.surface) {
-      // on a full-moon night the reef releases its eggs all at once
+      // on a full-moon night the reef releases its eggs, wave after wave: every coral at the same moment
       if (!scene.coralMoment) { scene.coralMoment = {}; momentShiny("coralspawn", scene.coralMoment, 30 * u, () => coralSpawn.length ? [coralSpawn[0].x, coralSpawn[0].y] : [-999, -999], () => coralSpawn.length > 0); }
+      const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 0.75), 3);
       // the more there are, the slower new ones come, so there are never too many
-      if (Math.random() < 0.6 * k * (1 - coralSpawn.length / 400)) {
-        const g = corals[Math.floor(Math.random() * corals.length)], p = g.parts[Math.floor(Math.random() * g.parts.length)];
-        coralSpawn.push({ x: g.x + p.dx + (Math.random() - 0.5) * 20 * u, y: sandY(g.x + p.dx) - 15 * u, vy: -(0.3 + Math.random() * 0.4) * u, r: (1.2 + Math.random() * 1.5) * u, ph: Math.random() * TAU });
+      for (let n = (0.05 + 2.8 * wave) * k * (1 - coralSpawn.length / 400); n > 0; n--) {
+        if (Math.random() > n) continue;
+        const g = corals[Math.floor(Math.random() * corals.length)], p = g.parts[Math.floor(Math.random() * g.parts.length)], x = g.x + p.dx + (Math.random() - 0.5) * 20 * u, y = sandY(g.x + p.dx) - (8 + Math.random() * 16) * u;
+        // most fall apart low above the reef, only a few make it to the surface
+        coralSpawn.push({ x, y, top: y * (1 - 0.25 - 0.75 * Math.sqrt(Math.random())), vx: (Math.random() + Math.random() - 1) * 0.42 * u, vy: -(0.35 + Math.random() * 0.4) * u, r: (1.5 + Math.random() * 1.6) * u, ph: Math.random() * TAU, tasty: Math.random() < 0.08 });
       }
       const cp = !scene.coralLogged && coralSpawn.find(p => lit(p.x, p.y, 10 * u));
       if (cp && hold("coralspawn", [cp.x, cp.y])) { scene.coralLogged = true; seen("coralspawn", [cp.x, cp.y]); }
     }
     coralSpawn = coralSpawn.filter(p => {
-      p.y += p.vy * k; p.x += (Math.sin(t + p.ph) * 0.2 + current * 0.5) * k;
+      p.y += p.vy * k; p.x += (p.vx + Math.sin(t * 0.8 + p.y / (90 * u)) * 0.35 * u + current * 0.5) * k;
       p.age = (p.age || 0) + 0.03 * k;
-      return p.y > 0;
+      return !p.eaten && p.y > p.top;
     });
     drawCoralEggs(0.85);
   }
-  // Drawn with the corals, and once more after the dark has been laid over the water (see drawWave6Sky): the pale bundles
-  // catch the light of the full moon.
+  // Drawn with the corals, and once more after the dark has been laid over the water (see drawWave6Sky): the pink bundles
+  // catch the light of the full moon. A bundle is a few eggs stuck together.
   function drawCoralEggs(a) {
     if (!coralSpawn.length) return;
-    ctx.fillStyle = `rgba(${scene.coralMoment && scene.coralMoment.shiny ? MOMENT_GLOW.coralspawn[1] : MOMENT_GLOW.coralspawn[0]},${a.toFixed(3)})`;
-    ctx.beginPath();
-    for (const p of coralSpawn) { const r = p.r * Math.min(1, 0.2 + (p.age || 0)); ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU); }
+    const rgb = MOMENT_GLOW.coralspawn[scene.coralMoment && scene.coralMoment.shiny ? 1 : 0];
+    const size = p => p.r * Math.min(1, 0.2 + (p.age || 0), 0.1 + (p.y - p.top) / (70 * u));
+    if (a < 0.8) { ctx.fillStyle = `rgba(${rgb},${(a * 0.22).toFixed(3)})`; ctx.beginPath(); for (const p of coralSpawn) { const r = size(p) * 2.6; ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU); } ctx.fill(); }
+    drawBundles(coralSpawn, size, rgb, a);
+  }
+  function drawBundles(list, size, rgb, a) {
+    ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; ctx.beginPath();
+    for (const p of list) { const r = size(p), c = Math.cos(p.ph) * r * 0.5, s = Math.sin(p.ph) * r * 0.5; for (const q of [-1, 1]) { ctx.moveTo(p.x + c * q + r * 0.75, p.y + s * q); ctx.arc(p.x + c * q, p.y + s * q, r * 0.75, 0, TAU); } }
     ctx.fill();
   }
 

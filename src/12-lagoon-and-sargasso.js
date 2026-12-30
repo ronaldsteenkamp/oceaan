@@ -404,6 +404,21 @@
   }
   // A quake on the floor: a low bank of silt that rises along the whole width, and pebbles that hop and roll. They lie still
   // when it is over and sink into the sand.
+  // A glass eel: see-through and thin, with a silver shine along the back, a dark thread of a gut and a tiny eye.
+  function drawGlassEel(x, y, dir, s, ph) {
+    const gold = shinyPal && shinyPal.body, w = s * 0.13, amp = s * 0.14, N = 9, at = f => y + Math.sin(ph - f * 5) * amp * (0.25 + f);
+    const line = (a, b, dy) => { ctx.beginPath(); for (let j = 0; j <= N; j++) { const f = a + (b - a) * j / N; ctx[j ? "lineTo" : "moveTo"](x - dir * f * s, at(f) + dy); } ctx.stroke(); };
+    ctx.lineCap = ctx.lineJoin = "round";
+    // a body that runs to a point: one outline along the back and back along the belly
+    ctx.fillStyle = gold ? rgbaOf(gold, 0.75) : "rgba(205,232,240,0.42)"; ctx.beginPath();
+    for (let j = 0; j <= N; j++) { const f = j / N; ctx.lineTo(x - dir * f * s, at(f) - w * 0.5 * Math.min(1, 0.55 + f * 4) * (1 - f * f * 0.9)); }
+    for (let j = N; j >= 0; j--) { const f = j / N; ctx.lineTo(x - dir * f * s, at(f) + w * 0.5 * Math.min(1, 0.55 + f * 4) * (1 - f * f * 0.9)); }
+    ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(x, at(0), w * 0.28, 0, TAU); ctx.fill();
+    ctx.lineWidth = w * 0.24; ctx.strokeStyle = "rgba(60,40,50,0.4)"; line(0.14, 0.5, w * 0.12);
+    ctx.strokeStyle = gold ? "rgba(255,246,205,0.9)" : "rgba(244,252,255,0.75)"; line(0.06, 0.92, -w * 0.18);
+    ctx.fillStyle = "#101820"; ctx.beginPath(); ctx.arc(x - dir * s * 0.035, at(0.035) - w * 0.08, w * 0.17, 0, TAU); ctx.fill();
+  }
+
   function drawQuake(k) {
     const Q = scene.quake;
     if (!Q || !Q.stones) return;
@@ -646,8 +661,8 @@
           const dir = Math.random() < 0.5 ? 1 : -1, cy = H * (0.25 + Math.random() * 0.35);
           E.logged = false;
           for (let i = 0; i < 40; i++) {
-            const e = { x: dir > 0 ? -20 * u - i * 18 * u - Math.random() * 30 * u : W + 20 * u + i * 18 * u + Math.random() * 30 * u, y: cy + (Math.random() - 0.5) * 70 * u, dir, ph: Math.random() * TAU, s: (12 + Math.random() * 6) * u, sp: 1.2 + Math.random() * 0.5 };
-            E.list.push(e);
+            const e = { x: dir > 0 ? -20 * u - i * 18 * u - Math.random() * 30 * u : W + 20 * u + i * 18 * u + Math.random() * 30 * u, y: cy + (Math.random() - 0.5) * 70 * u, dir, ph: Math.random() * TAU, s: (19 + Math.random() * 8) * u, sp: 1.2 + Math.random() * 0.5 };
+            e.mid = e.y; E.list.push(e);
             maybeShiny("eelmigration", e, 8 * u, () => [e.x, e.y], () => scene.eels.list.includes(e));
           }
         }
@@ -694,7 +709,10 @@
     if (C.queue.length) {
       C.next -= dtSec;
       if (C.next <= 0) {
-        const c = C.queue.shift(); c.x = c.dir > 0 ? -30 : W + 30; C.list.push(c); C.next = 0.25 + Math.random() * 0.35;
+        const c = C.queue.shift(); c.x = c.dir > 0 ? -30 : W + 30;
+        // some walk a little nearer; the nearest are drawn last (the list is drawn from the back)
+        c.lane = S.decor && S.decor.crabY ? 0 : Math.random() * 8 * u; c.next = 2 + Math.random() * 10;
+        let at = C.list.findIndex(o => (o.lane || 0) < c.lane); C.list.splice(at < 0 ? C.list.length : at, 0, c); C.next = 0.25 + Math.random() * 0.35;
         c.shinyBase = hexHue(c.color);
         if (C.shiny) c.shiny = "crabmarch";
         else maybeShiny("crab", c, c.s * 0.8, () => [c.x, crabY(c.x) + 5 * u - c.s * 0.45], () => scene.march.list.includes(c));
@@ -739,14 +757,9 @@
       for (let i = E.list.length - 1; i >= 0; i--) {
         const e = E.list[i];
         e.ph += 0.35 * k; e.x += e.dir * e.sp * u * k;
+        e.y = e.mid + Math.sin(e.x / (95 * u) + t * 0.5) * 16 * u; // the whole stream meanders
         if (!E.logged && spot("eelmigration", e.x, e.y, 6 * u)) { E.logged = true; seen("eelmigration", [e.x, e.y]); }
-        shinyDraw(e, () => {
-          ctx.strokeStyle = e.shiny ? "rgba(242,192,64,0.95)" : "rgba(220,240,255,0.35)"; ctx.lineWidth = 2.2 * u;
-          ctx.beginPath();
-          for (let j = 0; j <= 6; j++) { const f = j / 6, x = e.x - e.dir * f * e.s, y = e.y + Math.sin(e.ph - f * 4) * 2.5 * u * f; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-          ctx.stroke();
-          ctx.fillStyle = "#101820"; ctx.beginPath(); ctx.arc(e.x, e.y, 1 * u, 0, TAU); ctx.fill();
-        });
+        if (e.x > -40 * u && e.x < W + 40 * u) shinyDraw(e, () => drawGlassEel(e.x, e.y, e.dir, e.s, e.ph));
         if (e.dir > 0 ? e.x > W + 30 * u : e.x < -30 * u) { if (e.shiny) e.dir *= -1; else E.list.splice(i, 1); }
       }
     }
@@ -755,6 +768,10 @@
       const c = C.list[i];
       if (c.dir > 0 ? c.x > W + 28 : c.x < -28) { if (c.shiny) { c.dir *= -1; c.leaving = c.dir; } else { C.list.splice(i, 1); continue; } }
       if (!C.logged && spot("crabmarch", c.x, crabY(c.x), c.s)) { C.logged = true; seen("crabmarch", [c.x, crabY(c.x)]); sight("crab", [c.x, crabY(c.x)]); }
+      // now and then one stops to wave its claw, or hurries past the others
+      c.next -= k / 60; c.rush = Math.max(0, (c.rush || 0) - k / 60);
+      if (c.next <= 0) { c.next = 6 + Math.random() * 10; if (Math.random() < 0.55) c.halt = 1.4 + Math.random() * 1.2; else c.rush = 1.5 + Math.random() * 2; }
+      c.hail = (c.hail || 0) + ((c.halt > 0.25 ? 1 : 0) - (c.hail || 0)) * Math.min(1, 0.14 * k);
       shinyDraw(c, () => drawCrab(c, k));
     }
     S.bubbleRings = S.bubbleRings.filter(r => {
@@ -1051,12 +1068,7 @@
     eagleray: () => drawEagleray({ x: 64, y: 44, dir: 1, size: 80, ph: 0.5, yOff: 0 }),
     spermwhale: () => drawSpermwhale({ x: 58, y: 44, dir: 1, size: 100, ph: 0, yOff: 0 }),
     eelmigration: () => {
-      ctx.strokeStyle = shinyPal && shinyPal.body ? rgbaOf(shinyPal.body, 0.95) : "rgba(220,240,255,0.7)"; ctx.lineWidth = 2; ctx.lineCap = "round";
-      for (let i = 0; i < 14; i++) {
-        const x0 = 14 + (i * 41) % 92, y0 = 18 + (i * 29) % 50;
-        ctx.beginPath(); for (let j = 0; j <= 6; j++) { const x = x0 - j * 3, y = y0 + Math.sin(i + j) * 2; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-        ctx.fillStyle = "#101820"; ctx.beginPath(); ctx.arc(x0, y0, 1, 0, TAU); ctx.fill();
-      }
+      for (let i = 0; i < 11; i++) drawGlassEel(36 + (i * 31) % 78, 10 + i * 6, 1, 28, i);
     },
     quake: () => {
       // a little deeper than they lie in the sea, so the sand in front covers their flat undersides

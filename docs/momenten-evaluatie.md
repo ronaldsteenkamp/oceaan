@@ -141,6 +141,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): storm 1,8 en 0,0 ms, waterhoos 1,9 en 5,7 ms (was 3,1 en 3,8; gemeten met een bliksem erbij, zonder is het 0,7 en 0,5), draaikolk 1,7 en 2,6 (was 0,4 en 1,2), zeebeving 2,1 en 2,0 (was 0,4 en 0,6), vulkaan 2,1 en 2,7.
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
+## Verbeterronde 3: paaien en trekken (gebouwd)
+
+- **Vissen paaien**: een paar stelletjes uit een school draaien steeds sneller om elkaar heen, schieten samen omhoog en laten daar hun eitjes los. De doorzichtige eitjes met een lichte dooier zweven weg in een zachte gloed. Aan het eind zie je een visje in het ei wiebelen, en dan komen de jonge visjes eruit. De dans duurt ongeveer 3,5 seconden en komt vóór de eitjes. Zwemt de duiker dichtbij, dan haasten ze zich.
+- **Koraalpaai**: roze pakketjes die in golven uit al het koraal tegelijk komen, dicht bij de bodem en steeds ijler naar boven. Ze waaieren uit in plaats van in zuilen te stijgen. Vissen komen ervan eten.
+- **Sardinetrek**: de sardines hebben de vorm van een haring, met een donkere rug, een staart die slaat en af en toe een glinstering. De stroom gaat open waar een dolfijn of jan-van-gent doorheen komt en sluit zich erachter. De dolfijnen zwemmen in rustige bogen door de stroom.
+- **Schildpadjes**: ongeveer een derde groter, met langere vinnen en een spoor van belletjes. Af en toe zwemt er een naar boven om adem te halen.
+- **Glasaaltjes**: anderhalf keer zo groot, met een spits lijf, een zilveren glans langs de rug en een klein oog. De hele stroom slingert.
+- **Krabbenoptocht**: af en toe stopt een krab om met zijn schaar te zwaaien, of haast hij zich langs de anderen. Ze lopen niet meer allemaal op één lijn.
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): vissen paaien 0,9 en 0,3 ms, koraalpaai te klein om te meten, sardinetrek 2,5 en 2,3 (was 1,1 en 1,2), schildpadjes 0,7 en 0,8, glasaaltjes 0,9 en 1,1, krabben 1,4 en 1,6 (was 1,5 en 1,4).
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. De kwallenbloei uit dezelfde groep is niet veranderd. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
 ## Voorstel voor verbeterrondes
 
 1. **Legendes**: `mermaid`, `leviathan`, `serpent`, `megalodon`.

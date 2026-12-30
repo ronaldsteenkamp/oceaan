@@ -1219,6 +1219,24 @@
     R.fish = Array.from({ length: 150 }, (_, i) => [(((i * 61) % 150) / 150 - 0.5) * R.len, (((i * 37) % 97) / 97 - 0.5) * 2, i * 0.9]);
   }
 
+  // Many sardines at once: the same herring shape as a school has, but every colour in one fill per group of neighbours:
+  // 150 pictures of a fish are slower, and so is one path that spans the whole screen. fish: [x, y, the way it points (dx, dy, as long as half the fish), the beat of the tail]
+  function drawShoal(fish, dir, main, dark) {
+    const groups = [], wide = 70 * u;
+    for (const f of fish) { const i = Math.max(0, Math.floor(f[0] / wide) + 1); (groups[i] || (groups[i] = [])).push(f); }
+    const each = fn => { for (const g of groups) if (g) { ctx.beginPath(); for (const [x, y, dx, dy, beat] of g) fn((a, b) => x + a * dx - b * dy * dir, (a, b) => y + a * dy + b * dx * dir, beat); ctx.fill(); } };
+    ctx.fillStyle = dark;
+    each((X, Y, q) => {
+      ctx.moveTo(X(-0.82, 0), Y(-0.82, 0)); ctx.lineTo(X(-1.42, q - 0.4), Y(-1.42, q - 0.4)); ctx.lineTo(X(-1.18, q * 0.7), Y(-1.18, q * 0.7)); ctx.lineTo(X(-1.42, q + 0.4), Y(-1.42, q + 0.4)); ctx.closePath();
+      ctx.moveTo(X(0.12, -0.26), Y(0.12, -0.26)); ctx.lineTo(X(-0.2, -0.48), Y(-0.2, -0.48)); ctx.lineTo(X(-0.2, -0.22), Y(-0.2, -0.22)); ctx.closePath();
+      ctx.moveTo(X(1, -0.02), Y(1, -0.02)); ctx.quadraticCurveTo(X(0.35, -0.6), Y(0.35, -0.6), X(-0.92, -0.05), Y(-0.92, -0.05)); ctx.lineTo(X(-0.92, 0.05), Y(-0.92, 0.05)); ctx.closePath();
+    });
+    ctx.fillStyle = main;
+    each((X, Y) => { ctx.moveTo(X(1, -0.02), Y(1, -0.02)); ctx.quadraticCurveTo(X(0.3, -0.34), Y(0.3, -0.34), X(-0.92, -0.02), Y(-0.92, -0.02)); ctx.lineTo(X(-0.92, 0.05), Y(-0.92, 0.05)); ctx.quadraticCurveTo(X(0.35, 0.62), Y(0.35, 0.62), X(1, -0.02), Y(1, -0.02)); });
+    ctx.fillStyle = "#14181c";
+    each((X, Y) => { const r = 0.75 * u, x = X(0.67, -0.06), y = Y(0.67, -0.06); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); });
+  }
+
   function updateWave6(k, dtSec) {
     const S = scene;
     if (!S.net) return;
@@ -1465,23 +1483,35 @@
     const R = S.sardines;
     if (R.active) {
       R.x += R.dir * 1.3 * u * k; R.ph += 0.06 * k;
-      ctx.save();
-      ctx.fillStyle = R.shiny ? inPal("sardinerun", () => sh("#c8d8e4")) : sh("#c8d8e4");
-      ctx.beginPath();
+      // the dolphins swim in slow curves up and down through the run
+      const pod = [0, 1, 2].map(i => { const q = R.ph * 0.32 + i * 2; return [R.x + R.dir * (R.len * (0.15 - i * 0.22) + Math.sin(q * 0.8) * 45 * u), R.cy + Math.sin(q) * 80 * u, Math.cos(q) * 0.55]; });
+      // the river of fish opens wherever a dolphin or a gannet comes through, and closes behind it
+      const holes = pod.map(([x, y]) => [x + R.dir * 12 * u, y, 85 * u]).concat(R.plunges.map(p => [p.x, p.y, 48 * u]));
+      const [main, dark] = R.shiny ? inPal("sardinerun", () => [sc("#c8d8e4"), sc("#5f7f9c")]) : ["#c8d8e4", "#5f7f9c"], shoal = [], glint = [];
       for (const [ox, oy, p] of R.fish) {
-        const x = R.x + ox + Math.sin(R.ph + p) * 10 * u, wob = Math.sin(ox * 0.004 + R.ph * 0.7) * 30 * u, y = R.cy + oy * 46 * u * (1 - Math.abs(ox) / R.len) + wob + Math.cos(R.ph * 1.3 + p) * 4 * u;
-        if (x < -20 * u || x > W + 20 * u) continue;
-        ctx.moveTo(x + R.dir * 6 * u, y); ctx.lineTo(x - R.dir * 4 * u, y - 1.8 * u); ctx.lineTo(x - R.dir * 7 * u, y - 3 * u); ctx.lineTo(x - R.dir * 6 * u, y); ctx.lineTo(x - R.dir * 7 * u, y + 3 * u); ctx.lineTo(x - R.dir * 4 * u, y + 1.8 * u); ctx.closePath();
-      }
-      ctx.fill();
-      ctx.restore();
-      for (let i = 0; i < 3; i++) {
-        const dx = R.x + R.dir * (R.len * 0.15 - i * R.len * 0.22), dy = R.cy + Math.sin(R.ph * 0.8 + i * 2) * 60 * u;
-        if (dx > -120 * u && dx < W + 120 * u) {
-          const swim = () => drawDolphin(dx, dy, R.dir, Math.cos(R.ph * 0.8 + i * 2) * 0.35, 90 * u, R.ph * 2 + i);
-          if (R.shiny) inPal("sardinerun", swim); else swim(); // the whole run is rose-pink, as in the logbook
+        const wave = ox * 0.004 + R.ph * 0.7;
+        let x = R.x + ox + Math.sin(R.ph + p) * 10 * u, y = R.cy + oy * 46 * u * (1 - Math.abs(ox) / R.len) + Math.sin(wave) * 30 * u + Math.cos(R.ph * 1.3 + p) * 4 * u, tilt = Math.cos(wave) * 0.22 + Math.sin(R.ph * 1.3 + p) * 0.08;
+        if (x < -60 * u || x > W + 60 * u) continue;
+        for (const [hx, hy, r] of holes) {
+          const dx = x - hx, dy = y - hy || 0.01, d = Math.hypot(dx, dy);
+          if (d < r) { const push = (1 - d / r) * r * 0.72; x += dx / d * push; y += dy / d * push; tilt += Math.sign(dy) * (1 - d / r) * 0.6; }
         }
+        const L = (7 + (p * 7) % 2) * u;
+        shoal.push([x, y, Math.cos(tilt) * L * R.dir, Math.sin(tilt) * L, Math.sin(R.ph * 5 + p * 3) * 0.16]);
+        const shine = Math.sin(R.ph * 1.7 + p * 5.3); // a flank that turns to the light
+        if (shine > 0.9) glint.push([x, y, L * (shine - 0.9) * 7, tilt * R.dir]);
       }
+      drawShoal(shoal, R.dir, main, dark);
+      if (glint.length) {
+        ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5 * u; ctx.lineCap = "round"; ctx.beginPath();
+        for (const [x, y, l, a] of glint) { ctx.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+        ctx.stroke();
+      }
+      pod.forEach(([dx, dy, a], i) => {
+        if (dx < -120 * u || dx > W + 120 * u) return;
+        const swim = () => drawDolphin(dx, dy, R.dir, a, 90 * u, R.ph * 2 + i);
+        if (R.shiny) inPal("sardinerun", swim); else swim(); // the whole run is rose-pink, as in the logbook
+      });
       if (water.surface) {
         R.plungeT -= k / 60;
         if (R.plungeT <= 0) { R.plungeT = 0.7 + Math.random() * 1.2; const px = R.x + (Math.random() - 0.5) * R.len * 0.6; if (px > 0 && px < W) { R.plunges.push({ x: px, y: -20 * u, vy: 5 * u }); splash(px); sfxSplash(0.25); } }
@@ -1557,6 +1587,7 @@
     if (!S.net) return;
     if (night > 0.05) {
       drawCoralEggs(0.6 * night);
+      drawEggCloud(0.5 * night);
       if (S.whirl.active && S.whirl.R > 2) drawWhirl(S.whirl, 0.75 * night);
       if (S.spout.active && S.spout.depth > 2) drawSpout(S.spout, 0.6 * night);
     }
@@ -1635,9 +1666,7 @@
     waterspout: () => { ctx.fillStyle = "rgba(30,40,55,0.6)"; ctx.fillRect(0, 0, TW, 18); spoutAt(60, 18, 60, 0.75, 1); },
     whirlpool: () => whirlAt(60, 42, 38, 0.7, 1.4),
     sardinerun: () => {
-      ctx.fillStyle = sh("#c8d8e4"); ctx.beginPath();
-      for (let i = 0; i < 90; i++) { const x = 4 + (i * 53) % 112, y = 30 + ((i * 29) % 30) - Math.abs(x - 60) * 0.1, d = 1; ctx.moveTo(x + d * 4, y); ctx.lineTo(x - 3, y - 1.4); ctx.lineTo(x - 5, y - 2.4); ctx.lineTo(x - 4, y); ctx.lineTo(x - 5, y + 2.4); ctx.lineTo(x - 3, y + 1.4); ctx.closePath(); }
-      ctx.fill();
+      for (let i = 0; i < 46; i++) { const x = 4 + (i * 53) % 112; drawFishShape(x, 28 + ((i * 29) % 34) - Math.abs(x - 60) * 0.1, Math.sin(x * 0.05) * 0.2, 5.5, "#c8d8e4", "#5f7f9c", i, false, FISH_FORMS.noordzee); }
       drawDolphin(34, 66, 1, -0.15, 44, 0.5);
       drawGannet({ x: 92, cy: 18, dir: 1, s: 26, ph: 0, st: "plunge", vx: 0.3, vy: 3 });
     },

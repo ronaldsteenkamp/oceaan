@@ -144,7 +144,7 @@
     if (!(scene.decor && scene.decor.crabY)) floorShade(c, x, y, s * (deep ? 1.35 : 1.0));
     ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100);
     ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const step = (i, side) => c.pause > 0 ? 0 : Math.max(0, Math.sin(c.leg + i * 2 + (side > 0 ? 0 : Math.PI))) * 13;
+    const step = (i, side) => c.pause > 0 || c.halt > 0 ? 0 : Math.max(0, Math.sin(c.leg + i * 2 + (side > 0 ? 0 : Math.PI))) * 13;
     ctx.lineWidth = deep ? 6 : cold ? 9 : 7;
     ctx.beginPath();
     for (const side of [-1, 1]) for (const i of leg) {
@@ -155,9 +155,10 @@
     ctx.stroke();
     // the hind legs of a warm-water crab are paddles
     if (cl === "warm") { ctx.fillStyle = col; for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * 82, -26 - step(3, side), 15, 7, side * 0.5, 0, TAU); ctx.fill(); } }
-    // arms and claws
+    // arms and claws; a crab in the march that stops waves with the claw in front (hail)
+    const hail = c.hail || 0;
     for (const side of [-1, 1]) {
-      const wave = Math.sin(t * 2 + side) * 5, ax = deep ? 46 : 60, ay = (deep ? -92 : cold ? -72 : -78) + wave;
+      const wave = Math.sin(t * 2 + side) * 5, ax = deep ? 46 : 60, ay = (deep ? -92 : cold ? -72 : -78) + wave - (side === c.dir ? hail * (30 + Math.sin(t * 9) * 16) : 0);
       ctx.lineWidth = deep ? 7 : cold ? 16 : 11;
       ctx.beginPath(); ctx.moveTo(side * (deep ? 20 : 34), -54); ctx.lineTo(side * (ax + 4), ay + 12); ctx.stroke();
       ctx.save(); ctx.translate(side * ax, ay); ctx.scale(side, 1); ctx.fillStyle = col; ctx.fill(P(CLAW[cl]));
