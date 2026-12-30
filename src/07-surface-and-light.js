@@ -346,7 +346,15 @@
     if (sl) {
       // the submarine's own beam; it comes up slowly as the submarine draws near, instead of reaching into view all at once
       const v = S.visitor;
-      if (v) v.lampOn = Math.min(1, (v.lampOn || 0) + 0.012 * k);
+      if (v) {
+        v.lampOn = Math.min(1, (v.lampOn || 0) + 0.012 * k); if (k > 0) aimSubLamp(v, k);
+        // in the dark the light in the cabin shines out of the windows
+        const dim = Math.max(night, water.glow ? 0.8 : 0), L = v.size, f = faceOf(v);
+        if (dim > 0.05) {
+          ctx.fillStyle = `rgba(255,190,90,${(0.55 * dim).toFixed(3)})`;
+          for (let i = 0; i < 3; i++) { const x = v.x + f * (-0.2 + i * 0.17) * L, y = v.y + v.yOff - L * 0.01; ctx.beginPath(); ctx.arc(x, y, L * 0.035, 0, TAU); ctx.fill(); glow(x, y, L * 0.11, "255,180,80", 0.4 * dim); }
+        }
+      }
       const strength = smooth(v ? v.lampOn : 1) * (0.1 + 0.36 * Math.max(night, water.glow ? 0.8 : 0));
       const g3 = ctx.createLinearGradient(sl.x, sl.y, sl.x + Math.cos(sl.th) * sl.len, sl.y + Math.sin(sl.th) * sl.len);
       g3.addColorStop(0, `rgba(255,244,200,${strength})`);

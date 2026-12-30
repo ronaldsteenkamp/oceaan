@@ -396,7 +396,7 @@
   // ---- big moments -------------------------------------------------------
   function startBait() {
     const B = scene.bait;
-    B.active = true; B.age = 0;
+    B.active = true; B.age = 0; B.tight = B.tightV = 0;
     B.R = Math.min(W, H) * 0.14;
     watch("baitball", () => B.active ? [B.cx, B.cy] : null, B.R);
     momentShiny("baitball", B, B.R, () => [B.cx, B.cy], () => B.active);
@@ -477,14 +477,23 @@
         a.ang = Math.cos(back) >= 0 ? rel : Math.PI - rel;
       }
     }
+    // Just before a hunter reaches it the ball draws tight; once the hunter is through, it springs open again.
+    let fear = 0;
+    for (const a of B.att) {
+      const dx = a.x - B.cx, dy = a.y - B.cy, d = Math.hypot(dx, dy), coming = dx * a.vx + dy * a.vy < 0;
+      if (coming && d > B.R * 0.5) fear = Math.max(fear, 1 - Math.max(0, d - B.R) / (B.R * 1.8)); else if (d < B.R * 1.3) fear = Math.max(fear - 0.6, -0.55);
+    }
+    B.tight = B.tight || 0; B.tightV = B.tightV || 0;
+    for (let q = Math.min(k, 4); q > 0; q -= 1) { const d = Math.min(1, q); B.tightV += ((fear - B.tight) * 0.02 - B.tightV * 0.13) * d; B.tight += B.tightV * d; }
+    const size = 1 - 0.3 * Math.max(-0.7, Math.min(1.1, B.tight)), glint = [];
     ctx.globalAlpha = 1 - outF;
     // a shiny ball is one colour scheme for all its fish (the hunters keep their own)
     const [main, dark] = B.shiny ? inPal("baitball", () => [sh("#cfd8dc"), sh("#5a6a74")]) : [sh("#cfd8dc"), sh("#5a6a74")];
     for (let i = B.age > 31 ? -1 : B.fish.length - 1; i >= 0; i--) {
       const f = B.fish[i];
-      f.a += f.sp * B.rot * k;
+      f.a += f.sp * B.rot * (1 + 0.8 * Math.max(0, B.tight)) * k;
       const come = Math.max(0, Math.min(1, (B.age - f.wait) / 4)), away = 1 - smooth(come);
-      const x = B.cx + Math.cos(f.a) * f.r * B.R * spread + f.ox + away * f.far, y = B.cy + Math.sin(f.a) * f.r * B.R * 0.75 * spread + f.oy;
+      const x = B.cx + Math.cos(f.a) * f.r * B.R * size * spread + f.ox + away * f.far, y = B.cy + Math.sin(f.a) * f.r * B.R * 0.75 * size * spread + f.oy;
       // on its way in it looks where it swims; in the ball it follows the round
       const face = come < 1 && f.x !== undefined && Math.hypot(x - f.x, y - f.y) > 0.01 * u ? Math.atan2(y - f.y, x - f.x) : f.a + B.rot * Math.PI / 2;
       let eaten = false;
@@ -499,7 +508,10 @@
       f.x = x; f.y = y;
       if (!B.fishSeen && i % 4 === 0 && lit(x, y, 4 * u)) { B.fishSeen = true; sight("fish", [x, y]); }
       if (f.shiny) shinyDraw(f, () => drawFishShape(x, y, face, 5 * u, main, dark, f.ph, false)); else stampFish(x, y, face, 5 * u, main, dark, f.ph);
+      const shine = Math.sin(f.ph * 0.35 + i * 5.3); // the tighter the ball, the more it flashes
+      if (shine > 0.97 - 0.1 * Math.max(0, B.tight)) glint.push([x, y, 3 * u, face]);
     }
+    drawGlints(glint);
     ctx.globalAlpha = 1;
     for (const a of B.att) {
       a.dir = a.vx >= 0 ? 1 : -1;

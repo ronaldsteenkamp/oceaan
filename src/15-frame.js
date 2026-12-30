@@ -225,6 +225,7 @@
     drawWave2Front(k);
     drawWave6Front(k);
     if (v && VISITOR_DRAW[v.type]) shinyDraw(v.type === "dolphins" ? null : v, () => VISITOR_DRAW[v.type](v));
+    drawBubbleRings(S.bubbleRings, 1, 1); // the near half of each ring, in front of the dolphins
     if (v && v.blow) drawBlow(v);
     updateAndDrawDiver(k);
     checkWatch();

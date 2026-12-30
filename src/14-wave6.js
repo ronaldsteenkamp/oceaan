@@ -1221,6 +1221,13 @@
 
   // Many sardines at once: the same herring shape as a school has, but every colour in one fill per group of neighbours:
   // 150 pictures of a fish are slower, and so is one path that spans the whole screen. fish: [x, y, the way it points (dx, dy, as long as half the fish), the beat of the tail]
+  // flanks that turn to the light: [x, y, half the length, the way it lies]
+  function drawGlints(list) {
+    if (!list.length) return;
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5 * u; ctx.lineCap = "round"; ctx.beginPath();
+    for (const [x, y, l, a] of list) { ctx.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+    ctx.stroke();
+  }
   function drawShoal(fish, dir, main, dark) {
     const groups = [], wide = 70 * u;
     for (const f of fish) { const i = Math.max(0, Math.floor(f[0] / wide) + 1); (groups[i] || (groups[i] = [])).push(f); }
@@ -1502,11 +1509,7 @@
         if (shine > 0.9) glint.push([x, y, L * (shine - 0.9) * 7, tilt * R.dir]);
       }
       drawShoal(shoal, R.dir, main, dark);
-      if (glint.length) {
-        ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5 * u; ctx.lineCap = "round"; ctx.beginPath();
-        for (const [x, y, l, a] of glint) { ctx.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
-        ctx.stroke();
-      }
+      drawGlints(glint);
       pod.forEach(([dx, dy, a], i) => {
         if (dx < -120 * u || dx > W + 120 * u) return;
         const swim = () => drawDolphin(dx, dy, R.dir, a, 90 * u, R.ph * 2 + i);
@@ -1588,6 +1591,8 @@
     if (night > 0.05) {
       drawCoralEggs(0.6 * night);
       drawEggCloud(0.5 * night);
+      if (S.songRings.length) drawSongWaves(S.songRings, MOMENT_GLOW.whalesong[S.songMoment && S.songMoment.shiny ? 1 : 0], 0.6 * night);
+      drawBubbleRings(S.bubbleRings, 0.6 * night, 0);
       if (S.whirl.active && S.whirl.R > 2) drawWhirl(S.whirl, 0.75 * night);
       if (S.spout.active && S.spout.depth > 2) drawSpout(S.spout, 0.6 * night);
     }

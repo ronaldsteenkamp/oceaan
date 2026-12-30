@@ -24,11 +24,29 @@
     return Math.abs(a) < half + Math.atan2(r, Math.max(d, 1));
   }
   // A passing submarine shines a searchlight ahead of it, a little downwards.
+  const subAim = v => v.aim === undefined ? 0.3 : v.aim; // how far the beam points down
+  // The beam looks for animals: it swings to one nearby, follows it for a while and then looks for another.
+  function aimSubLamp(v, k) {
+    const L = v.size, x = v.x + v.dir * L * 0.46, y = v.y + v.yOff + L * 0.03;
+    const down = p => Math.atan2(p.y - y, (p.x - x) * v.dir), good = p => { const d = Math.hypot(p.x - x, p.y - y), a = down(p); return d > 50 * u && d < 320 * u && a > -0.35 && a < 0.95; };
+    v.lookT = (v.lookT || 0) - k / 60;
+    const at = v.look && v.look();
+    if (v.lookT <= 0 || !at || !good(at)) {
+      const list = [];
+      for (const f of scene.fauna || []) if (f.cy !== undefined) list.push(() => ({ x: f.x, y: f.cy }));
+      for (const j of scene.jellies) list.push(() => j);
+      for (const sp of scene.species) if (sp.fish.length) { const f = sp.fish[Math.floor(Math.random() * sp.fish.length)]; list.push(() => f); }
+      const near = list.filter(get => good(get()));
+      v.look = near.length ? near[Math.floor(Math.random() * near.length)] : null; v.lookT = v.look ? 2.5 + Math.random() * 2 : 0.4;
+    }
+    const to = v.look ? down(v.look()) : 0.3 + Math.sin(t * 0.7) * 0.22;
+    v.aim = subAim(v) + Math.max(-0.014, Math.min(0.014, (to - subAim(v)) * 0.06)) * k;
+  }
   function subLamp() {
     const v = scene && scene.visitor;
     if (!v || v.type !== "sub") return null;
     const L = v.size;
-    return { x: v.x + v.dir * L * 0.46, y: v.y + v.yOff + L * 0.03, th: v.dir > 0 ? 0.3 : Math.PI - 0.3, len: 330 * u, half: 0.3 };
+    return { x: v.x + v.dir * L * 0.46, y: v.y + v.yOff + L * 0.03, th: v.dir > 0 ? subAim(v) : Math.PI - subAim(v), len: 330 * u, half: 0.3 };
   }
   // Is a spot in the diver's lamp, or in the submarine's searchlight?
   function lit(x, y, r = 0) {

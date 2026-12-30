@@ -887,17 +887,23 @@
 
     // a humpback sometimes sings while it swims past
     const v = S.visitor;
-    if (v && v.type === "humpback" && v.song === undefined && v.x > W * 0.25 && v.x < W * 0.75) {
+    if (v && v.type === "humpback" && v.song === undefined && songTime(v)) {
       v.song = Math.random() < 0.7 ? 7 : 0;
-      if (v.song) { watch("whalesong", () => v.song > 0 && scene.visitor === v ? [v.x, v.y + v.yOff] : null, v.size * 0.4); whaleSong(); S.songMoment = {}; momentShiny("whalesong", S.songMoment, v.size * 0.4, () => [v.x + v.dir * v.size * 0.4, v.y + v.yOff], () => v.song > 0 && scene.visitor === v); }
+      if (v.song) { watch("whalesong", () => v.song > 0 && scene.visitor === v ? [v.x, v.y + v.yOff] : null, v.size * 0.4); whaleSong(); S.songMoment = {}; momentShiny("whalesong", S.songMoment, v.size * 0.4, () => { const p = songSpot(v); return [p.x, p.y]; }, () => v.song > 0 && scene.visitor === v); }
     }
     if (v && v.song > 0) {
       v.song -= dtSec;
       v.ring = (v.ring || 0) - dtSec;
-      if (v.ring <= 0) { v.ring = 0.8; S.songRings.push({ x: v.x + v.dir * v.size * 0.47, y: v.y + v.yOff, r: 10 * u, a: 0.45, grow: Math.max(1.2 * u, v.size * 0.003) }); }
+      if (v.ring <= 0) { v.ring = 0.95; S.songRings.push({ ...songSpot(v), r: 10 * u, a: 0.5, grow: Math.max(1.2 * u, v.size * 0.003) }); }
     }
   }
 
+  // the snout of a singing whale, and the way it points
+  function songSpot(v) {
+    const a = v.lean || 0, L = v.size * 0.47;
+    return { x: v.x + v.dir * Math.cos(a) * L, y: v.y + v.yOff + Math.sin(a) * L, dir: v.dir, ang: v.dir > 0 ? a : Math.PI - a };
+  }
+  const songTime = v => { const x = songSpot(v).x; return x > W * 0.3 && x < W * 0.7; }; // as soon as its snout is well in view
   function whaleSong() {
     tone({ freqs: [[180, 0], [260, 1.0], [150, 2.2]], dur: 2.6, gain: 0.05, attack: 0.4, release: 0.8, lp: 900, vib: [5, 8] });
     tone({ freqs: [[300, 0], [220, 1.4]], dur: 1.8, gain: 0.03, attack: 0.3, release: 0.6, lp: 1200, vib: [6, 10], delay: 2.8 });
@@ -907,12 +913,26 @@
     const S = scene;
     if (!S.songRings.length) return;
     S.songRings = S.songRings.filter(r => {
-      r.r += r.grow * k; r.a -= 0.005 * k;
-      if (r.a <= 0) return false;
-      ctx.strokeStyle = `rgba(${S.songMoment && S.songMoment.shiny ? MOMENT_GLOW.whalesong[1] : MOMENT_GLOW.whalesong[0]},${r.a})`; ctx.lineWidth = 2 * u;
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
-      return true;
+      r.r += r.grow * k; r.a -= 0.0042 * k;
+      return r.a > 0;
     });
+    drawSongWaves(S.songRings, MOMENT_GLOW.whalesong[S.songMoment && S.songMoment.shiny ? 1 : 0], 1);
+  }
+  // Broad, soft waves that roll out ahead of the snout: a wide pale band with a thin bright front. Drawn once more after
+  // the dark has been laid over the water (see drawWave6Sky).
+  function drawSongWaves(list, rgb, a) {
+    ctx.save(); ctx.lineCap = "round";
+    if (water.surface && list.length && scene.songRings === list) { ctx.beginPath(); ctx.rect(0, waveY(list[0].x) + 3 * u, W, H); ctx.clip(); } // under water only
+    for (const r of list) {
+      const fade = Math.min(1, r.a * 2.4) * a, half = 1.05;
+      for (const [w, q, dr, s] of [[0.13, 0.13, -0.075, 0.86], [0.06, 0.2, -0.035, 0.95]]) {
+        ctx.strokeStyle = `rgba(${rgb},${(q * fade).toFixed(3)})`; ctx.lineWidth = r.r * w + 3 * u;
+        ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(1, r.r * (1 + dr)), r.ang - half * s, r.ang + half * s); ctx.stroke();
+      }
+      ctx.strokeStyle = `rgba(${rgb},${(0.6 * fade).toFixed(3)})`; ctx.lineWidth = 2 * u;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, r.ang - half, r.ang + half); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawHatchling(x, y, dir, s, ph, tilt = 0) {
@@ -1162,8 +1182,7 @@
     hatchlings: () => { for (const [x, y, ph] of [[28, 24, 0], [64, 32, 1], [98, 22, 2], [42, 58, 3], [84, 60, 4]]) drawHatchling(x, y, 1, 24, ph); },
     whalesong: () => {
       drawHumpback({ x: 54, y: 46, dir: 1, size: 74, ph: 0, yOff: 0 });
-      ctx.strokeStyle = `rgba(${glowOf("whalesong")},0.8)`; ctx.lineWidth = 1.5;
-      for (const r of [8, 16, 24]) { ctx.beginPath(); ctx.arc(88, 44, r, -0.8, 0.8); ctx.stroke(); }
+      drawSongWaves([10, 19, 28].map((r, i) => ({ x: 88, y: 46, r, a: 0.5 - i * 0.08, ang: 0 })), glowOf("whalesong"), 1);
     },
     serpent: () => {
       scene.serpent = { active: true, dir: 1, len: 116, x: 88, y0: 44, logged: true, sc: 0.5, amp: 13 };

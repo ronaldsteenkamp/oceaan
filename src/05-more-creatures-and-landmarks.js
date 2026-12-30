@@ -621,9 +621,9 @@
     const face = faceOf(v); // they turn round together
     for (const d of v.pod) {
       const w = v.ph * 1.5 + d.ph;
-      const ang = Math.atan2(Math.cos(w) * 35 * u * 0.045, v.speed);
+      const ang = Math.atan2(Math.cos(w) * 35 * u * 0.045 + (d.steer || 0) * u, v.speed);
       const x = v.x + d.dx * face;
-      let y = v.y + d.dy + Math.sin(w) * 35 * u;
+      let y = v.y + d.dy + Math.sin(w) * 35 * u + (d.aim || 0);
       if (water.surface) y = Math.max(y, waveY(x) + v.size * d.sc * 0.15);
       shinyDraw(d, () => drawDolphin(x, y, face, ang, v.size * d.sc, v.ph * 3 + d.ph, -Math.sin(w)));
     }
@@ -704,7 +704,7 @@
     ctx.save();
     ctx.translate(v.x, v.y + v.yOff);
     ctx.scale(faceOf(v) * L / 100, L / 100);
-    ctx.rotate(Math.sin(v.ph) * 0.03);
+    ctx.rotate(Math.sin(v.ph) * 0.03 + (v.lean || 0));
     const sweep = Math.sin(v.ph * 1.3), beat = tailBeat(10, -50, Math.sin(v.ph * 2) * 6), body = bendP(HUMP_BODY, beat.at);
     // the far flipper, in shadow behind the body
     ctx.fillStyle = sh("#8a949a");
@@ -885,9 +885,34 @@
     T.age += dtSec;
     const a = T.age;
     T.reach = a < O.rise ? smooth(a / O.rise) : a < O.rise + O.hold ? 1 : 1 - smooth(Math.min(1, (a - O.rise - O.hold) / O.rise));
+    if (O === KRAKEN) krakenGrab(T, dtSec);
     if (a > O.rise * 2 + O.hold) { T.active = false; T.timer = O.gap(); }
   }
 
+  // One arm of the kraken picks a fish out of the water. pull bends the arm (see drawTentacle): [how far the tip is moved, 0..1].
+  const GRAB = 1.3;
+  function krakenGrab(T, dtSec) {
+    if (T.age < dtSec * 1.5) T.tried = 0;
+    let tc = T.list.find(c => c.prey);
+    if (!tc) {
+      if (T.age < 6 + T.tried || T.age > 11.5 || T.list.some(c => c.held)) return;
+      T.tried += 0.4;
+      // the fish that is easiest to reach
+      let bd = 270 * u, f = null, from = null;
+      for (const c of T.list) if (c.raw) for (const sp of scene.species) for (const o of sp.fish) { const d = Math.hypot(o.x - c.raw[0], o.y - c.raw[1]); if (d < bd && !o.shiny && o.x > 0 && o.x < W) { bd = d; f = o; from = c; tc = c; tc.kind = sp; } }
+      if (!f) return;
+      from.prey = f; from.grab = 0;
+    }
+    const f = tc.prey;
+    if (!tc.kind.fish.includes(f)) { tc.prey = null; tc.grab = 0; return; } // someone else was quicker
+    tc.grab = Math.min(1, tc.grab + dtSec / GRAB);
+    tc.pull = [f.x - tc.raw[0], f.y - tc.raw[1], smooth(tc.grab)];
+    if (tc.grab >= 1) {
+      tc.kind.fish.splice(tc.kind.fish.indexOf(f), 1);
+      tc.held = f; tc.prey = null; tc.heldAt = 0; tc.from = tc.pull.slice();
+      for (let i = 0; i < 6; i++) bubbles.push({ x: f.x + (Math.random() - 0.5) * 10 * u, y: f.y, r: (1 + Math.random() * 1.6) * u, ph: Math.random() * TAU });
+    }
+  }
   function drawTentacle(tc, reach, col, sucker, alpha) {
     ctx.globalAlpha = alpha;
     let x = tc.bx, y = tc.by, a = tc.ang;
@@ -899,6 +924,22 @@
       x += Math.cos(a) * seg; y += Math.sin(a) * seg;
       pts.push([x, y, a]);
     }
+    tc.raw = [x, y];
+    if (tc.held) {
+      // with its catch it bends back to its own place and goes down with it
+      tc.heldAt += frameK / 60;
+      const back = 1 - smooth(Math.min(1, tc.heldAt / 2.6));
+      tc.pull = [tc.from[0], tc.from[1], back];
+    }
+    if (tc.pull && tc.pull[2] > 0) {
+      const [px, py, w] = tc.pull;
+      for (let i = 1; i <= n; i++) { const q = w * (i / n) ** 2; pts[i][0] += px * q; pts[i][1] += py * q; }
+      for (let i = 1; i <= n; i++) pts[i][2] = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]);
+    }
+    if (tc.held) {
+      const [hx, hy, ha] = pts[n];
+      drawFishShape(hx, hy, ha + 1.3 + Math.sin(t * 13) * 0.3 * Math.max(0.25, 1 - tc.heldAt / 4), tc.kind.size * u * tc.held.scale, tc.kind.main, tc.kind.dark, t * 16, false, FISH_FORMS[tc.kind.lantern ? "diepzee" : water.name]);
+    }
     ctx.fillStyle = col; taperPath(pts, pts.map((p, i) => tc.w * (0.5 - (i / n) * 0.45)), 2); ctx.fill();
     ctx.fillStyle = sucker;
     for (let i = 2; i < n; i += 2) {
@@ -907,7 +948,7 @@
       ctx.beginPath(); ctx.arc(px + Math.cos(off) * w * 0.38, py + Math.sin(off) * w * 0.38, Math.max(0.8, w * 0.22), 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    tc.tip = pts[n];
+    tc.tip = pts[n]; tc.mid = pts[Math.round(n * 0.6)];
   }
 
   function drawKrakenEye(T) {
@@ -921,7 +962,10 @@
     ctx.fillStyle = "#e8c23a";
     ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.75, R * 0.5 * blink, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#120808";
-    ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.5, R * 0.1 * blink, 0, 0, TAU); ctx.fill();
+    // it follows its prey, or the diver
+    const c = T.list.find(q => q.prey || q.held), look = c && c.tip ? c.tip : diverMode ? [diver.x, diver.y] : [ex, 0], la = Math.atan2(look[1] - ey, look[0] - ex);
+    T.lookX = (T.lookX || 0) + (Math.cos(la) * 0.2 - (T.lookX || 0)) * Math.min(1, 0.05 * frameK); T.lookY = (T.lookY || 0) + (Math.sin(la) * 0.2 - (T.lookY || 0)) * Math.min(1, 0.05 * frameK);
+    ctx.beginPath(); ctx.ellipse(ex + T.lookX * R, ey + T.lookY * R * blink, R * 0.46, R * 0.1 * blink, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
 

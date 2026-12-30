@@ -729,9 +729,23 @@
         const d = v.pod[0];
         if (!v.ringMoment) { v.ringMoment = {}; momentShiny("bubblerings", v.ringMoment, 20 * u, () => S.bubbleRings.length ? [S.bubbleRings[0].x, S.bubbleRings[0].y] : [-999, -999], () => S.bubbleRings.length > 0); }
         // it forms just ahead of the leading dolphin, wherever that is in its leap (see drawDolphins), and opens up from there
-        const rx = v.x + d.dx * v.dir + v.dir * v.size * d.sc * 0.56, dive = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u;
-        S.bubbleRings.push({ x: rx, y: (water.surface ? Math.max(dive, waveY(rx) + v.size * d.sc * 0.15) : dive) - v.size * d.sc * 0.05, r: 14 * u, open: 0, ph: Math.random() * TAU, shiny: !!v.ringMoment.shiny });
+        const rx = v.x + d.dx * v.dir + v.dir * v.size * d.sc * 0.56, dive = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u + (d.aim || 0);
+        S.bubbleRings.push({ x: rx, y: (water.surface ? Math.max(dive, waveY(rx) + v.size * d.sc * 0.15) : dive) - v.size * d.sc * 0.05, r: 14 * u, open: 0, dir: v.dir, tip: 1.15, ph: Math.random() * TAU, shiny: !!v.ringMoment.shiny });
         watch("bubblerings", () => S.bubbleRings.map(r => [r.x, r.y]), 12 * u);
+      }
+    }
+
+    // every dolphin steers for the ring in front of it and swims through; one that has drifted too high only gets a look
+    if (v && v.type === "dolphins") for (const d of v.pod) {
+      const x = v.x + d.dx * v.dir, y = v.y + d.dy + Math.sin(v.ph * 1.5 + d.ph) * 35 * u;
+      let ring = null, bd = 230 * u;
+      for (const r of S.bubbleRings) { const q = (r.x - x) * v.dir; if (q > -v.size * d.sc * 0.1 && q < bd) { bd = q; ring = r; } }
+      const want = ring ? Math.max(-75 * u, Math.min(75 * u, ring.y - y)) : 0, was = d.aim || 0;
+      d.aim = was + (want - was) * Math.min(1, (ring ? 0.05 : 0.02) * k);
+      d.steer = k > 0 ? Math.max(-1.2, Math.min(1.2, (d.aim - was) / (k * u))) : 0;
+      if (ring && bd < 6 * u && Math.abs(y + d.aim - ring.y) < 20 * u && !ring.shake) {
+        ring.shake = 1;
+        for (let i = 0; i < 7; i++) bubbles.push({ x: ring.x + (Math.random() - 0.5) * ring.r * 1.6, y: ring.y + (Math.random() - 0.5) * 10 * u, r: (0.8 + Math.random() * 1.4) * u, ph: Math.random() * TAU });
       }
     }
 
@@ -779,16 +793,33 @@
       const top = water.surface ? waveY(r.x) + 4 * u : -20 * u;
       if (r.y < top) { if (water.surface) ripples.push({ x: r.x, r: 1, a: 0.6 }); return false; }
       r.open = Math.min(1, r.open + 0.035 * k);
-      const grown = 0.12 + 0.88 * smooth(r.open), line = Math.min(1, grown * 1.4);
-      const w = grown * r.r * (1 + Math.sin(r.ph) * 0.12), h = grown * r.r * 0.3 * (1 - Math.sin(r.ph) * 0.2);
-      ctx.strokeStyle = `rgba(${MOMENT_GLOW.bubblerings[r.shiny ? 1 : 0]},0.7)`; ctx.lineWidth = 3 * u * line;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y, w, h, Math.sin(r.ph * 0.5) * 0.15, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = u * line;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y - h * 0.3, w * 0.8, h * 0.6, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      r.tip *= Math.pow(0.985, k); // it is blown upright, facing the dolphins, and slowly tips over until it lies flat
+      if (r.shake) r.shake *= Math.pow(0.985, k);
       return true;
     });
+    drawBubbleRings(S.bubbleRings, 1, -1);
     if (S.ghostDiver) shinyDraw(S.ghostDiver, () => drawGhostDiver(S.ghostDiver, k));
     if (S.ghostSub) shinyDraw(S.ghostSub, () => drawGhostSub(S.ghostSub, k));
+  }
+
+  // A ring of air, seen at a slant: thicker and brighter in front than behind, with little bubbles that trail along it.
+  // part: -1 the far half (behind the dolphins), 1 the near half (in front of them, see 15-frame.js), 0 both.
+  function drawBubbleRings(list, a, part) {
+    if (!list.length) return;
+    ctx.save(); ctx.lineCap = "round";
+    for (const r of list) {
+      const rgb = MOMENT_GLOW.bubblerings[r.shiny ? 1 : 0], grown = 0.12 + 0.88 * smooth(r.open), line = Math.min(1, grown * 1.4), wob = 0.12 + 0.2 * (r.shake || 0);
+      const w = grown * r.r * (1 + Math.sin(r.ph) * wob), h = grown * r.r * 0.32 * (1 - Math.sin(r.ph) * wob * 1.6), rot = Math.sin(r.ph * 0.5) * 0.15 + r.tip * r.dir;
+      const arc = (from, to, wide, col, q) => { ctx.strokeStyle = `rgba(${col},${(q * a).toFixed(3)})`; ctx.lineWidth = wide * u * line; ctx.beginPath(); ctx.ellipse(r.x, r.y, w, h, rot, from, to); ctx.stroke(); };
+      const dots = (from, n) => {
+        ctx.fillStyle = `rgba(${rgb},${(0.85 * a).toFixed(3)})`; ctx.beginPath();
+        for (let i = 0; i < n; i++) { const g = from + ((i / n + r.ph * 0.05 + (i * 0.37) % 0.1) % 1) * Math.PI, e = 1.16 + 0.1 * Math.sin(i * 2.6 + r.ph), px = Math.cos(g) * w * e, py = Math.sin(g) * h * e, q = (0.7 + (i * 7) % 3 * 0.35) * u * line, x = r.x + px * Math.cos(rot) - py * Math.sin(rot), y = r.y + px * Math.sin(rot) + py * Math.cos(rot); ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
+        ctx.fill();
+      };
+      if (part <= 0) { arc(Math.PI, TAU, 2.4, rgb, 0.45); dots(Math.PI, 5); }
+      if (part >= 0) { arc(0, Math.PI, 4.2, rgb, 0.6); arc(0.35, Math.PI - 0.7, 1.4, "255,255,255", 0.9); dots(0, 6); }
+    }
+    ctx.restore();
   }
 
   // Moby Dick: a white sperm whale glides past, far away.
@@ -1080,7 +1111,7 @@
     crabmarch: () => { for (let i = 0; i < 6; i++) drawCrab({ x: 12 + i * 19, dir: 1, s: 12, speed: 0, pause: 9, leg: i, color: "#d8302a", leaving: 1 }, 0); },
     bubblerings: () => {
       drawDolphin(30, 56, 1, -0.2, 50, 0);
-      for (const [x, y, r] of [[70, 40, 10], [84, 22, 12], [96, 8, 13]]) { ctx.strokeStyle = `rgba(${glowOf("bubblerings")},0.85)`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, TAU); ctx.stroke(); }
+      drawBubbleRings([[70, 42, 11, 0.7], [84, 25, 12, 0.3], [96, 10, 13, 0]].map(([x, y, r, tip], i) => ({ x, y, r, tip, dir: 1, open: 1, ph: i * 2, shiny: !!shinyPal })), 1, 0);
     },
     aurora: () => {
       const g = ctx.createLinearGradient(0, 0, 0, TH); g.addColorStop(0, "#0c2238"); g.addColorStop(1, "#03080e");

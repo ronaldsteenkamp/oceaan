@@ -69,7 +69,7 @@
     if (Sp && Sp.active) for (const q of [0.15, 0.5, 0.85]) list.push([Sp.x, waveY(Sp.x) + Sp.depth * q, 95 * u * Sp.fade]);
     for (const g of scene.ground) if (g.kind === "volcano" && g.erupt > 0.05) list.push([g.x, sandY(g.x) - g.s * 1.9, g.s * 2.6 * Math.min(1, 0.4 + g.erupt)]);
     for (const T of [scene.kraken, scene.giant]) {
-      if (T.active && T.reach > 0.3) for (const tc of T.list) if (tc.tip) list.push([tc.tip[0], tc.tip[1], 150 * u]);
+      if (T.active && T.reach > 0.12) for (const tc of T.list) if (tc.tip) { list.push([tc.tip[0], tc.tip[1], 150 * u]); if (tc.mid) list.push([tc.mid[0], tc.mid[1], 90 * u]); }
     }
     return list;
   }
@@ -77,6 +77,7 @@
   function updateFish(k) {
     const R = 55 * u, R2 = R * R;
     const fears = fearSources(), storm = stormLevel(); // in a storm the schools go down to calmer water
+    const singer = scene.visitor && scene.visitor.sing > 0.05 ? scene.visitor : null, song = singer && songSpot(singer);
     const feast = coralSpawn.length ? coralSpawn.filter(p => p.tasty && !p.eaten) : coralSpawn; // coral eggs are a treat
     for (const sp of scene.species) {
       const S = sp.size * u * 3.2;
@@ -173,7 +174,9 @@
 
         f.vx += ax * k; f.vy += ay * k;
         const spd = Math.hypot(f.vx, f.vy) || 0.01;
-        const calm = 1 - 0.5 * rest * (1 - Math.min(1, scare * 3)), max = sp.speed * u * (1 + scare * 1.8) * calm, min = sp.speed * u * 0.45 * calm;
+        // near a singing whale the fish hang still to listen
+        const hush = song ? singer.sing * Math.max(0, 1 - Math.max(0, Math.hypot(f.x - song.x, f.y - song.y) - singer.size * 0.35) / (singer.size * 0.4)) * (1 - Math.min(1, scare * 3)) : 0;
+        const calm = (1 - 0.5 * rest * (1 - Math.min(1, scare * 3))) * (1 - 0.85 * hush), max = sp.speed * u * (1 + scare * 1.8) * calm, min = sp.speed * u * 0.45 * calm;
         const clamp = Math.min(max, Math.max(min, spd)) / spd;
         f.vx *= clamp; f.vy *= clamp;
         // it holds its height: a school goes up and down at a slant, unless something frightens it
@@ -716,6 +719,11 @@
     }
     let sp = v.speed;
     if (v.type === "swordfish") sp *= 1 + 0.8 * Math.max(0, Math.sin(v.ph * 0.8));
+    if (v.type === "humpback") {
+      // a singing whale hangs still in the water, its head down
+      v.sing = (v.sing || 0) + ((v.song > 0.8 ? 1 : 0) - (v.sing || 0)) * Math.min(1, 0.02 * k);
+      sp *= 1 - 0.75 * v.sing;
+    }
     v.x += v.dir * sp * k;
     v.ph += (VISITOR_PHASE[v.type] || 0.03) * k;
     v.yOff = Math.sin(v.ph * 0.7) * v.size * (v.type === "humpback" ? 0.02 : 0.04);
@@ -723,6 +731,7 @@
     const depth = water.surface && v.breathAt !== undefined ? BREATHERS[v.type] : undefined;
     const across = v.dir > 0 ? v.x / W : 1 - v.x / W;
     const up = depth === undefined ? 0 : Math.sin(Math.min(1, Math.max(0, (across - v.breathAt) / 0.35)) * Math.PI);
+    v.lean = 0.24 * (v.sing || 0) * (1 - up);
     if (up > 0) {
       v.yOff += (waveY(v.x) + v.size * depth - v.y - v.yOff) * up;
       if (up > 0.97 && !v.blown) {

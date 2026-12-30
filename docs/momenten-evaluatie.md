@@ -152,6 +152,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): vissen paaien 0,9 en 0,3 ms, koraalpaai te klein om te meten, sardinetrek 2,5 en 2,3 (was 1,1 en 1,2), schildpadjes 0,7 en 0,8, glasaaltjes 0,9 en 1,1, krabben 1,4 en 1,6 (was 1,5 en 1,4).
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. De kwallenbloei uit dezelfde groep is niet veranderd. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
+## Verbeterronde 4: dieren en mensen in actie (gebouwd, zonder het spooknet)
+
+- **Walvisgezang**: de zingende bultrug hangt bijna stil met zijn kop omlaag, en uit zijn snuit rollen brede, zachte golven. Vissen in de buurt houden stil. Hij begint te zingen zodra zijn snuit goed in beeld is, zodat je het ook op een telefoon ziet. De kans is niet veranderd; hij blijft ongeveer 5 seconden langer in beeld.
+- **Bellenringen**: de ring heeft een dikke voorkant, een dunne achterkant en kleine belletjes erlangs. Hij komt rechtop uit de snuit en kantelt langzaam plat. De dolfijnen sturen ernaartoe en zwemmen erdoorheen; de ring trilt dan na.
+- **Bait-ball**: de bal trekt strak samen als een jager eraan komt en springt open als hij erdoorheen is. Hoe strakker de bal, hoe sneller hij draait en hoe meer hij glinstert.
+- **Onderzeeër**: in het donker stralen de ramen warm. De lichtbundel zoekt een dier in de buurt, volgt het een paar seconden en zoekt dan een ander.
+- **Kraken**: vissen vluchten eerder, ook voor het midden van een arm. Eén arm plukt een vis uit het water en neemt hem mee naar beneden, als er een vis dichtbij genoeg is. Het oog kijkt naar de prooi of naar de duiker.
+- **Spooknet**: bewust niet aangeraakt, omdat de twee netten eerst in een andere sessie worden samengevoegd.
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon; tussen haakjes van vóór deze ronde): walvisgezang 1,2 en 0,8 ms (1,1 en 0,1), bellenringen 1,5 en 0,7 (0,8 en 0,5), bait-ball 2,2 en 1,7 (2,2 en 1,5), onderzeeër 0,7 en 0,4 (0,3 en 0,2), kraken 1,0 en 1,1 (0,9 en 1,2).
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
 ## Voorstel voor verbeterrondes
 
 1. **Legendes**: `mermaid`, `leviathan`, `serpent`, `megalodon`.
