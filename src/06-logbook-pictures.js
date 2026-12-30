@@ -186,7 +186,12 @@
       ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1;
       for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(8 + i * 13, 10, 4, 1, 0, 0, TAU); ctx.stroke(); }
       ctx.strokeStyle = "rgba(235,240,255,0.95)"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(70, 0); ctx.lineTo(58, 26); ctx.lineTo(68, 28); ctx.lineTo(54, 60); ctx.stroke();
+      
+      ctx.fillStyle = "rgba(20,28,38,0.75)"; ctx.beginPath(); ctx.moveTo(0, 0); for (let x = 0; x <= TW; x += 4) ctx.lineTo(x, 14 + Math.sin(x * 0.11) * 5); ctx.lineTo(TW, 0); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.6; ctx.beginPath(); for (let x = 0; x <= TW; x += 4) ctx.lineTo(x, 14 + Math.sin(x * 0.11) * 5); ctx.stroke();
+      ctx.strokeStyle = "rgba(240,245,255,0.95)"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(72, 0); ctx.lineTo(60, 18); ctx.lineTo(69, 24); ctx.lineTo(56, 42); ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(69, 24); ctx.lineTo(80, 33); ctx.lineTo(82, 42); ctx.moveTo(56, 42); ctx.lineTo(62, 52); ctx.lineTo(53, 66); ctx.stroke();
     },
     eruption: () => drawVolcano({
       x: 60, s: 34, timer: 1e9, erupt: 1,

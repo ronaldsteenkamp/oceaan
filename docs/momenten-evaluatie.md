@@ -130,6 +130,17 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): zeemeermin 0,9 en 0,8 ms, leviathan 1,3 en 0,8 ms, zeeslang 1,6 en 0,7 ms, megalodon 6,8 en 2,6 ms (was 5,8 en 2,2). De leviathan kreeg geen waas en geen kleurverloop: die kostten samen ruim 7 ms.
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
+## Verbeterronde 2: weer en aarde (gebouwd)
+
+- **Storm**: de zonnestralen verdwijnen, de golven worden hoger, met donkere lucht, regen en schuim, en de planten wiegen mee. De bliksem is een echte schicht die onder water uitwaaiert in lichtstralen; in de tweede helft komt één grote. De scholen zoeken dieper water. Bij minder beweging komt er geen bliksemlicht en zijn de golven lager.
+- **Waterhoos**: een slurf die slingert en onderaan smal uitloopt, met draaiende banden van bellen en opspattend water aan de voet. Vissen gaan opzij.
+- **Draaikolk**: een trechter met een donkere mond, waar bellen en wier in verdwijnen. Vissen worden aangetrokken en cirkelen eromheen.
+- **Zeebeving**: een lage zandwolk over de hele bodem, steentjes die rollen en hupsen, en planten die schudden. De beving zwelt nu aan in plaats van in één klap te beginnen.
+- **Vulkaan**: de uitbarsting duurt 11,5 in plaats van 3,3 seconden: eerst 2,5 seconden gloed en bellen, dan 4 seconden lava, dan een rustige nasleep. De lava blijft op de helling liggen en koelt af. Vissen wijken.
+- **Gedeeld**: vissen wijken via dezelfde lijst als voor de haaien (`fearSources`), en planten schudden en wiegen via `rocked`, zodat het in elk water werkt.
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): storm 1,8 en 0,0 ms, waterhoos 1,9 en 5,7 ms (was 3,1 en 3,8; gemeten met een bliksem erbij, zonder is het 0,7 en 0,5), draaikolk 1,7 en 2,6 (was 0,4 en 1,2), zeebeving 2,1 en 2,0 (was 0,4 en 0,6), vulkaan 2,1 en 2,7.
+- De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
 ## Voorstel voor verbeterrondes
 
 1. **Legendes**: `mermaid`, `leviathan`, `serpent`, `megalodon`.

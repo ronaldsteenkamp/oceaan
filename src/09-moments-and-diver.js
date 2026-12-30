@@ -1,19 +1,27 @@
   // ---- newest landmarks --------------------------------------------------
   function drawVolcano(g, k) {
-    const s = g.s, x = g.x, y = sandY(x) + 8 * u, top = y - s * 1.1;
-    g.timer -= k / 60;
-    if (g.timer <= 0 && !claim(8)) g.timer = 6 + Math.random() * 8;
+    const s = g.s, x = g.x, y = sandY(x) + 8 * u, top = y - s * 1.1, dt = k / 60;
+    g.timer -= dt;
+    if (g.timer <= 0 && !claim(12)) g.timer = 6 + Math.random() * 8;
     if (g.timer <= 0) {
       g.timer = 15 + Math.random() * 20;
-      g.erupt = 1;
+      g.blow = 0; g.erupt = 0.06;
       watch("eruption", () => g.erupt > 0.05 ? [g.x, sandY(g.x) - g.s] : null, g.s);
       sfxRumble(0.6);
-      for (let i = 0; i < 18; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, v = (2 + Math.random() * 3) * u;
-        g.lava.push({ x, y: top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (2 + Math.random() * 3) * u, life: 1 });
-      }
     }
-    g.erupt = Math.max(0, g.erupt - 0.005 * k);
+    // An eruption: 2.5 seconds in which it starts to glow and bubble, a burst that keeps throwing lava for 4 seconds, and then
+    // it calms down.
+    if (g.blow !== undefined) {
+      const was = g.blow, b = g.blow += dt;
+      const lob = n => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, v = (2 + Math.random() * 3) * u; g.lava.push({ x: x + (Math.random() - 0.5) * s * 0.3, y: top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (2 + Math.random() * 3) * u, life: 1 }); } };
+      if (b < 2.5) g.erupt = 0.06 + 0.44 * smooth(b / 2.5) + 0.05 * Math.sin(b * 9);
+      else if (b < 6.5) g.erupt = Math.min(1, 0.5 + (b - 2.5) * 2) - 0.12 * Math.max(0, Math.sin(b * 3.1));
+      else g.erupt = Math.max(0, smooth(Math.max(0, 1 - (b - 6.5) / 5)));
+      if (was < 2.5 && b >= 2.5) { lob(18); sfxRumble(0.6); }
+      if (b > 2.7 && b < 6.5 && Math.random() < 0.13 * k) lob(2);
+      if (b < 8 && Math.random() < 0.35 * k) bubbles.push({ x: x + (Math.random() - 0.5) * s * 0.5, y: top, r: (1 + Math.random() * 2) * u, ph: Math.random() * TAU });
+      if (b > 11.5) { g.blow = undefined; g.erupt = 0; }
+    } else g.erupt = Math.max(0, g.erupt - 0.005 * k);
     if (Math.random() < (0.2 + g.erupt) * k) g.steam.push({ x: x + (Math.random() - 0.5) * s * 0.2, y: top, r: s * 0.06, a: 0.3 + g.erupt * 0.3, vx: (Math.random() - 0.5) * 0.4 });
     g.steam = g.steam.filter(p => {
       p.y -= 0.7 * u * k; p.x += (p.vx + Math.sin(t + p.y * 0.02) * 0.2 + current * 0.5) * k; p.r += 0.12 * u * k; p.a -= 0.0035 * k;
@@ -33,10 +41,17 @@
     ctx.fillStyle = `rgb(255,${140 + 60 * g.erupt},60)`;
     ctx.beginPath(); ctx.ellipse(x, top, s * 0.28, s * 0.06, 0, 0, TAU); ctx.fill();
     g.lava = g.lava.filter(p => {
-      p.vy += 0.06 * u * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= 0.006 * k;
-      ctx.fillStyle = `rgba(255,${120 + 100 * p.life},50,${Math.max(0, p.life)})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
-      return p.life > 0 && p.y < sandY(p.x) + 10 * u;
+      if (p.rest) p.life -= 0.0035 * k;
+      else {
+        p.vy += 0.06 * u * k; p.x += p.vx * k; p.y += p.vy * k; p.life -= 0.003 * k;
+        // it lands on the slope or on the floor, and stays there as a lump that cools down
+        const d = Math.abs(p.x - x), floor = Math.max(top, d < s * 1.3 ? top + Math.max(0, d / s - 0.3) * s * 1.1 : sandY(p.x) + 6 * u);
+        if (p.vy > 0 && p.y >= floor && d > s * 0.25) { p.rest = true; p.y = floor; p.life = 1; }
+      }
+      const h = Math.max(0, p.life);
+      ctx.fillStyle = p.rest ? `rgba(${Math.round(60 + 195 * h * h)},${Math.round(44 + 100 * h * h)},${Math.round(40 + 6 * h)},${Math.min(1, h * 5)})` : `rgba(255,${120 + 100 * h},50,${Math.min(1, h * 3)})`;
+      ctx.beginPath(); if (p.rest) ctx.ellipse(p.x, p.y, p.r * 1.35, p.r * 0.85, 0, 0, TAU); else ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      return p.life > 0 && (p.rest || p.y < H + 20 * u);
     });
   }
 
@@ -570,11 +585,12 @@
 
   function updateStorm(dtSec) {
     const st = scene.storm;
+    swell = st.enabled ? smooth(stormLevel()) * (reduceMotion ? 0.6 : 1) : 0;
     if (!st.enabled) return;
     if (!st.active) {
       st.timer -= dtSec;
       if (st.timer <= 0) {
-        if (claim(22)) { st.active = true; st.age = 0; st.nextFlash = 1.5; watch("storm", () => st.active && diverMode ? [diver.x, diver.y] : null); }
+        if (claim(22)) { st.active = true; st.age = 0; st.nextFlash = 1.5; st.big = false; watch("storm", () => st.active && diverMode ? [diver.x, diver.y] : null); }
         else st.timer = 10 + Math.random() * 10;
       }
     } else {
@@ -582,18 +598,70 @@
       st.nextFlash -= dtSec;
       if (st.nextFlash <= 0) {
         // no flashing light for people who asked their system for less motion
-        if (!reduceMotion) st.flash = 1;
+        if (!reduceMotion) { st.flash = 1; st.bolt = makeBolt(!st.big && st.age > 9); if (st.age > 9) st.big = true; }
         st.nextFlash = 2 + Math.random() * 5;
         setTimeout(sfxThunder, 400 + Math.random() * 1500);
       }
       if (st.age > 22) { st.active = false; st.timer = 90 + Math.random() * 120; }
     }
     st.flash = Math.max(0, st.flash - dtSec * 3.5);
+    if (st.bolt && (st.bolt.a -= dtSec * (st.bolt.big ? 0.9 : 1.5)) <= 0) st.bolt = null;
   }
 
   function stormLevel() {
     const st = scene.storm;
     return st.active ? Math.max(0, Math.min(1, st.age / 3, (22 - st.age) / 3)) : 0;
+  }
+
+  // Lightning: a jagged line from the clouds to the water, with a side branch. The first bolt in the second half of a storm is
+  // the big one. x is its place, pts how far it jumps aside at each step.
+  function makeBolt(big) {
+    const x = W * (0.15 + Math.random() * 0.7), jag = n => Array.from({ length: n }, () => Math.random() * 2 - 1);
+    return { x, big, a: 1, pts: jag(12), side: jag(6), way: Math.random() < 0.5 ? -1 : 1 };
+  }
+  // Seen from under the water: white hot above the surface, and below it the same line broken up by the waves, in shafts of light.
+  function drawLightning() {
+    const st = scene.storm, b = st.bolt;
+    if (!b) return;
+    const y0 = waveY(b.x), deep = H * (b.big ? 0.48 : 0.34), z = (b.big ? 1.5 : 1) * u, a = b.a * b.a;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // five narrow shafts that fan out from where it strikes; each is a wide faint one with a narrow one inside, so the edges are soft
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + deep);
+    g.addColorStop(0, `rgba(150,185,235,${(0.1 * a).toFixed(3)})`); g.addColorStop(1, "rgba(190,215,255,0)");
+    ctx.fillStyle = g;
+    for (const wide of [1, 0.4]) {
+      ctx.beginPath();
+      for (const [lean, w] of [[-0.62, 30], [-0.3, 44], [0.03, 34], [0.33, 48], [0.66, 28]]) { const x0 = b.x + lean * 24 * z, x1 = b.x + lean * deep, r = w * wide * z; ctx.moveTo(x0 - 7 * z, waveY(x0) - u); ctx.lineTo(x0 + 7 * z, waveY(x0) - u); ctx.lineTo(x1 + r, y0 + deep); ctx.lineTo(x1 - r, y0 + deep); }
+      ctx.fill();
+    }
+    glow(b.x, y0, 110 * z, "150,185,235", 0.34 * a);
+    // the line itself: the first three steps are above the water, further down the waves make it wobble and it fades out
+    const at = i => [b.x + (b.pts[i] * (i < 3 ? 13 : 9) + Math.sin(t * 9 + i * 1.9) * i * 0.7) * z, -4 * u + (y0 + 4 * u) * Math.min(1, i / 3) + Math.max(0, i - 3) / 9 * deep * 0.66];
+    const line = new Path2D(), arm = new Path2D(), end = at(12)[1];
+    for (let i = 0; i <= 11; i++) line.lineTo(...at(i));
+    let [x, y] = at(4); arm.moveTo(x, y); for (const j of b.side) { x += b.way * (9 + 7 * j) * z; y += (9 + 5 * Math.abs(j)) * z; arm.lineTo(x, y); }
+    const fall = (v, e) => { const q = ctx.createLinearGradient(0, y0, 0, e); q.addColorStop(0, `rgba(236,243,255,${(v * a).toFixed(3)})`); q.addColorStop(1, "rgba(200,220,255,0)"); return q; };
+    ctx.lineJoin = "miter"; ctx.strokeStyle = fall(0.13, end); ctx.lineWidth = 11 * z; ctx.stroke(line); ctx.strokeStyle = fall(1, end); ctx.lineWidth = 3.4 * z; ctx.stroke(line);
+    ctx.strokeStyle = fall(0.7, y); ctx.lineWidth = 1.8 * z; ctx.stroke(arm);
+    ctx.restore();
+  }
+  // The strip of sky over a stormy sea: dark clouds, slanting rain, and foam that the wind blows off the waves.
+  function drawStormSky() {
+    ctx.fillStyle = `rgba(38,46,60,${(0.72 * swell).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(0, 0);
+    for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, waveY(x));
+    ctx.lineTo(W, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = `rgba(225,235,245,${(0.42 * swell).toFixed(3)})`; ctx.lineWidth = 1.2 * u; ctx.lineCap = "round"; ctx.beginPath();
+    const n = Math.round(W / (16 * u));
+    for (let i = 0; i < n; i++) { const x = (i * 61.8 % 100) / 100 * W, h = waveY(x), y = ((t * 2.4 + i * 0.37) % 1) * h; ctx.moveTo(x + 4 * u, Math.max(0, y - 11 * u)); ctx.lineTo(x, Math.min(h, y)); }
+    ctx.stroke();
+    // foam on the crests (the water line is high there), and the bubbles that a breaking wave drives under
+    ctx.fillStyle = `rgba(255,255,255,${(0.5 * swell).toFixed(3)})`; ctx.beginPath();
+    for (let x = 0; x <= W; x += 13 * u) {
+      const h = waveY(x), high = Math.max(0, 1 - (h - tideDrop()) / (27 * u)); // 0 in a trough
+      if (high > 0.1) { const r = (3 + 6 * high) * u; ctx.moveTo(x + r * 1.9, h + u); ctx.ellipse(x, h + u, r * 1.9, r * 0.28, 0, 0, TAU); }
+      const q = (t * 0.5 + x * 0.013) % 1, d = h + (6 + 34 * q) * u, r = 1.6 * (1 - q) * u; ctx.moveTo(x + r, d); ctx.arc(x, d, r, 0, TAU);
+    }
+    ctx.fill();
   }
 
   function drawRain(k) {

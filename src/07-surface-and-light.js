@@ -1,6 +1,11 @@
   // ---- surface, food, coins and currents ---------------------------------
   // the water line; in the Wadden Sea the tide moves it down and up (tideDrop, 14-wave13-tide.js)
-  function waveY(x) { return tideDrop() + 14 * u + Math.sin(x * 0.018 + t * 1.4) * 3 * u + Math.sin(x * 0.006 - t * 0.8) * 5 * u; }
+  // swell (0..1, updateStorm) makes the waves higher in a storm.
+  let swell = 0;
+  function waveY(x) {
+    const y = tideDrop() + 14 * u + Math.sin(x * 0.018 + t * 1.4) * 3 * u + Math.sin(x * 0.006 - t * 0.8) * 5 * u;
+    return swell ? y + swell * (13 + Math.sin(x * 0.0105 + t * 1.9) * 11 + Math.sin(x * 0.027 - t * 2.6) * 4) * u : y;
+  }
 
   function drawSurface(k, dtSec) {
     if (!water.surface) return;
@@ -13,6 +18,7 @@
     ctx.closePath();
     ctx.fill();
     drawTideSky();
+    if (swell > 0.02) drawStormSky();
     ctx.strokeStyle = `rgba(255,255,255,${0.15 + 0.35 * day})`; ctx.lineWidth = 1.5 * u;
     ctx.beginPath();
     for (let x = 0; x <= W + 10; x += 10) x ? ctx.lineTo(x, waveY(x)) : ctx.moveTo(x, waveY(x));
@@ -313,7 +319,7 @@
     for (const g of S.ground) {
       if (g.kind === "volcano") {
         glow(g.x, sandY(g.x) + 8 * u - g.s * 1.1, g.s * (0.9 + g.erupt), "255,120,40", 0.3 + 0.4 * g.erupt);
-        for (const p of g.lava) glow(p.x, p.y, p.r * 4, "255,140,60", 0.4 * p.life);
+        for (const p of g.lava) if (!p.rest) glow(p.x, p.y, p.r * 3.4, "255,140,60", 0.3 * Math.min(1, p.life * 1.5));
       }
       if (g.kind === "city" && g.lampX !== undefined) glow(g.lampX, g.lampY, g.s * 1.2, "255,220,140", 0.15 + 0.35 * glowF);
     }

@@ -392,7 +392,52 @@
     ctx.restore();
   }
 
+  // how hard the floor shakes, 0..1
+  const quakeLevel = () => { const a = scene.quake ? scene.quake.age : -1; return a < 0 ? 0 : Math.min(1, a * 2.5) * Math.max(0, 1 - a / 4); };
+  // Plants lean with the current; in a quake they are shaken along with the floor, and in a storm the swell rocks them.
+  function rocked(fn) {
+    const q = quakeLevel(), s = swell;
+    if (!q && !s) return fn();
+    const was = current;
+    current += q * (reduceMotion ? Math.sin(t * 5) * 0.7 : Math.sin(t * 27) * 1.3 + Math.sin(t * 17) * 0.7) + s * Math.sin(t * 1.5) * 1.1;
+    try { fn(); } finally { current = was; }
+  }
+  // A quake on the floor: a low bank of silt that rises along the whole width, and pebbles that hop and roll. They lie still
+  // when it is over and sink into the sand.
+  function drawQuake(k) {
+    const Q = scene.quake;
+    if (!Q || !Q.stones) return;
+    const q = quakeLevel();
+    Q.lie = Q.age >= 0 ? 0 : (Q.lie || 0) + k / 60;
+    if (Q.lie > 5) { Q.stones = null; return; }
+    const age = Q.age >= 0 ? Q.age : 4 + Q.lie, silt = Math.min(1, age / 1.2) * Math.max(0, 1 - Math.max(0, age - 2.5) / 6.5);
+    if (silt > 0.01) {
+      // one soft band (many separate clouds are slow on a phone), with a few billows in it
+      const x0 = Math.max(0, scene.floorL || 0), x1 = Math.min(W, scene.floorR || W), y = sandY((x0 + x1) / 2) + 8 * u, h = (54 + age * 9) * u, col = hexRgb(water.sand[0]).join(","), g = ctx.createLinearGradient(0, y - h, 0, y);
+      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(${col},${(0.2 * silt).toFixed(3)})`); g.addColorStop(1, `rgba(${col},${(0.5 * silt).toFixed(3)})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y - h);
+      for (let i = 0; i <= 30; i++) { const x = x0 + (x1 - x0) * i / 30; ctx.lineTo(x, y - h + (0.5 + 0.5 * Math.sin(x * 0.012 / u + t * 0.5)) * h * 0.3); }
+      for (let i = 30; i >= 0; i--) { const x = x0 + (x1 - x0) * i / 30; ctx.lineTo(x, sandY(x) + 8 * u); }
+      ctx.fill();
+      const n = Math.max(2, Math.round((x1 - x0) / (330 * u)));
+      for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n + Math.sin(t * 0.4 + i) * 12 * u; ctx.save(); ctx.translate(x, sandY(x) - (14 + age * 6) * u); ctx.scale(1.5, 0.6); glow(0, 0, (54 + 14 * Math.sin(i * 5)) * u, col, 0.5 * silt); ctx.restore(); }
+    }
+    const a = 1 - Math.max(0, Q.lie - 2) / 3, light = sh("#8d8578"), dark = sh("#5d574e");
+    ctx.globalAlpha = a;
+    for (const p of Q.stones) {
+      const go = p.v * q * 1.5 * u * k;
+      p.x += go; p.turn += go / p.r;
+      const hop = Math.abs(Math.sin(t * 9 + p.ph)) * q * p.r * 1.8, y = sandY(p.x) + 5 * u - hop + p.r * 0.7 * Math.max(0, Q.lie - 2) / 3;
+      ctx.save(); ctx.translate(p.x, y); ctx.rotate(p.turn);
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.78, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = light; ctx.beginPath(); ctx.ellipse(-p.r * 0.12, -p.r * 0.16, p.r * 0.7, p.r * 0.48, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function drawWave2Floor(k) {
+    drawQuake(k);
     const S = scene;
     drawFauna(k, "floor");
     if (S.pistol) shinyDraw(S.pistol, () => drawPistol(S.pistol, k));
@@ -617,17 +662,18 @@
       if (Q.timer <= 0) {
         Q.timer = 220 + Math.random() * 200;
         if (claim(8)) {
-          Q.age = 0; watch("quake", () => Q.age >= 0 && diverMode ? [diver.x, diver.y] : null); sfxRumble(1); buzz([200, 80, 300]);
+          Q.age = 0; Q.stones = Array.from({ length: 22 }, () => ({ x: Math.random() * W, v: (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()), r: (2.5 + Math.random() * 5) * u, ph: Math.random() * TAU, turn: Math.random() * TAU }));
+          watch("quake", () => Q.age >= 0 && diverMode ? [diver.x, diver.y] : null); sfxRumble(1); buzz([200, 80, 300]);
           for (const sp of S.species) for (const f of sp.fish) { f.vx += (Math.random() - 0.5) * 6 * u; f.vy += (Math.random() - 0.5) * 3 * u; }
         }
       }
     } else {
       Q.age += dtSec;
-      const amp = Math.max(0, 1 - Q.age / 4) * 6;
+      const amp = Math.max(0, 1 - Q.age / 4) * 6 * Math.min(1, 0.25 + Q.age * 1.5);
       // no shaking screen for people who asked their system for less motion
       // a touch larger while it shakes, so the page behind it never shows along the edge
       canvas.style.transform = amp > 0.1 && !reduceMotion ? `scale(${(1 + amp * 1.1 / Math.min(W, H)).toFixed(5)}) translate(${(Math.random() - 0.5) * amp}px,${(Math.random() - 0.5) * amp}px)` : "";
-      if (Q.age < 3 && Math.random() < 0.5 * k) { const x = Math.random() * W; puff(x, sandY(x) + 4 * u, 3); }
+      for (let i = 0; i < 2; i++) if (Q.age < 3.2 && Math.random() < 0.5 * k) { const x = Math.random() * W; puff(x, sandY(x) + 4 * u, 3); }
       if (Q.age > 4) { Q.age = -1; canvas.style.transform = ""; }
     }
 

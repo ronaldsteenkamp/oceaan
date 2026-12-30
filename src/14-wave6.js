@@ -1255,7 +1255,12 @@
       // the swirl pulls the schools round with it
       for (const sp of S.species) for (const f of sp.fish) {
         const dx = f.x - Wh.x, dy = f.y - Wh.y, d = Math.hypot(dx, dy);
-        if (d < Wh.R * 1.4 && d > 1) { f.vx += (-dy / d) * 0.06 * u * k * Wh.fade; f.vy += (dx / d) * 0.03 * u * k * Wh.fade; }
+        if (d < Wh.R * 4 && d > 1) {
+          // drawn in from far, and close by carried round the mouth, not through it
+          const pull = Math.min(1, 4 - d / Wh.R) * Wh.fade * k, spin = Math.max(0, Math.min(1, 2.6 - d / Wh.R)) * pull, out = (d < Wh.R * 1.15 ? 0.5 : -0.75) * pull;
+          f.vx += (-dy / d) * 0.07 * u * spin; f.vy += (dx / d) * 0.04 * u * spin;
+          f.x += (-dy / d * 1.1 * spin + dx / d * out) * u; f.y += (dx / d * 0.6 * spin + dy / d * out) * u;
+        }
       }
       if (Wh.age > 28) Wh.active = false;
     }
@@ -1363,41 +1368,84 @@
   // The whirlpool: spiralling streaks of white water around a dark eye. White water catches what light there is, so at
   // night the whirlpool and the waterspout are drawn once more, fainter, after the dark has been laid over the water
   // (see drawWave6Sky); a is how strong.
-  function drawWhirl(Wh, a) {
-    const f = Wh.fade * a;
-    ctx.save(); ctx.translate(Wh.x, Wh.y); ctx.scale(1, 0.5);
-    ctx.fillStyle = `rgba(0,10,20,${(0.25 * f).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, Wh.R * 0.25, 0, TAU); ctx.fill();
-    ctx.lineCap = "round";
+  // Seen from the side and a little from above: a wide mouth that you look into, and under it a funnel that winds down to a point.
+  function drawWhirl(Wh, a) { whirlAt(Wh.x, Wh.y, Wh.R, u, Wh.fade * a); }
+  function whirlAt(x, y, R, m, f) {
+    const flat = 0.3, top = -0.55 * R, deep = 1.55 * R, white = v => `rgba(230,245,255,${(v * f).toFixed(3)})`;
+    // d runs from the mouth (0) to the tip (1): the middle of the funnel and its half width there
+    const mid = d => (Math.sin(t * 1.3 - d * 3.4) * 0.16 + Math.sin(t * 0.6) * 0.06) * R * d, wide = d => R * (0.05 + 0.95 * Math.pow(1 - d, 2.1));
+    const at = (d, ang) => [mid(d) + Math.cos(ang) * wide(d), top + d * deep + Math.sin(ang) * wide(d) * flat];
+    ctx.save(); ctx.translate(x, y); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.fillStyle = `rgba(4,22,38,${(0.3 * f).toFixed(3)})`; ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const d = i / 16; ctx.lineTo(mid(d) + wide(d), top + d * deep); }
+    for (let i = 16; i >= 0; i--) { const d = i / 16; ctx.lineTo(mid(d) - wide(d), top + d * deep); }
+    ctx.closePath(); ctx.moveTo(R, top); ctx.ellipse(0, top, R, R * flat, 0, 0, TAU); ctx.fill();
+    // the walls: five streams that wind down, clear in front and faint at the back
+    const front = new Path2D(), rear = new Path2D();
     for (let arm = 0; arm < 5; arm++) {
-      ctx.strokeStyle = `rgba(230,245,255,${(0.28 * f).toFixed(3)})`; ctx.lineWidth = 2.2 * u;
-      ctx.beginPath();
-      for (let j = 0; j <= 28; j++) { const fr = j / 28, ang = t * 1.8 + arm * TAU / 5 + fr * 4.2, r = Wh.R * (1 - fr * 0.85); j ? ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); }
-      ctx.stroke();
+      let was = null;
+      for (let j = 0; j <= 40; j++) {
+        const d = j / 40, ang = t * 1.8 + arm * TAU / 5 + d * 9, side = Math.sin(ang) > 0 ? front : rear, p = at(d, ang);
+        if (was) { side.moveTo(was[0], was[1]); side.lineTo(p[0], p[1]); }
+        was = p;
+      }
     }
-    ctx.fillStyle = `rgba(240,250,255,${(0.6 * f).toFixed(3)})`;
-    for (let i = 0; i < 24; i++) { const ang = t * (2.6 - (i % 4) * 0.3) + i * 1.7, r = Wh.R * (0.2 + ((i * 37) % 80) / 100); ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 1.6 * u, 0, TAU); ctx.fill(); }
-    ctx.restore();
+    ctx.strokeStyle = white(0.16); ctx.lineWidth = 1.6 * m; ctx.stroke(rear);
+    // the mouth: dark towards the middle, with the water sliding in
+    ctx.save(); ctx.translate(0, top); ctx.scale(1, flat);
+    for (const [r, v] of [[0.8, 0.16], [0.55, 0.2], [0.32, 0.3]]) { ctx.fillStyle = `rgba(0,12,24,${(v * f).toFixed(3)})`; ctx.beginPath(); ctx.arc(0, 0, R * r, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = white(0.34); ctx.lineWidth = 2.4 * m; ctx.beginPath();
+    for (let arm = 0; arm < 6; arm++) for (let j = 0; j <= 18; j++) { const q = j / 18, ang = t * 1.8 + arm * TAU / 6 + q * 3.4, r = R * (1 - q * 0.8); j ? ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r); }
+    ctx.stroke();
+    ctx.strokeStyle = white(0.5); ctx.lineWidth = 3.4 * m; ctx.beginPath();
+    for (let i = 0; i <= 48; i++) { const ang = i / 48 * TAU, r = R * (1 + 0.025 * Math.sin(ang * 7 - t * 6)); i ? ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r) : ctx.moveTo(r, 0); }
+    ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = white(0.42); ctx.lineWidth = 2.2 * m; ctx.stroke(front);
+    // bubbles go round with the walls; shreds of weed come from further out and slide in over the rim
+    ctx.fillStyle = white(0.75); ctx.beginPath();
+    for (let i = 0; i < 34; i++) { const d = (t * 0.11 + i * 0.618) % 1, [px, py] = at(d, t * (2 + d * 3) + i * 1.7), r = (1.9 - d) * m; ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
+    ctx.fill();
+    ctx.strokeStyle = sca("#5a7a34", 0.85 * f); ctx.lineWidth = 2.6 * m; ctx.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const q = (t * 0.06 + i / 9) % 1, r = R * (1.6 - 1.2 * q), ang = i * 2.4 + t * 0.7 + q * q * 7, px = Math.cos(ang) * r, py = top + Math.sin(ang) * r * flat + q * q * 0.12 * R, dx = -Math.sin(ang), dy = Math.cos(ang) * flat, l = 9 * m * Math.min(1, q * 6, (1 - q) * 5);
+      ctx.moveTo(px - dx * l, py - dy * l); ctx.quadraticCurveTo(px, py + Math.sin(t * 3 + i) * 5 * m, px + dx * l, py + dy * l);
+    }
+    ctx.stroke(); ctx.restore();
   }
-  // the waterspout: a spinning funnel of bubbles that reaches down from the stormy surface
-  function drawSpout(SP, a) {
-    const f = SP.fade * a;
-    const top = waveY(SP.x);
-    ctx.save();
-    const g = ctx.createLinearGradient(0, top, 0, top + SP.depth);
-    g.addColorStop(0, `rgba(230,240,248,${(0.35 * f).toFixed(3)})`); g.addColorStop(1, "rgba(230,240,248,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(SP.x - 34 * u, top);
-    for (let j = 0; j <= 12; j++) { const fr = j / 12; ctx.lineTo(SP.x - (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
-    for (let j = 12; j >= 0; j--) { const fr = j / 12; ctx.lineTo(SP.x + (34 - fr * 28) * u + Math.sin(t * 3 + fr * 6) * 4 * u * fr, top + fr * SP.depth); }
-    ctx.closePath(); ctx.fill();
-    for (let i = 0; i < 46; i++) {
-      const hf = (t * 0.45 + i / 46) % 1, ang = t * 5 + i * 0.9 + hf * 8, r = (1 - hf) * 30 * u + 5 * u;
-      const front = Math.sin(ang) > 0;
-      ctx.fillStyle = `rgba(245,250,255,${((front ? 0.75 : 0.3) * f * (1 - hf * 0.6)).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(SP.x + Math.cos(ang) * r, top + hf * SP.depth, (front ? 2 : 1.3) * u, 0, TAU); ctx.fill();
+  // the waterspout: a spinning funnel of air and bubbles that swings down from the stormy surface and ends in a thin tail
+  function drawSpout(SP, a) { spoutAt(SP.x, waveY(SP.x), SP.depth, u, SP.fade * a); }
+  function spoutAt(x, top, depth, m, f) {
+    const mid = d => (Math.sin(t * 1.7 - d * 4.2) * 24 + Math.sin(t * 0.7 + 1) * 20) * m * d * (0.4 + 0.6 * d), wide = d => (3 + 40 * Math.pow(1 - d, 1.9) + 1.5 * Math.sin(d * 16 - t * 7)) * m, white = v => `rgba(240,247,255,${(v * f).toFixed(3)})`;
+    ctx.save(); ctx.translate(x, top); ctx.lineCap = "round";
+    const body = new Path2D();
+    for (let i = 0; i <= 20; i++) { const d = i / 20; body.lineTo(mid(d) - wide(d), d * depth); }
+    for (let i = 20; i >= 0; i--) { const d = i / 20; body.lineTo(mid(d) + wide(d), d * depth); }
+    ctx.fillStyle = white(0.24); ctx.fill(body);
+    ctx.fillStyle = `rgba(20,40,60,${(0.22 * f).toFixed(3)})`; ctx.beginPath(); // its shaded side
+    for (let i = 0; i <= 20; i++) { const d = i / 20; ctx.lineTo(mid(d) + wide(d) * 0.25, d * depth); }
+    for (let i = 20; i >= 0; i--) { const d = i / 20; ctx.lineTo(mid(d) + wide(d), d * depth); } ctx.fill();
+    // bands of bubbles that go round and down
+    ctx.strokeStyle = white(0.5); ctx.lineWidth = 2.4 * m; ctx.beginPath();
+    for (let i = 0; i < 11; i++) {
+      const d = (t * 0.16 + i / 11) % 1, w = wide(d), c = mid(d), y = d * depth;
+      ctx.moveTo(c - w, y - w * 0.16); ctx.quadraticCurveTo(c - w * 0.1, y + w * 0.42 + 2 * m, c + w, y + w * 0.12);
     }
-    ctx.fillStyle = `rgba(250,252,255,${(0.6 * f).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(SP.x, top + 2 * u, 46 * u, 6 * u, 0, 0, TAU); ctx.fill();
-    ctx.restore();
+    ctx.stroke();
+    for (const near of [0, 1]) {
+      ctx.fillStyle = white(near ? 0.85 : 0.35); ctx.beginPath();
+      for (let i = 0; i < 46; i++) {
+        const d = (t * 0.3 + i / 46) % 1, ang = t * 5 + i * 0.9 + d * 8;
+        if ((Math.sin(ang) > 0) != near) continue;
+        const px = mid(d) + Math.cos(ang) * (wide(d) + 4 * m), py = d * depth + Math.sin(ang) * wide(d) * 0.2, r = (near ? 2.1 : 1.4) * m * (1 - d * 0.4);
+        ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU);
+      }
+      ctx.fill();
+    }
+    // the foot, where it stands on the sea: a ring of foam, and drops that are thrown up and fall back
+    ctx.fillStyle = white(0.6); ctx.beginPath();
+    for (let i = 0; i < 9; i++) { const px = (i - 4) * 13 * m, r = (8 + 3 * Math.sin(t * 5 + i * 2)) * m * (1 - Math.abs(i - 4) * 0.1); ctx.moveTo(px + r, 0); ctx.ellipse(px, 0, r * 1.2, r * 0.6, 0, 0, TAU); }
+    for (let i = 0; i < 26; i++) { const q = (t * 0.9 + i * 0.618) % 1, s = i % 2 ? 1 : -1, px = s * (14 + (22 + i % 7 * 6) * q) * m, py = -(30 + i * 5 % 22) * m * 4 * q * (1 - q) + 6 * m * q, r = (2.4 - 1.2 * q) * m; ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
+    ctx.fill(); ctx.restore();
   }
 
   function drawWave6Front(k) {
@@ -1584,18 +1632,8 @@
       ctx.stroke();
       ctx.fillStyle = "#e0702a"; for (let i = 0; i <= 8; i += 2) { ctx.beginPath(); ctx.arc(22 + i * 9.5, 16 + Math.sin(i / 8 * Math.PI) * 6, 2.6, 0, TAU); ctx.fill(); }
     },
-    waterspout: () => {
-      ctx.fillStyle = "rgba(30,40,55,0.5)"; ctx.fillRect(0, 0, TW, 12);
-      ctx.fillStyle = "rgba(220,230,240,0.35)"; ctx.beginPath(); ctx.moveTo(40, 12); ctx.lineTo(80, 12); ctx.lineTo(64, 78); ctx.lineTo(56, 78); ctx.fill();
-      for (let i = 0; i < 30; i++) { const hf = i / 30, ang = i * 1.3, r = (1 - hf) * 20 + 3; ctx.fillStyle = `rgba(250,252,255,${Math.sin(ang) > 0 ? 0.85 : 0.35})`; ctx.beginPath(); ctx.arc(60 + Math.cos(ang) * r, 14 + hf * 62, 1.6, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = "rgba(250,252,255,0.7)"; ctx.beginPath(); ctx.ellipse(60, 13, 30, 4, 0, 0, TAU); ctx.fill();
-    },
-    whirlpool: () => {
-      ctx.save(); ctx.translate(60, 44); ctx.scale(1, 0.55); ctx.lineCap = "round";
-      for (let arm = 0; arm < 5; arm++) { ctx.strokeStyle = "rgba(235,248,255,0.6)"; ctx.lineWidth = 2.4; ctx.beginPath(); for (let j = 0; j <= 28; j++) { const fr = j / 28, a = arm * TAU / 5 + fr * 4.2, r = 54 * (1 - fr * 0.85); j ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke(); }
-      ctx.fillStyle = "rgba(0,10,20,0.35)"; ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill();
-      ctx.restore();
-    },
+    waterspout: () => { ctx.fillStyle = "rgba(30,40,55,0.6)"; ctx.fillRect(0, 0, TW, 18); spoutAt(60, 18, 60, 0.75, 1); },
+    whirlpool: () => whirlAt(60, 42, 38, 0.7, 1.4),
     sardinerun: () => {
       ctx.fillStyle = sh("#c8d8e4"); ctx.beginPath();
       for (let i = 0; i < 90; i++) { const x = 4 + (i * 53) % 112, y = 30 + ((i * 29) % 30) - Math.abs(x - 60) * 0.1, d = 1; ctx.moveTo(x + d * 4, y); ctx.lineTo(x - 3, y - 1.4); ctx.lineTo(x - 5, y - 2.4); ctx.lineTo(x - 4, y); ctx.lineTo(x - 5, y + 2.4); ctx.lineTo(x - 3, y + 1.4); ctx.closePath(); }

@@ -179,13 +179,12 @@
     shinyDraw(S.leviathan, () => drawLeviathan(k));
 
     drawSnow(k);
-    drawKelp(S.kelpBack, 0.7);
-    decorDo("live", k);
+    rocked(() => { drawKelp(S.kelpBack, 0.7); decorDo("live", k); });
     drawMangrove();
     drawHidden(k);
     drawAbyss(k);
     staticLayer("back");
-    for (const g of S.ground) if ((!STATIC.has(g.kind) || g.shiny || g.live) && g.kind !== "eels" && g.kind !== "anemone" && g.kind !== "brine") shinyDraw(g, () => GROUND_DRAW[g.kind](g, k));
+    rocked(() => { for (const g of S.ground) if ((!STATIC.has(g.kind) || g.shiny || g.live) && g.kind !== "eels" && g.kind !== "anemone" && g.kind !== "brine") shinyDraw(g, () => GROUND_DRAW[g.kind](g, k)); });
     staticLayer("lip");
     for (const g of S.ground) if (g.kind === "brine") drawBrine(g);
     drawTreasureMound();
@@ -238,8 +237,7 @@
     drawDust(k);
     drawRings(k);
     drawCoralSpawn(k);
-    drawKelp(S.kelpFront, 1);
-    decorDo("top", k);
+    rocked(() => { drawKelp(S.kelpFront, 1); decorDo("top", k); });
     updateAndDrawBubbles(k);
     drawStreaks(k);
     drawWave2Top(k);
@@ -275,7 +273,8 @@
     drawGlowtide(k);
     drawAurora();
     drawWave6Sky(k);
-    if (S.storm.flash > 0) { ctx.fillStyle = `rgba(225,235,255,${S.storm.flash * 0.4})`; ctx.fillRect(0, 0, W, H); }
+    if (S.storm.flash > 0) { ctx.fillStyle = `rgba(225,235,255,${S.storm.flash * 0.14})`; ctx.fillRect(0, 0, W, H); }
+    drawLightning();
     drawMap(k);
     // the warning sign of the apothecary's danger card stays bright, also at night
     watchDanger();

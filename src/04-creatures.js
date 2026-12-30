@@ -64,6 +64,10 @@
     // small fish dart away from the head of a megalodon and its bow wave
     const M = scene.megalodon;
     if (M && M.active) for (const q of [0.46, 0.24]) list.push([M.x + M.dir * M.size * q, M.y, M.size * 0.2]);
+    // the funnel of a waterspout, and a volcano that is about to blow or does
+    const Sp = scene.spout;
+    if (Sp && Sp.active) for (const q of [0.15, 0.5, 0.85]) list.push([Sp.x, waveY(Sp.x) + Sp.depth * q, 95 * u * Sp.fade]);
+    for (const g of scene.ground) if (g.kind === "volcano" && g.erupt > 0.05) list.push([g.x, sandY(g.x) - g.s * 1.9, g.s * 2.6 * Math.min(1, 0.4 + g.erupt)]);
     for (const T of [scene.kraken, scene.giant]) {
       if (T.active && T.reach > 0.3) for (const tc of T.list) if (tc.tip) list.push([tc.tip[0], tc.tip[1], 150 * u]);
     }
@@ -72,13 +76,13 @@
 
   function updateFish(k) {
     const R = 55 * u, R2 = R * R;
-    const fears = fearSources();
+    const fears = fearSources(), storm = stormLevel(); // in a storm the schools go down to calmer water
     for (const sp of scene.species) {
       const S = sp.size * u * 3.2;
       const list = sp.fish;
       const rise = sp.lantern ? Math.min(sp.bandC - sp.bandH - 0.06, 0.25) * night : 0;
       // at night an ordinary school sinks, swims slower and spreads out
-      const rest = sp.lantern || sp.predator ? 0 : nightHere(), sink = Math.max(0, Math.min(0.13, 0.8 - sp.bandC - sp.bandH)) * rest;
+      const rest = sp.lantern || sp.predator ? 0 : nightHere(), sink = Math.max(0, Math.min(0.13, 0.8 - sp.bandC - sp.bandH)) * rest + Math.max(0, Math.min(0.2, 0.8 - sp.bandC - sp.bandH)) * storm * (1 - rest);
       const top = H * (sp.bandC - sp.bandH - rise + sink), bottom = H * (sp.bandC + sp.bandH - rise + sink);
       for (const f of list) {
         let ax = 0, ay = 0, cx = 0, cy = 0, avx = 0, avy = 0, n = 0;
@@ -111,7 +115,7 @@
         ay += Math.sin(t * 1.1 + f.x * 0.012) * 0.004 * u; // a slow wave rolls through the school
         ax += Math.sin(t * 0.4 + f.ph) * 0.006 * u;
         ay += Math.cos(t * 0.33 + f.ph * 1.3) * 0.004 * u;
-        if (f.y < top) ay += 0.015 * u;
+        if (f.y < top) ay += (0.015 + 0.03 * storm) * u;
         if (f.y > bottom) ay -= 0.015 * u;
         if (f.y > sandY(f.x) - 40 * u) ay -= 0.08 * u;
         if (sp.leaving) ax += sp.leaving * 0.06 * u;
@@ -171,6 +175,7 @@
         if (Math.abs(f.vx) < min * 0.8) f.vx += (f.side || (f.vx < 0 ? -1 : 1)) * 0.02 * u * k;
         fishPose(f, sp, k);
         f.x += f.vx * k; f.y += f.vy * k;
+        if (storm && f.y < top) f.y += Math.min(1.1 * u, (top - f.y) * 0.012) * storm * k;
         if (water.surface) {
           // fish stay under the water line
           const lim = waveY(f.x) + sp.size * u + 4 * u;
