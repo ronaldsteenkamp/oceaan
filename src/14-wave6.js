@@ -1204,15 +1204,6 @@
     if (s.lighthouse) add("lighthouse", s.lighthouse, 50 * u, () => [s.lighthouse.x, waveY(s.lighthouse.x) + 40 * u]);
   }
 
-  const NET_ANIMALS = ["hawksbill", "cod", "garibaldi", "angelfish", "porpoise", "moorish"];
-  function startNet(N) {
-    N.active = true; N.state = "drift"; N.dir = Math.random() < 0.5 ? 1 : -1;
-    N.x = N.dir > 0 ? -90 * u : W + 90 * u; N.y = H * (0.3 + Math.random() * 0.3); N.ph = 0; N.tear = 0; N.fade = 1;
-    N.key = NET_ANIMALS[Math.floor(Math.random() * NET_ANIMALS.length)];
-    const F = FAUNA[N.key];
-    N.animal = { key: N.key, x: N.x, cy: N.y, dir: N.dir, s: (F.size[0] + F.size[1]) / 2 * u, ph: 0 };
-    N.w = Math.max(120 * u, N.animal.s * 1.8); N.h = Math.max(76 * u, N.animal.s);
-  }
   function startSardines(R) {
     R.active = true; R.dir = Math.random() < 0.5 ? 1 : -1; R.cy = H * (0.35 + Math.random() * 0.2);
     R.len = Math.max(W * 0.9, 700 * u); R.x = R.dir > 0 ? -R.len * 0.6 : W + R.len * 0.6; R.ph = 0; R.plungeT = 1; R.plunges = [];
@@ -1329,65 +1320,6 @@
         if (claim(40)) { sfxDeep(); Lv.active = true; Lv.dir = -rareSide(); Lv.size = Math.max(W * 1.5, 1300 * u); Lv.x = Lv.dir > 0 ? -Lv.size * 0.55 : W + Lv.size * 0.55; Lv.y = H * (0.45 + Math.random() * 0.15); Lv.ph = 0; Lv.logged = false; }
       }
     }
-  }
-
-  // The ghost net drifts by with an animal caught in it. Swim the diver up to it to cut the animal free.
-  function drawNet(N, k) {
-    const a = N.animal;
-    N.ph += 0.03 * k;
-    if (N.state === "drift") {
-      N.x += N.dir * 0.28 * u * k;
-      if (!N.told && N.x > 40 * u && N.x < W - 40 * u) {
-        N.told = true;
-        toast(diverMode ? L("Er zit een dier vast in een spooknet! Zwem erheen met je duiker om het te bevrijden.", "An animal is caught in a ghost net! Swim your diver over to set it free.")
-          : L("Er zit een dier vast in een spooknet! Roep je duiker (D) en zwem erheen om het te bevrijden.", "An animal is caught in a ghost net! Call your diver (D) and swim over to set it free."));
-      }
-      if (diverMode && Math.hypot(diver.x - N.x, diver.y - N.y) < Math.max(70 * u, N.w * 0.6)) { sfxClick(); N.state = "tear"; toast(L("Je duiker snijdt het net los...", "Your diver cuts the net loose...")); }
-      if (N.dir > 0 ? N.x > W + 100 * u : N.x < -100 * u) { N.active = false; return; }
-    } else if (N.state === "tear") {
-      N.x += N.dir * 0.1 * u * k;
-      N.tear = Math.min(1, N.tear + k / 60 / 1.4);
-      if (N.tear >= 1) {
-        N.state = "free"; a.vx = N.dir * 2.4 * u;
-        seen("ghostnet", [N.x, N.y]); sight(a.key, [a.x, a.cy]);
-        if (!rebuilding) { const before = reached(); store.set("oceaan-gered", rescued() + 1); checkMilestones(before); questEvent("rescue"); }
-        if (rewards.has("rd") && diverMode) { a.lap = 0; a.lapA = Math.atan2(a.cy - diver.y, a.x - diver.x); }
-        toast(L("Bevrijd! Het dier zwemt weg.", "Set free! The animal swims away.")); sfxChest();
-      }
-    } else {
-      N.fade = Math.max(0, N.fade - k / 60 / 3); N.y += 0.3 * u * k;
-      a.x += a.vx * k; a.vx *= 1.01;
-      if (N.fade <= 0 && (a.x < -150 * u || a.x > W + 150 * u)) { N.active = false; return; }
-    }
-    // the animal wriggles in the net, or swims off when it is free (with the Rescuer reward: after a lap round the diver)
-    if (N.state !== "free") { a.x = N.x; a.cy = N.y + Math.sin(N.ph * 3) * 2 * u; a.ph += 0.15 * k; }
-    else if (a.lap !== undefined && a.lap < 1 && diverMode) {
-      a.lap += k / 60 / 2.4; a.lapA += TAU * k / 60 / 2.4;
-      const r = 70 * u + a.s * 0.4, nx = diver.x + Math.cos(a.lapA) * r, ny = diver.y + Math.sin(a.lapA) * r * 0.6;
-      a.dir = Math.sign(nx - a.x) || a.dir; a.x = nx; a.cy = ny; a.ph += 0.15 * k;
-      if (a.lap >= 1) a.vx = N.dir * 2.4 * u;
-    } else { a.cy += Math.sin(a.ph) * 0.2 * u * k; a.ph += 0.08 * k; }
-    FAUNA[a.key].draw(a);
-    if (N.fade <= 0) return;
-    // the net: a sagging mesh with floats along the top and loose ends trailing
-    const w = N.w, h = N.h, gap = N.tear * 26 * u, x0 = N.x - w / 2, y0 = N.y - h / 2;
-    ctx.save(); ctx.globalAlpha = N.fade * (1 - N.tear * 0.3);
-    ctx.strokeStyle = "rgba(150,175,150,0.75)"; ctx.lineWidth = 1.1 * u;
-    const cols = 9, rows = 6;
-    const pt = (i, j) => {
-      const fx = i / cols, fy = j / rows, side = fx < 0.5 ? -1 : 1;
-      return [x0 + fx * w + Math.sin(N.ph * 2 + j + i * 0.5) * 3 * u + side * gap * (0.3 + fy), y0 + fy * h + Math.sin(fx * Math.PI) * h * 0.18 + Math.sin(N.ph + i) * 2 * u + gap * fy * 0.6];
-    };
-    ctx.beginPath();
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const [x, y] = pt(i, j); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); if (N.tear > 0.2 && i === Math.floor(cols / 2)) { const [x2, y2] = pt(i + 1, j); ctx.moveTo(x2, y2); i++; } }
-    for (let i = 0; i <= cols; i++) { if (N.tear > 0.2 && i === Math.floor(cols / 2) + 1) continue; for (let j = 0; j <= rows; j++) { const [x, y] = pt(i, j); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } }
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(170,190,160,0.6)"; ctx.lineWidth = 1.6 * u; ctx.beginPath();
-    for (const i of [1, 4, 8]) { const [x, y] = pt(i, rows); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.sin(N.ph * 2 + i) * 8 * u, y + 16 * u, x - 4 * u + Math.sin(N.ph + i) * 6 * u, y + 30 * u); }
-    ctx.stroke();
-    ctx.fillStyle = "#e0702a";
-    for (let i = 0; i <= cols; i += 3) { const [x, y] = pt(i, 0); ctx.beginPath(); ctx.arc(x, y - 3 * u, 3.4 * u, 0, TAU); ctx.fill(); }
-    ctx.restore();
   }
 
   // The whirlpool: spiralling streaks of white water around a dark eye. White water catches what light there is, so at
@@ -1681,15 +1613,6 @@
 
   // ---- logbook pictures of the moments and legends ------------------------------------
   Object.assign(THUMBS, {
-    ghostnet: () => {
-      drawGaribaldi({ x: 60, cy: 44, dir: 1, s: 46, ph: 1 });
-      ctx.strokeStyle = "rgba(170,195,170,0.85)"; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let j = 0; j <= 5; j++) for (let i = 0; i <= 8; i++) { const x = 22 + i * 9.5, y = 18 + j * 10 + Math.sin(i / 8 * Math.PI) * 6; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 5; j++) { const x = 22 + i * 9.5, y = 18 + j * 10 + Math.sin(i / 8 * Math.PI) * 6; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke();
-      ctx.fillStyle = "#e0702a"; for (let i = 0; i <= 8; i += 2) { ctx.beginPath(); ctx.arc(22 + i * 9.5, 16 + Math.sin(i / 8 * Math.PI) * 6, 2.6, 0, TAU); ctx.fill(); }
-    },
     waterspout: () => { ctx.fillStyle = "rgba(30,40,55,0.6)"; ctx.fillRect(0, 0, TW, 18); spoutAt(60, 18, 60, 0.75, 1); },
     whirlpool: () => whirlAt(60, 42, 38, 0.7, 1.4),
     sardinerun: () => {

@@ -149,7 +149,7 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Schildpadjes**: ongeveer een derde groter, met langere vinnen en een spoor van belletjes. Af en toe zwemt er een naar boven om adem te halen.
 - **Glasaaltjes**: anderhalf keer zo groot, met een spits lijf, een zilveren glans langs de rug en een klein oog. De hele stroom slingert.
 - **Krabbenoptocht**: af en toe stopt een krab om met zijn schaar te zwaaien, of haast hij zich langs de anderen. Ze lopen niet meer allemaal op één lijn.
-- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): vissen paaien 0,9 en 0,3 ms, koraalpaai te klein om te meten, sardinetrek 2,5 en 2,3 (was 1,1 en 1,2), schildpadjes 0,7 en 0,8, glasaaltjes 0,9 en 1,1, krabben 1,4 en 1,6 (was 1,5 en 1,4).
+- **Tekentijd** (het moment min dezelfde oceaan zonder, computer en telefoon): vissen paaien 0,9 en 0,3 ms, koraalpaai toen niet goed gemeten (zie 'Samengevoegd met main'), sardinetrek 2,5 en 2,3 (was 1,1 en 1,2), schildpadjes 0,7 en 0,8, glasaaltjes 0,9 en 1,1, krabben 1,4 en 1,6 (was 1,5 en 1,4).
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. De kwallenbloei uit dezelfde groep is niet veranderd. Kans, wateren, seizoenen en teksten zijn niet veranderd.
 
 ## Verbeterronde 4: dieren en mensen in actie (gebouwd, zonder het spooknet)
@@ -183,6 +183,12 @@ Een vinkje betekent: hersteld en in geen enkel beeld meer te zien.
 - **Spookschip**: het gescheurde zeil en de vlag wapperen, en achterop brandt een lantaarn.
 - **Tekentijd**: schat 1,3 en 0,6 ms (computer en telefoon, het moment min dezelfde oceaan zonder; was 0,0 en 0,1), en alleen de paar seconden dat de kist opengaat. Opdracht 0,5 en 0,4 ms (was 0,0). Parel, walvisval en spookschip zijn er altijd, dus daar is het hele beeld vergeleken met dat van vóór deze ronde: parel 0,0 en 0,1 ms erbij, walvisval 0,5 en 0,5, spookschip 0,3 en 0,2.
 - De cijfers per onderdeel hieronder zijn nog die van vóór deze ronde. Kans, wateren, seizoenen en teksten zijn niet veranderd.
+
+## Samengevoegd met main
+
+- De zes rondes zijn samengevoegd met de versie die online staat: het nieuwe spooknet, de snellere mangrove en diepzee, en de regels voor shiny's. Alle 35 momenten zijn daarna opnieuw bekeken, dag, nacht en shiny.
+- **Koraalpaai zuiniger**: de meting 'zonder' in ronde 3 telde de eitjes gewoon mee, want die zijn er de hele volle-maannacht. In werkelijkheid kostte de ronde daar 3,4 ms per beeld extra. De eitjes worden nu los getekend, het zijn er iets minder en de helft heeft een gloedrandje. Nu is het nog 0,7 ms op de computer en op de telefoon.
+- **Tekentijd** van het hele beeld tijdens de zwaarste momenten, samengevoegd tegenover main: meestal 0 tot 2 ms meer, op de telefoon hooguit 2,2 ms (sardinetrek). Onweer is 2,4 en 3,5 ms lichter geworden.
 
 ## Voorstel voor verbeterrondes
 

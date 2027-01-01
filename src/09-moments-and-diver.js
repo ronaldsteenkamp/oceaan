@@ -711,11 +711,11 @@
       if (!scene.coralMoment) { scene.coralMoment = {}; momentShiny("coralspawn", scene.coralMoment, 30 * u, () => coralSpawn.length ? [coralSpawn[0].x, coralSpawn[0].y] : [-999, -999], () => coralSpawn.length > 0); }
       const wave = Math.pow(0.5 + 0.5 * Math.sin(t * 0.75), 3);
       // the more there are, the slower new ones come, so there are never too many
-      for (let n = (0.05 + 2.8 * wave) * k * (1 - coralSpawn.length / 400); n > 0; n--) {
+      for (let n = (0.05 + 2.8 * wave) * k * (1 - coralSpawn.length / 260); n > 0; n--) {
         if (Math.random() > n) continue;
         const g = corals[Math.floor(Math.random() * corals.length)], p = g.parts[Math.floor(Math.random() * g.parts.length)], x = g.x + p.dx + (Math.random() - 0.5) * 20 * u, y = sandY(g.x + p.dx) - (8 + Math.random() * 16) * u;
         // most fall apart low above the reef, only a few make it to the surface
-        coralSpawn.push({ x, y, top: y * (1 - 0.25 - 0.75 * Math.sqrt(Math.random())), vx: (Math.random() + Math.random() - 1) * 0.42 * u, vy: -(0.35 + Math.random() * 0.4) * u, r: (1.5 + Math.random() * 1.6) * u, ph: Math.random() * TAU, tasty: Math.random() < 0.08 });
+        coralSpawn.push({ x, y, top: y * (1 - 0.25 - 0.75 * Math.sqrt(Math.random())), vx: (Math.random() + Math.random() - 1) * 0.42 * u, vy: -(0.35 + Math.random() * 0.4) * u, r: (1.5 + Math.random() * 1.6) * u, ph: Math.random() * TAU, tasty: Math.random() < 0.08, soft: Math.random() < 0.5 });
       }
       const cp = !scene.coralLogged && coralSpawn.find(p => lit(p.x, p.y, 10 * u));
       if (cp && hold("coralspawn", [cp.x, cp.y])) { scene.coralLogged = true; seen("coralspawn", [cp.x, cp.y]); }
@@ -733,13 +733,16 @@
     if (!coralSpawn.length) return;
     const rgb = MOMENT_GLOW.coralspawn[scene.coralMoment && scene.coralMoment.shiny ? 1 : 0];
     const size = p => p.r * Math.min(1, 0.2 + (p.age || 0), 0.1 + (p.y - p.top) / (70 * u));
-    if (a < 0.8) { ctx.fillStyle = `rgba(${rgb},${(a * 0.22).toFixed(3)})`; ctx.beginPath(); for (const p of coralSpawn) { const r = size(p) * 2.6; ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU); } ctx.fill(); }
+    if (a < 0.8) { ctx.fillStyle = `rgba(${rgb},${(a * 0.22).toFixed(3)})`; for (const p of coralSpawn) if (p.soft) { ctx.beginPath(); ctx.arc(p.x, p.y, size(p) * 2.6, 0, TAU); ctx.fill(); } }
     drawBundles(coralSpawn, size, rgb, a);
   }
+  // every egg is a circle of its own: one path with all of them is as large as the screen, and slow (see drawSnow)
   function drawBundles(list, size, rgb, a) {
-    ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; ctx.beginPath();
-    for (const p of list) { const r = size(p), c = Math.cos(p.ph) * r * 0.5, s = Math.sin(p.ph) * r * 0.5; for (const q of [-1, 1]) { ctx.moveTo(p.x + c * q + r * 0.75, p.y + s * q); ctx.arc(p.x + c * q, p.y + s * q, r * 0.75, 0, TAU); } }
-    ctx.fill();
+    ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;
+    for (const p of list) {
+      const r = size(p), c = Math.cos(p.ph) * r * 0.5, s = Math.sin(p.ph) * r * 0.5;
+      for (const q of [-1, 1]) { ctx.beginPath(); ctx.arc(p.x + c * q, p.y + s * q, r * 0.75, 0, TAU); ctx.fill(); }
+    }
   }
 
   function updateStorm(dtSec) {

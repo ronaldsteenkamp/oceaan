@@ -1,23 +1,26 @@
   // ---- the thirteenth round: things to play with ------------------------------------------------------------------
   // Finds that were only there to look at now do something: ring the ship's bell, answer the phone box, turn the
   // ship's wheel (the current turns round), let a crab out of the diving helmet, cut a sea mine loose, lift the golden
-  // idol and let the lobster out of its pot. And nine new things to play with: a sunken dinghy with the captain's
-  // letters, a turtle caught in a net, a sea lock with a tile puzzle, a bottle with a note that leads to another
+  // idol and let the lobster out of its pot. And eight new things to play with: a sunken dinghy with the captain's
+  // letters, a sea lock with a tile puzzle, a bottle with a note that leads to another
   // ocean, an old diving camera, a hatch in the seabed, a coconut, three amphorae (one holds coins) and a lantern
   // on the pirate wreck.
   // The new things come after everything else has its spot, from a stream of their own, so the oceans that were
   // already there keep every landmark where it was. Taps arrive through tapWave13 (handleTap in 16-controls.js).
-  const W13_KEYS = ["dinghy", "netturtle", "sealock", "notebottle", "camera", "hatch", "nut", "jars"];
+  const W13_KEYS = ["dinghy", "sealock", "notebottle", "camera", "hatch", "nut", "jars"];
+  // The turtle in a net on the floor is gone: animals now only get caught in the ghost net that drifts by. Its rolls and
+  // its spot stay, as an empty place ("gone") that buildScene takes out again, so every shared ocean keeps the rest as it was.
+  const W13_ROLLS = ["dinghy", "netturtle", "sealock", "notebottle", "camera", "hatch", "nut", "jars"];
   const W13_FLOAT = new Set(["notebottle"]);
   const W13_FLOOR_MAX = 1;
   // finds from before that are drawn once into the background, but now move when you play with them
   const W13_LIVE = new Set(["bell", "wheel", "phonebox"]);
 
   function addWave13Ground(s, P) {
-    const here = W13_KEYS.filter(k => chance(P[k] || 0));
+    const here = W13_ROLLS.filter(k => chance(P[k] || 0));
     const make = {
       dinghy: () => ({ w: 150 * u, s: range(46, 54) * u, tilt: range(-0.12, 0.08), dir: chance(0.5) ? 1 : -1, letter: Math.floor(rng() * CAPTAIN_LETTERS.length), read: 0 }),
-      netturtle: () => ({ w: 110 * u, s: range(34, 40) * u, dir: chance(0.5) ? 1 : -1, ph: range(0, TAU), cut: 0, free: 0, fx: 0, fy: 0 }),
+      netturtle: () => ({ kind: "gone", w: 110 * u, s: range(34, 40) * u, dir: chance(0.5) ? 1 : -1, ph: range(0, TAU) }),
       sealock: () => {
         const order = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
         const tiles = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
@@ -87,7 +90,6 @@
     idol: ["Pak met je duiker het gouden beeldje op (tik erop)", "Pick up the golden idol with your diver (tap it)"],
     lobsterpot: ["Maak met je duiker het luikje van de kreeftenfuik open (tik erop)", "Open the lobster pot's hatch with your diver (tap it)"],
     dinghy: ["In de sloep ligt een logboek. Tik erop met je duiker erbij", "There is a logbook in the dinghy. Tap it with your diver close by"],
-    netturtle: ["Er zit een schildpad vast in een net! Tik erop met je duiker erbij om het door te knippen", "A turtle is caught in a net! Tap it with your diver close by to cut it free"],
     sealock: ["Tik de drie tegels aan in de volgorde van de tekens op de muur", "Tap the three tiles in the order of the signs on the wall"],
     notebottle: ["Er drijft een fles met een briefje. Tik erop", "A bottle with a note is floating. Tap it"],
     camera: ["Een oude duikcamera! Pak hem op met je duiker (tik erop)", "An old diving camera! Pick it up with your diver (tap it)"],
@@ -120,7 +122,6 @@
       case "mine": return g.cut ? [] : [[g.x + Math.sin(t * 0.5 + g.ph) * 6 * u + current * 8 * u, sy + 6 * u - g.h, s * 1.7]];
       case "idol": return g.taken ? [] : [[g.x, sy - s * 0.8, s * 1.2]];
       case "dinghy": return [[g.x, sy - s * 0.35, s * 1.3]];
-      case "netturtle": return g.free ? [] : [[g.x, sy - s * 0.45, s * 1.3]];
       case "sealock": return g.done ? [] : [0, 1, 2].map(i => [g.x + (i - 1) * s * 0.8, sy, s * 0.36]);
       case "notebottle": return [[g.x, w12Top(g.x) + s * 0.2, s * 1.6]];
       case "camera": return g.taken ? [] : [[g.x, sy - s * 0.5, s * 1.6]];
@@ -153,7 +154,7 @@
   }
   const nmLow = k => { const n = nm(k); return LANG === "en" ? n.toLowerCase() : "de " + n.toLowerCase(); };
 
-  function rescuedOne(pos) {
+  function rescuedOne() {
     if (rebuilding) return;
     const before = reached(); store.set("oceaan-gered", rescued() + 1); checkMilestones(before); questEvent("rescue");
   }
@@ -232,11 +233,6 @@
       g.read = 1; w13SfxClack();
       const msg = CAPTAIN_LETTERS[g.letter];
       toast(L(`Logboek van de kapitein (${got.size} van ${CAPTAIN_LETTERS.length}${fresh ? ", nieuw" : ""}): ${msg[0]}`, `Captain's log (${got.size} of ${CAPTAIN_LETTERS.length}${fresh ? ", new" : ""}): ${msg[1]}`), "important");
-    },
-    netturtle(g) {
-      if (g.cut > 0) return;
-      g.cut = 0.001; sfxClick();
-      toast(L("Je duiker knipt het net door... blijf even in de buurt", "Your diver cuts the net... stay close for a moment"));
     },
     sealock(g, i) {
       const sym = g.tiles[i];
@@ -406,7 +402,7 @@
       if (k && !g.free) w13Tip(g, g.x, sandY(g.x) - g.s * 0.35);
       baseDraw.lobsterpot(g, k);
     },
-    dinghy: drawDinghy, netturtle: drawNetTurtle, sealock: drawSealock, notebottle: drawNoteBottle, camera: drawCamera,
+    dinghy: drawDinghy, sealock: drawSealock, notebottle: drawNoteBottle, camera: drawCamera,
     hatch: drawHatch, nut: drawNut, jars: drawJars, shiplantern: drawShipLantern, w13fx: drawW13Fx,
   });
 
@@ -460,56 +456,6 @@
     // a hole in the side
     ctx.fillStyle = sh("#1a120a"); ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.12); ctx.lineTo(-s * 0.1, -s * 0.2); ctx.lineTo(-s * 0.02, -s * 0.05); ctx.lineTo(-s * 0.18, s * 0.02); ctx.lineTo(-s * 0.28, -s * 0.04); ctx.closePath(); ctx.fill();
     ctx.restore();
-  }
-
-  // A sea turtle caught in a piece of net on the sand. The diver cuts it free and it swims up and away.
-  function drawNetTurtle(g, k) {
-    if (k) {
-      g.ph += 0.05 * k;
-      if (!g.cut) w13Tip(g, g.x, sandY(g.x) - g.s * 0.45);
-      if (g.cut > 0 && g.cut < 1) {
-        // cutting goes on while the diver stays close
-        if (diverNear(g.x, sandY(g.x) - g.s * 0.45)) g.cut = Math.min(1, g.cut + k / 60 / 1.6);
-        if (g.cut >= 1) {
-          g.free = 0.001; sfxChest(); rescuedOne();
-          if (ANIMALS.turtle && !rebuilding) sight("turtle", [g.x, sandY(g.x) - g.s * 0.5]);
-          toast(L("Bevrijd! De schildpad zwemt weg.", "Set free! The turtle swims away."));
-        }
-      }
-      if (g.free) { g.free += k / 60; g.fx += g.dir * 1.6 * u * k * Math.min(1, g.free); g.fy -= 0.7 * u * k * Math.min(1, g.free); }
-    }
-    const s = g.s, x = g.x + g.fx, y = sandY(g.x) - s * 0.35 + g.fy + (g.free ? 0 : Math.sin(g.ph * 3) * 1 * u);
-    if (x < -200 * u || x > W + 200 * u || y < -100 * u) return;
-    const shell = sh("#6a6a3a"), plate = sh("#8a8048"), skin = sh("#9aa070"), dark = sh("#4a4a2a");
-    const fl = g.free ? Math.sin(g.ph * 2) * 0.5 : Math.sin(g.ph * 6) * 0.25;
-    ctx.save(); ctx.translate(x, y); ctx.scale(g.dir, 1); ctx.rotate(g.free ? -0.25 : 0);
-    ctx.fillStyle = skin;
-    // flippers, head and tail
-    ctx.save(); ctx.translate(s * 0.35, s * 0.05); ctx.rotate(0.5 + fl); ctx.beginPath(); ctx.ellipse(s * 0.3, 0, s * 0.38, s * 0.1, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.save(); ctx.translate(-s * 0.4, s * 0.1); ctx.rotate(0.6 - fl * 0.6); ctx.beginPath(); ctx.ellipse(-s * 0.12, 0, s * 0.2, s * 0.08, 0, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.beginPath(); ctx.ellipse(s * 0.75, -s * 0.05, s * 0.2, s * 0.13, 0.15, 0, TAU); ctx.fill();
-    ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(0, -s * 0.05, s * 0.62, s * 0.3, 0, Math.PI, TAU); ctx.fill();
-    ctx.fillStyle = plate; ctx.beginPath(); ctx.ellipse(0, -s * 0.03, s * 0.62, s * 0.08, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(0.8, s * 0.025); ctx.beginPath();
-    for (const px of [-0.35, -0.05, 0.25]) { ctx.moveTo(px * s, -s * 0.06); ctx.lineTo(px * s + s * 0.08, -s * 0.3); }
-    ctx.stroke();
-    eye(s * 0.84, -s * 0.09, s * 0.035);
-    ctx.restore();
-    // the net over it (it tears open while the diver cuts)
-    if (g.free) return;
-    const gap = g.cut * s * 0.5;
-    ctx.strokeStyle = "rgba(160,185,160,0.8)"; ctx.lineWidth = 1.1 * u; ctx.beginPath();
-    for (let i = -4; i <= 4; i++) {
-      const off = i < 0 ? -gap : gap;
-      ctx.moveTo(x + i * s * 0.2 + off, y - s * 0.5); ctx.quadraticCurveTo(x + i * s * 0.22 + off, y, x + i * s * 0.18 + off * 1.3, y + s * 0.45);
-    }
-    for (const fy of [-0.35, -0.05, 0.25]) { ctx.moveTo(x - s * 0.85 - gap, y + fy * s); ctx.quadraticCurveTo(x - gap, y + fy * s - s * 0.12, x - gap * 0.2, y + fy * s); ctx.moveTo(x + gap * 0.2, y + fy * s); ctx.quadraticCurveTo(x + gap, y + fy * s - s * 0.12, x + s * 0.85 + gap, y + fy * s); }
-    ctx.stroke();
-    ctx.fillStyle = "#e0702a"; for (const fx of [-0.7, 0, 0.7]) { ctx.beginPath(); ctx.arc(x + fx * s, y - s * 0.52, 3 * u, 0, TAU); ctx.fill(); }
-    if (g.cut > 0 && g.cut < 1) {
-      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 3 * u;
-      ctx.beginPath(); ctx.arc(x, y - s * 0.1, s * 1.05, -Math.PI / 2, -Math.PI / 2 + g.cut * TAU); ctx.stroke();
-    }
   }
 
   // The sea lock: a stone wall with a door and three carved signs, and three tiles in the sand in front of it.
@@ -777,9 +723,7 @@
           if (!tapWave13(spots[0][0], spots[0][1])) errors.push(`spelen in ${w.name}: tik op ${g.kind} doet niets`);
           if (g.kind === "phonebox") tapWave13(spots[0][0], spots[0][1]);
         }
-        const turtle = S.ground.find(g => g.kind === "netturtle");
-        for (let i = 0; i < 70; i++) { if (turtle) { diver.x = turtle.x; diver.y = sandY(turtle.x) - turtle.s * 0.45; } frame(last + 33, true); }
-        if (turtle && !turtle.free) errors.push(`spelen in ${w.name}: de schildpad komt niet vrij`);
+        for (let i = 0; i < 70; i++) frame(last + 33, true);
       } catch (e) { errors.push(`spelen in ${w.name}: ${e.message}`); }
     });
     canvas.style.transform = "";
